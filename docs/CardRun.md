@@ -8,7 +8,7 @@
 
 | 概念 | 数据和入口 |
 | --- | --- |
-| 点数 | `CardDef.ranks` 支持多个点数，也可为空。普通点数为 A 到 K（1–13），`CardRankConst` 定义 `Wild`（−1，万能放下）和 `Ignore`（−2，无视点数）。牌桌如何使用这些值见 `CardRuleManager` |
+| 点数 | `CardDef.ranks` 支持多个点数，也可为空。普通点数为 A 到 K（1–13），`CardRankConst` 定义 `Wild`（−1，万能放下）、`Ignore`（−2，无视点数）和 `Transform`（−3，变换）。含变换时只保留 −3。牌桌规则见 `CardRuleManager` |
 | 花色 | `CardDef.suits` 支持多个花色，也可为空。`E_CardSuitEnum` 当前顺序是红心 0、方块 1、黑桃 2、梅花 3 |
 | 技能 | `CardDef.placeSkill` 和 `flipSkill` 分别对应落牌、翻牌。枚举在 `GamePlay/Card/CardEnum.cs`，配置分别为 `PlaceSkillConfig`、`FlipSkillConfig`，牌桌触发入口在 `CardsManager` |
 | 属性 | `CardDef.attributes` 是牌自带属性，可同时有多个。枚举 `E_CardAttributeEnum` 对应 `CardAttributeConfig`。开局后 `CardData.attributes` 单独记录运行时属性，商店删牌等关卡外校验读取牌定义 |

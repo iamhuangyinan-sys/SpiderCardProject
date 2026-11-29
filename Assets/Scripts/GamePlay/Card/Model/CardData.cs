@@ -46,6 +46,13 @@ public class CardData
     /// <summary>最近一次解析出来的「显示用」点数（同 displaySuits）</summary>
     public IReadOnlyList<int> displayRanks;
 
+    /// <summary>把场上这张牌的点数替换成变换结果，并清除旧的显示缓存</summary>
+    public void ApplyTransformedRank(int rank)
+    {
+        def.ranks = new List<int> { rank };
+        displayRanks = null;
+    }
+
     /// <summary>有没有某个属性</summary>
     public bool HasAttribute(E_CardAttributeEnum attribute)
     {

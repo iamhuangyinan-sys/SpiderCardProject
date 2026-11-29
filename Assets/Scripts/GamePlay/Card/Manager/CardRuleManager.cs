@@ -6,7 +6,7 @@ using Framework.Mgr;
 ///
 /// 花色 / 点数都是「列表」（支持多重花色、多重点数）：
 ///   花色：两牌花色列表有交集才算同花；空列表 = 没有花色，跟谁都不同花
-///   点数：1-13 普通；-1 万能放下；-2 无视点数（但要同花）；空列表 = 没有点数
+///   点数：1-13 普通；-1 万能放下；-2 无视点数（但要同花）；-3 变换；空列表 = 没有点数
 ///
 /// 一条主线：列的排列是「从上往下点数逐张减 1」（9-8-7…），
 ///   所以「上方牌、下方牌」的点数关系恒为：下.ranks 含 上.ranks - 1
@@ -36,7 +36,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
 
     // ==================== 点数 ====================
 
-    /// <summary>点数列表里有没有这个值（判断 -1 / -2 用）</summary>
+    /// <summary>点数列表里有没有这个值（判断特殊点数用）</summary>
     public static bool HasRankValue(CardData card, int rank)
     {
         return card != null && card.ranks.Contains(rank);
@@ -69,7 +69,8 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     /// <summary>两张相邻牌能否连接（凑成可整体拖动的同花顺）：花色有交集 + 点数能相连</summary>
     public static bool CanConnect(CardData upper, CardData lower)
     {
-        return HasCommonSuit(upper, lower) && RankLinks(upper, lower);
+        return !HasRankValue(upper, CardRankConst.Transform)
+            && HasCommonSuit(upper, lower) && RankLinks(upper, lower);
     }
 
     /// <summary>
@@ -123,13 +124,15 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     /// 判断能否把一串牌移动到目标列：
     /// - 空列：可直接移动
     /// - 目标列顶牌带容器：可直接移动
+    /// - 变换（-3）：目标有效点数为 2～K 时，返回落牌后的点数
     /// - 万能放下（-1）：可落到任意牌上（不看点数也不看花色）
     /// - 涉及「无视点数」（-2）：只看花色（红心牌才能压到红心蜘蛛上）
     /// - 普通牌：只看点数（同花色不是落列的必要条件，同花顺才是）
     /// - 不能移回原列
     /// </summary>
-    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex)
+    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank)
     {
+        transformedRank = null;
         if (draggedCards == null || draggedCards.Count == 0) return false;
 
         var columns = CardsStore.Instance.columns;
@@ -145,6 +148,13 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (targetColumn.Count == 0) return true;   // 空列：任何牌都能放
 
         var top = targetColumn[targetColumn.Count - 1];
+        if (HasRankValue(anchor, CardRankConst.Transform))
+        {
+            int? topRank = top.isFaceUp ? CardDisplayHelper.EffectiveRank(top.displayRanks ?? top.ranks) : null;
+            if (topRank is >= 2 and <= 13) transformedRank = topRank.Value - 1;
+            return transformedRank.HasValue || top.HasAttribute(E_CardAttributeEnum.Container);
+        }
+
         if (top.HasAttribute(E_CardAttributeEnum.Container)) return true;
 
         // 万能放下：直接落，不比点数也不比花色
@@ -239,12 +249,14 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     }
 
     /// <summary>判断能否从牌包把牌移到目标列（复用单张牌移到列的规则）</summary>
-    public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex)    {
+    public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex, out int? transformedRank)
+    {
+        transformedRank = null;
         var store = CardsStore.Instance;
         if (pocketIndex < 0 || pocketIndex >= store.pockets.Count) return false;
         var card = store.pockets[pocketIndex];
         if (card == null) return false;
-        return CanMove(new List<CardData> { card }, targetColumnIndex);
+        return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank);
     }
 
     /// <summary>

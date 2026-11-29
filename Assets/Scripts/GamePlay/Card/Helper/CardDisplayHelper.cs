@@ -11,7 +11,7 @@ using System.Collections.Generic;
 /// 不需要在放牌时额外触发什么；也不会因为上面叠了两张多重牌算错 ——
 /// 用的是上面那张**解析之后**的实际值，而不是它的原始列表。
 ///
-/// -1（万能放下）/ -2（无视点数）都跟"没有点数"一样：不参与对齐，也不往下传点数限制。
+/// 特殊点数（-1 / -2 / -3）不往下传点数限制。
 /// </summary>
 public static class CardDisplayHelper
 {
@@ -51,7 +51,7 @@ public static class CardDisplayHelper
 
     /// <summary>
     /// 这张牌「实际当成几点」—— 传给下面那张用（下面那张要正好比它小 1）。
-    /// 没有点数 / 含 -1 / 含 -2 → null：规则里这几种情况都不按点数限制，下面那张不受它约束。
+    /// 没有点数 / 含特殊点数 → null，下面那张不受它约束。
     /// 其余情况就是显示用的主点数（PromoteRank 已经把对齐后的那个提到最前了）
     /// </summary>
     public static int? EffectiveRank(IReadOnlyList<int> displayRanks)
@@ -60,7 +60,8 @@ public static class CardDisplayHelper
 
         foreach (int rank in displayRanks)
         {
-            if (rank == CardRankConst.Wild || rank == CardRankConst.Ignore) return null;
+            if (rank == CardRankConst.Wild || rank == CardRankConst.Ignore || rank == CardRankConst.Transform)
+                return null;
         }
 
         return displayRanks[0];

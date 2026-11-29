@@ -201,6 +201,12 @@ public static class CardHelper
             }
         }
 
+        if (isRank && values.Contains(CardRankConst.Transform))
+        {
+            result = new List<int> { CardRankConst.Transform };
+            return true;
+        }
+
         if (values.Count + randomCount > maxCount)
         {
             error = $"{label}最多 {maxCount} 个，固定值去重后加随机槽共 {values.Count + randomCount} 个";

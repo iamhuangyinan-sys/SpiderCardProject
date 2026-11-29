@@ -455,7 +455,7 @@ public class CardsManager : ManagerBase<CardsManager>
     {
         var store = CardsStore.Instance;
         var rules = CardRuleManager.Instance;
-        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex)) return false;
+        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex, out var transformedRank)) return false;
 
         int fromColumnIndex = rules.FindColumnIndex(draggedCards[0]);
         if (fromColumnIndex < 0) return false;
@@ -478,6 +478,7 @@ public class CardsManager : ManagerBase<CardsManager>
 
         fromColumn.RemoveRange(start, draggedCards.Count);
         targetColumn.AddRange(draggedCards);
+        if (transformedRank.HasValue) draggedCards[0].ApplyTransformedRank(transformedRank.Value);
         if (usedFreeDrag) buffs.TryConsume(E_BuffEnum.FreeDrag);
 
         // 先整列重建（原列新顶牌此时仍是背面）
@@ -759,14 +760,17 @@ public class CardsManager : ManagerBase<CardsManager>
     }
 
     /// <summary>从牌包把牌移到目标列</summary>
-    public void MoveFromPocket(int pocketIndex, int targetColumnIndex)    {
+    public bool MoveFromPocket(int pocketIndex, int targetColumnIndex)
+    {
         var store = CardsStore.Instance;
-        if (!CardRuleManager.Instance.CanMoveFromPocket(pocketIndex, targetColumnIndex)) return;
+        if (IsSettling || !CardRuleManager.Instance.CanMoveFromPocket(pocketIndex, targetColumnIndex, out var transformedRank))
+            return false;
 
         var card = store.pockets[pocketIndex];
         store.pockets[pocketIndex] = null;
         card.isFaceUp = true;
         store.columns[targetColumnIndex].Add(card);
+        if (transformedRank.HasValue) card.ApplyTransformedRank(transformedRank.Value);
 
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, pocketIndex);
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, targetColumnIndex);
@@ -776,6 +780,7 @@ public class CardsManager : ManagerBase<CardsManager>
         {
             TryApplyPlaceSkill(targetColumnIndex);
         }
+        return true;
     }
 
     /// <summary>

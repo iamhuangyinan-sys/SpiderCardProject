@@ -15,11 +15,11 @@ public partial class AddCardModule : BaseModule
     private readonly List<string> suitNames = new() { "红桃", "方块", "黑桃", "梅花" };
     private readonly List<string> rankNames = new()
     {
-        "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "蜘蛛", "任意放下"
+        "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "蜘蛛", "任意放下", "变换"
     };
     private readonly List<int> rankValues = new()
     {
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, CardRankConst.Ignore, CardRankConst.Wild
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, CardRankConst.Ignore, CardRankConst.Wild, CardRankConst.Transform
     };
     private readonly List<string> placeNames = new() { "无" };
     private readonly List<int> placeValues = new() { 0 };

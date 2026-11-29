@@ -503,9 +503,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// 对齐（花色同花、点数正好小 1），逐个喂给 CardView。
     /// 任何列结构变化后都调一次：重建列 / 增量追加 / 沉底插入 / 翻牌
     ///
-    /// 列顶（没有对齐对象，或上面是牌背）**不重置成原始排序**：沿用这张牌上一次的显示值。
-    /// 否则一张多重点数的牌一拖到空列，主点数就会“跳”成最小的那个（很自然但不对）。
-    /// 没显示过的牌（displaySuits 为空）才退回原始列表
+    /// 列首、紧接在牌背或容器后面的明牌沿用上一次的显示值。
+    /// 没显示过的牌才使用原始列表。
     /// </summary>
     private void RefreshDisplay(int columnIndex)
     {
@@ -539,7 +538,6 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
             if (aboveSuits == null && aboveRank == null)
             {
-                // 列顶 / 上面是牌背：没有对齐对象 → 保持上一次的显示值，不重置成原始排序
                 suits = card.displaySuits ?? card.suits;
                 ranks = card.displayRanks ?? card.ranks;
             }
@@ -554,9 +552,17 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
             GetView(card)?.SetDisplay(suits, ranks);
 
-            // 继续往下传：花色按显示列表（对齐后的那个已经在最前）、点数按实际值
-            aboveSuits = suits;
-            aboveRank = CardDisplayHelper.EffectiveRank(ranks);
+            // 容器承接的第一张牌沿用当前牌面，后面的牌继续按各自相邻牌对齐。
+            if (card.HasAttribute(E_CardAttributeEnum.Container))
+            {
+                aboveSuits = null;
+                aboveRank = null;
+            }
+            else
+            {
+                aboveSuits = suits;
+                aboveRank = CardDisplayHelper.EffectiveRank(ranks);
+            }
         }
     }
 

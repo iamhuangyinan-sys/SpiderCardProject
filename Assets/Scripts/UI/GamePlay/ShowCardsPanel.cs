@@ -229,15 +229,17 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
     private static int GetSortRank(CardDef def)
     {
         int? rank = CardResManager.GetMainRank(def.ranks);
-        // 普通点数 1–13，其后依次是蜘蛛、仅万能、无点数。
+        // 普通点数 1–13，其后依次是蜘蛛、变换、仅万能、无点数。
         if (rank == CardRankConst.Ignore) return 14;
+        if (rank == CardRankConst.Transform) return 15;
         if (rank.HasValue) return rank.Value;
-        return def.ranks?.Contains(CardRankConst.Wild) == true ? 15 : 16;
+        return def.ranks?.Contains(CardRankConst.Wild) == true ? 16 : 17;
     }
 
     private static bool IsSpecial(CardDef def) =>
         def.attributes?.Count > 0 || def.HasSkill || def.flipSkill != E_FlipSkillEnum.None
-        || def.ranks?.Contains(CardRankConst.Ignore) == true || def.ranks?.Contains(CardRankConst.Wild) == true;
+        || def.ranks?.Contains(CardRankConst.Ignore) == true || def.ranks?.Contains(CardRankConst.Wild) == true
+        || def.ranks?.Contains(CardRankConst.Transform) == true;
 
     /// <summary>详情面板翻页用：当前可展示的牌数量</summary>
     public int CardCount => _cards.Count;

@@ -35,6 +35,9 @@ public static class CardRankConst
     /// <summary>无视点数：连接 / 放下都不比点数，但要看花色（红心牌才能压到红心蜘蛛上）</summary>
     public const int Ignore = -2;
 
+    /// <summary>变换：落到有效点数 2～K 的牌上时，永久变为它的点数减 1</summary>
+    public const int Transform = -3;
+
     /// <summary>
     /// 多重「点数」的数量上限（含主点数）—— 逻辑规定，不是表现层限制，**普通牌和特殊牌都一样**。
     /// 超过的牌定义不合法：CardDef 构造 / 控制台解析时会警告并拒绝
@@ -89,6 +92,9 @@ public enum E_CardTipEnum
 
     /// <summary>没有点数：不能与任何牌连接，只能单独拖动</summary>
     NoRank = 104,
+
+    /// <summary>点数为 -3：变换</summary>
+    RankTransform = 105,
 
     // ===== 花色（2xx）=====
 

@@ -104,6 +104,8 @@
     {"Id": "card_attr_name_10004", "Chinese": "销毁", "English": "Destroy"},
     {"Id": "card_attr_desc_10004", "Chinese": "当这张牌进入弃牌堆时会被销毁，本关内不会再出现", "English": "This card is destroyed when it enters the discard pile and won't appear again this level"},
     {"Id": "card_attr_name_10005", "Chinese": "容器", "English": "Container"},
-    {"Id": "card_attr_desc_10005", "Chinese": "任何牌都可以被放在这张牌上", "English": "Any card can be placed on this card"}
+    {"Id": "card_attr_desc_10005", "Chinese": "任何牌都可以被放在这张牌上", "English": "Any card can be placed on this card"},
+    {"Id": "card_tip_name_105", "Chinese": "变换", "English": "Transform"},
+    {"Id": "card_tip_desc_105", "Chinese": "可以放到主点数为2-K的普通牌上，自身点数变为目标点数-1", "English": "Can be placed on a regular card with a main rank of 2-K to take on a rank one lower than the target card's"}
   ]
 }

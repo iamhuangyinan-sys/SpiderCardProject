@@ -230,10 +230,9 @@ public class CardController : MonoBehaviour
                 CardsManager.Instance.SwapPockets(_dragPocketIndex, targetPocket);
                 moved = true;
             }
-            else if (targetColumn >= 0 && CardRuleManager.Instance.CanMoveFromPocket(_dragPocketIndex, targetColumn))
+            else if (targetColumn >= 0)
             {
-                CardsManager.Instance.MoveFromPocket(_dragPocketIndex, targetColumn);
-                moved = true;
+                moved = CardsManager.Instance.MoveFromPocket(_dragPocketIndex, targetColumn);
             }
         }
         else

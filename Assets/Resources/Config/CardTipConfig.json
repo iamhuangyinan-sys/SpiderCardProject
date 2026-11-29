@@ -5,6 +5,7 @@
     {"Id": "103", "Name": "card_tip_name_103", "Description": "card_tip_desc_103"},
     {"Id": "104", "Name": "card_tip_name_104", "Description": "card_tip_desc_104"},
     {"Id": "201", "Name": "card_tip_name_201", "Description": "card_tip_desc_201"},
-    {"Id": "202", "Name": "card_tip_name_202", "Description": "card_tip_desc_202"}
+    {"Id": "202", "Name": "card_tip_name_202", "Description": "card_tip_desc_202"},
+    {"Id": "105", "Name": "card_tip_name_105", "Description": "card_tip_desc_105"}
   ]
 }

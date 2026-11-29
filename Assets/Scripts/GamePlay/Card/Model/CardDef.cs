@@ -9,7 +9,7 @@ using UnityEngine;
 ///   本局牌组（RunStore.deck）、商店商品、关卡事件牌、存档
 /// 场上牌用 CardData（= 一个 CardDef + 关卡内状态），两者别混用。
 ///
-/// 规范化：构造一律走 <see cref="Create"/> —— 花色按 0-3、点数按 1234567890jqksm 排序去重，
+/// 规范化：构造一律走 <see cref="Create"/> —— 花色按 0-3、点数按 1234567890jqksmt 排序去重，
 /// 点数上限 CardRankConst.MaxCount。好处：
 ///   1. 「第一个花色 / 第一个点数 = 主花色 / 主点数」的既有规则天然成立
 ///   2. 同一个组合只有一种表示 → 可以按值比较 / 从牌组里删
@@ -18,7 +18,7 @@ using UnityEngine;
 public struct CardDef : IEquatable<CardDef>
 {
     /// <summary>点数排序用的固定字符序（也是唯一合法点数字符表）</summary>
-    private const string RankOrder = "1234567890jqksm";
+    private const string RankOrder = "1234567890jqksmt";
 
     /// <summary>花色列表（已排序去重；空 = 没有花色）</summary>
     public List<int> suits;
@@ -166,7 +166,7 @@ public struct CardDef : IEquatable<CardDef>
 
     // ==================== 字符表（编码 / 解析共用） ====================
 
-    /// <summary>点数 → 字符：1-9 = A-9、0 = 10、j/q/k、s = -2、m = -1；非法返回 '\0'</summary>
+    /// <summary>点数 → 字符：1-9 = A-9、0 = 10、j/q/k、s = -2、m = -1、t = -3；非法返回 '\0'</summary>
     public static char RankToChar(int rank)
     {
         if (rank >= 1 && rank <= 9) return (char)('0' + rank);
@@ -179,6 +179,7 @@ public struct CardDef : IEquatable<CardDef>
             case 13: return 'k';
             case CardRankConst.Ignore: return 's';
             case CardRankConst.Wild: return 'm';
+            case CardRankConst.Transform: return 't';
             default: return '\0';
         }
     }
@@ -196,6 +197,7 @@ public struct CardDef : IEquatable<CardDef>
             case 'k': return 13;
             case 's': return CardRankConst.Ignore;
             case 'm': return CardRankConst.Wild;
+            case 't': return CardRankConst.Transform;
             default: return int.MinValue;
         }
     }
@@ -246,6 +248,13 @@ public struct CardDef : IEquatable<CardDef>
             }
 
             if (!result.Contains(rank)) result.Add(rank);
+        }
+
+        if (result.Contains(CardRankConst.Transform))
+        {
+            result.Clear();
+            result.Add(CardRankConst.Transform);
+            return true;
         }
 
         if (result.Count > CardRankConst.MaxCount)

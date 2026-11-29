@@ -7,6 +7,8 @@ description: 查询和修改 SpiderCard 的 LanguageConfig.xlsx。用于按 ID �
 
 从项目根目录运行 `python tools/language_config.py --help`。工具只需 Python 3 标准库。
 
+补填或重译英文时，条目已有中文就直接按中文原文翻译。保留中文的措辞、标点和换行，更新补丁只填写 `English` 字段。用户明确要求修改中文时，再更新 `Chinese` 字段。
+
 英文游戏文案与中文使用相同的句号约定。英文句中和句末都不加句号，按语义使用逗号、换行或重写为一整句。保留小数点等有实际含义的点号。
 
 1. 用 `show --id <Id>` 查单条，或用 `show --contains <关键词>` 在 ID 和中英文中查找上下文。无参数的 `show` 输出全表 JSON。

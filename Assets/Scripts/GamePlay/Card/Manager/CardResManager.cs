@@ -221,6 +221,7 @@ public class CardResManager : ManagerBase<CardResManager>
             case 12: return "Q";
             case 13: return "K";
             case CardRankConst.Ignore: return "S";
+            case CardRankConst.Transform: return "T";
             default: return rank.ToString();
         }
     }

@@ -51,6 +51,12 @@ public static class CardTipHelper
                 CardFaceHelper.GetRankColor(suits));
         }
 
+        if (HasRank(ranks, CardRankConst.Transform))
+        {
+            AddTip(tips, E_CardTipEnum.RankTransform, res.GetRankSprite(CardRankConst.Transform),
+                CardFaceHelper.GetRankColor(suits));
+        }
+
         // 没有点数
         if (ranks == null || ranks.Count == 0)
         {
