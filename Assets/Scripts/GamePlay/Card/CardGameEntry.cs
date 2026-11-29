@@ -21,6 +21,7 @@ public class CardGameEntry : MonoBehaviour
     private LevelPanel _levelPanel;
     private MainTopPanel _mainTopPanel;
     private BuffPanel _buffPanel;
+    private RelicPanel _relicPanel;
     private ShopPanel _shopPanel;
     private LittleShopPanel littleShopPanel;
     private AddSuitPanel _addSuitPanel;
@@ -100,6 +101,7 @@ public class CardGameEntry : MonoBehaviour
 
         CardViewManager.Instance.SetTableVisible(true);
         _buffPanel = UIManager.Instance.Show<BuffPanel>();
+        ShowRelicPanel();
     }
 
     /// <summary>收牌结束（关卡结束）：弹选关面板，等它飞入挡住牌桌后再隐藏牌桌物件</summary>
@@ -125,6 +127,7 @@ public class CardGameEntry : MonoBehaviour
                 ShowLevelSelect();
             };
         });
+        ShowRelicPanel();
     }
 
     private bool TryAddMainSuit(E_CardSuitEnum suit)
@@ -147,6 +150,7 @@ public class CardGameEntry : MonoBehaviour
             UIManager.Instance.Hide(littleShopPanel);
             ShowLevelSelect();
         };
+        ShowRelicPanel();
     }
 
     private IEnumerator HideTableRoutine()
@@ -164,6 +168,7 @@ public class CardGameEntry : MonoBehaviour
 
         SetMapButtonVisible(true);   // 商店也算「关卡中」，也能开地图看路线
         _shopPanel = UIManager.Instance.Show<ShopPanel>();
+        ShowRelicPanel();
     }
 
     /// <summary>商店结束：关商店面板，回选关</summary>
@@ -183,6 +188,7 @@ public class CardGameEntry : MonoBehaviour
 
         _levelPanel.SetViewOnly(false);
         SetMapButtonVisible(false);
+        ShowRelicPanel();
     }
 
     private void ShowWinPanel()
@@ -221,6 +227,7 @@ public class CardGameEntry : MonoBehaviour
         if (_levelPanel == null) return;
 
         _levelPanel.SetViewOnly(true);
+        ShowRelicPanel();
         SetMapButtonVisible(true);   // 保持可见，再点一次就是关闭
     }
 
@@ -233,6 +240,15 @@ public class CardGameEntry : MonoBehaviour
     private void SetMapButtonVisible(bool visible)
     {
         if (_mainTopPanel != null) _mainTopPanel.SetMapButtonVisible(visible);
+    }
+
+    private void ShowRelicPanel()
+    {
+        if (!RunManager.Instance.HasStarted) return;
+
+        _relicPanel = UIManager.Instance.Show<RelicPanel>();
+        // 遗物栏位于顶栏下方，需要排在当前地图、牌桌或商店面板前面。
+        if (_relicPanel != null) _relicPanel.transform.SetAsLastSibling();
     }
 
     private void OnDestroy()
@@ -261,6 +277,7 @@ public class CardGameEntry : MonoBehaviour
         if (_levelPanel != null) UIManager.Instance.Close(_levelPanel);
         if (_mainTopPanel != null) UIManager.Instance.Close(_mainTopPanel);
         if (_buffPanel != null) UIManager.Instance.Close(_buffPanel);
+        if (_relicPanel != null) UIManager.Instance.Close(_relicPanel);
         if (_shopPanel != null) UIManager.Instance.Close(_shopPanel);
         if (littleShopPanel != null) UIManager.Instance.Close(littleShopPanel);
         if (_addSuitPanel != null) UIManager.Instance.Close(_addSuitPanel);

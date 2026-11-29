@@ -1,0 +1,14 @@
+# SpiderCard 项目指令
+
+## 修改存档前必须清理旧档
+
+- 开发阶段只支持当前存档格式。修改存档结构、字段含义或文件名时，**先删除受影响的本地开发存档，再改代码，最后用新存档验证**。
+- 整局存档是 `Application.persistentDataPath/Saves/run_data.json`。修改 `RunSaveData` 或其序列化字段时，先确认这个文件的实际路径及清理结果。隔离环境中新建测试存档不能代替清理本机旧档。
+- 读写代码只处理当前格式。禁止加入旧档兼容读取、版本迁移或运行时自动删档。若删除操作需要授权，应在修改存档代码前申请。
+
+详细规则见 [框架指南](docs/Framework.md#5-本地存档frameworksave) 和 [整局流程](docs/CardRun.md#存档与牌桌的边界)。
+
+## 配表从 Excel 导出
+
+- `Config/Excel/` 下的 `.xlsx` 是配表源文件。先改 Excel，再用 Unity 菜单 `Tools/Export All Configs` 或批处理入口 `-executeMethod ConfigExporter.ExportAll` 生成运行时 JSON 和 C# 配置类。
+- 执行后检查导出日志和文件差异。项目已在编辑器中打开时，可以在临时项目副本中导出，再同步本次修改的表对应的产物。

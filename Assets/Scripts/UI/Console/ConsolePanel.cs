@@ -13,6 +13,7 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
     {
         comps.btnOk.onClick.AddListener(OnClickOk);
         comps.btnSkip.onClick.AddListener(OnClickSkip);
+        comps.btnAddCoin.onClick.AddListener(OnClickAddCoin);
         comps.btnClose.onClick.AddListener(OnClickClose);
         comps.iptConsole.onSubmit.AddListener(OnSubmit);
 #if UNITY_EDITOR
@@ -34,6 +35,7 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
     {
         comps.btnOk.onClick.RemoveListener(OnClickOk);
         comps.btnSkip.onClick.RemoveListener(OnClickSkip);
+        comps.btnAddCoin.onClick.RemoveListener(OnClickAddCoin);
         comps.btnClose.onClick.RemoveListener(OnClickClose);
         comps.iptConsole.onSubmit.RemoveListener(OnSubmit);
 #if UNITY_EDITOR
@@ -56,6 +58,18 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
     private void OnClickSkip()
     {
         ExecuteCommand("skip");
+    }
+
+    private void OnClickAddCoin()
+    {
+        string amount = comps.iptAddCoin.text.Trim();
+        if (amount.Length == 0)
+        {
+            Debug.LogWarning("[Console] 请输入金币数量");
+            return;
+        }
+
+        ExecuteCommand($"coin {amount}");
     }
 
 #if UNITY_EDITOR

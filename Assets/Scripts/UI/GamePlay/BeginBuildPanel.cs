@@ -81,6 +81,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private void RefreshLanguage()
     {
         RefreshBuildName();
+        RefreshRelicPreview();
         RefreshDifficulty();
     }
 
@@ -115,6 +116,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     {
         var cfg = builds.Count > 0 ? builds[selectedIndex] : null;
         RefreshBuildName();
+        RefreshRelicPreview();
         RefreshDeckPreview();
         int count = cfg?.Image?.Count ?? 0;
         while (items.Count < count && itemPrefab != null)
@@ -151,6 +153,21 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     {
         var cfg = builds.Count > 0 ? builds[selectedIndex] : null;
         comps.txtName.text = cfg != null ? LanguageHelper.Get(cfg.Name) : LanguageHelper.Get("ui_beginbuild_no_deck");
+    }
+
+    private void RefreshRelicPreview()
+    {
+        var build = builds.Count > 0 ? builds[selectedIndex] : null;
+        bool hasRelic = RelicHelper.TryGetId(build?.Relic, out var id);
+        var config = hasRelic ? RelicHelper.GetConfig(id) : null;
+        var sprite = hasRelic ? RelicResManager.Instance.GetIcon(id) : null;
+
+        comps.imgRelic.sprite = sprite;
+        comps.imgRelic.gameObject.SetActive(sprite != null);
+        comps.txtRelicName.text = LanguageHelper.Get(config?.Name);
+        comps.txtRelicDesc.text = LanguageHelper.Get(config?.Description);
+        comps.txtRelicName.gameObject.SetActive(config != null);
+        comps.txtRelicDesc.gameObject.SetActive(config != null);
     }
 
     private void OnCheck()

@@ -308,14 +308,19 @@ public partial class HoverTipPanel : BasePanel
             Vector2 tipPivot = ToPivot(dir);
             Rect tipBox = BoxRect(tipPivot, anchor, tipSize);
             Rect tipBounds = itemPrefab.IncludeShadow(tipBox, canvasScale);
+            bool alignWithTip = dir == E_TipDirection.Up || dir == E_TipDirection.Down;
             if (!hasCards)
             {
+                // 先沿贴边方向平移，再判断这一侧是否放得下，保持与目标的间距。
+                Vector2 textShift = FitTipToScreen(tipBounds, screen);
+                if (alignWithTip) textShift.y = 0f;
+                else textShift.x = 0f;
+                tipBounds.position += textShift;
                 if (!IsInside(screen, tipBounds)) continue;
-                ApplyPlacement(_rootRect, tipPivot, anchor, canvas);
+                ApplyPlacement(_rootRect, tipPivot, anchor + textShift, canvas);
                 return;
             }
 
-            bool alignWithTip = dir == E_TipDirection.Up || dir == E_TipDirection.Down;
             E_TipDirection cardDir = GetCardDirection(dir);
             Vector2 cardPivot = ToPivot(cardDir);
             Vector2 cardAnchor;

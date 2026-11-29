@@ -106,6 +106,12 @@
     {"Id": "card_attr_name_10005", "Chinese": "容器", "English": "Container"},
     {"Id": "card_attr_desc_10005", "Chinese": "任何牌都可以被放在这张牌上", "English": "Any card can be placed on this card"},
     {"Id": "card_tip_name_105", "Chinese": "变换", "English": "Transform"},
-    {"Id": "card_tip_desc_105", "Chinese": "可以放到主点数为2-K的普通牌上，自身点数变为目标点数-1", "English": "Can be placed on a regular card with a main rank of 2-K to take on a rank one lower than the target card's"}
+    {"Id": "card_tip_desc_105", "Chinese": "可以放到主点数为2-K的普通牌上，自身点数变为目标点数-1", "English": "Can be placed on a regular card with a main rank of 2-K to take on a rank one lower than the target card's"},
+    {"Id": "relic_name_10001", "Chinese": "蜘蛛券", "English": "Spider Voucher"},
+    {"Id": "relic_name_10002", "Chinese": "多重点数券", "English": "Multiple-Rank Voucher"},
+    {"Id": "relic_name_10003", "Chinese": "多重花色券", "English": "Multiple-Suit Voucher"},
+    {"Id": "relic_desc_10001", "Chinese": "商店出现蜘蛛牌的概率增加", "English": "Spider cards are more likely to appear in shops"},
+    {"Id": "relic_desc_10002", "Chinese": "多重点数的牌价格略微降低", "English": "Cards with multiple ranks cost slightly less"},
+    {"Id": "relic_desc_10003", "Chinese": "多重花色的牌价格略微降低", "English": "Cards with multiple suits cost slightly less"}
   ]
 }

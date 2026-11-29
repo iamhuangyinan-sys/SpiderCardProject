@@ -23,6 +23,9 @@ public partial class BeginBuildPanel
         public Button btnDifRight;
         public TMP_Text txtDif;
         public TMP_Text txtDifDesc;
+        public Image imgRelic;
+        public TMP_Text txtRelicName;
+        public TMP_Text txtRelicDesc;
         public Button btnContinue;
     }
 }

@@ -8,4 +8,5 @@ public class BeginBuildConfig
     public List<string> Image;
     public string Name;
     public UnityEngine.Vector2Int Suit;
+    public string Relic;
 }

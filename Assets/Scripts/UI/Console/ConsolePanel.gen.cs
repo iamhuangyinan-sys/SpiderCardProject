@@ -19,6 +19,8 @@ public partial class ConsolePanel
         public Button btnGoto;
         public TMP_InputField iptGotoX;
         public TMP_InputField iptGotoY;
+        public Button btnAddCoin;
+        public TMP_InputField iptAddCoin;
         public Button btnClose;
         public AddCardModule modAddCard;
     }

@@ -65,6 +65,17 @@ public class RunManager : ManagerBase<RunManager>
             return false;
         }
 
+        E_RelicEnum? initialRelic = null;
+        if (!string.IsNullOrEmpty(config.Relic))
+        {
+            if (!RelicHelper.TryGetId(config.Relic, out var relicId))
+            {
+                UnityEngine.Debug.LogError($"[RunManager] 初始牌组 {beginBuildId} 的遗物无效：{config.Relic}");
+                return false;
+            }
+            initialRelic = relicId;
+        }
+
         if (!LevelManager.Instance.TryCreateRunMap(deck.Count, difficulty, seed)) return false;
         var store = RunStore.Instance;
         store.Reset();
@@ -73,6 +84,7 @@ public class RunManager : ManagerBase<RunManager>
         if (secondSuit != firstSuit) store.mainSuits.Add(secondSuit);
         foreach (var def in deck) store.deck.Add(def.Clone());
         store.hasStarted = true;
+        RelicManager.Instance.ResetForNewRun(initialRelic);
         NotifyCoinChanged();
         EventManager.Instance.Dispatch(E_EventEnum.OnRunStarted);
         return true;
@@ -151,6 +163,7 @@ public class RunManager : ManagerBase<RunManager>
         data.mainSuits = new List<E_CardSuitEnum>(store.mainSuits);
         data.deck.Clear();
         data.deck.AddRange(store.deck);
+        RelicManager.Instance.ExportTo(data);
     }
 
     /// <summary>从存档恢复本局资产。</summary>
@@ -171,6 +184,7 @@ public class RunManager : ManagerBase<RunManager>
         if (data.deck != null) store.deck.AddRange(data.deck);
         store.hasStarted = true;
 
+        RelicManager.Instance.ImportFrom(data);
         NotifyCoinChanged();
     }
 }

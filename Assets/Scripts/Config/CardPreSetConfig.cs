@@ -12,4 +12,5 @@ public class CardPreSetConfig
     public int FlipSkill;
     public List<int> Attribute;
     public int Price;
+    public int Weight;
 }

@@ -49,5 +49,6 @@
 
         OnRunStarted,            // 无参数：确认初始牌组后，新一大局已开始
         OnMainSuitsChanged,      // 无参数：跨大关增加了主要花色
+        OnRelicChanged,          // 无参数：整局遗物或计数变化
     }
 }

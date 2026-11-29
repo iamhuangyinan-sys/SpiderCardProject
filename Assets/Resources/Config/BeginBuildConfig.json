@@ -1,7 +1,7 @@
 ﻿{
   "items": [
-    {"Id": "101", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildSpider"], "Name": "build_name_101", "Suit": {"x":0,"y":2}},
-    {"Id": "102", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildMutipleRank"], "Name": "build_name_102", "Suit": {"x":0,"y":2}},
-    {"Id": "103", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildMutipleSuit"], "Name": "build_name_103", "Suit": {"x":0,"y":2}}
+    {"Id": "101", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildSpider"], "Name": "build_name_101", "Suit": {"x":0,"y":2}, "Relic": "10001"},
+    {"Id": "102", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildMutipleRank"], "Name": "build_name_102", "Suit": {"x":0,"y":2}, "Relic": "10002"},
+    {"Id": "103", "Image": ["cardBuildHearts", "cardBuildSpades", "cardBuildMutipleSuit"], "Name": "build_name_103", "Suit": {"x":0,"y":2}, "Relic": "10003"}
   ]
 }

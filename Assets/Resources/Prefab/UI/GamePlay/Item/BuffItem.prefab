@@ -209,6 +209,10 @@ MonoBehaviour:
     typeName: 
     component: {fileID: 7069289865819763486}
   - prefix: img
+    fieldName: imgIcon
+    typeName: 
+    component: {fileID: 3752573225620313905}
+  - prefix: img
     fieldName: imgNum
     typeName: 
     component: {fileID: 6150975023883726741}
@@ -517,7 +521,7 @@ GameObject:
   - component: {fileID: 4702115566457042523}
   - component: {fileID: 3752573225620313905}
   m_Layer: 5
-  m_Name: Background
+  m_Name: img_Icon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

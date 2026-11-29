@@ -1,0 +1,7 @@
+﻿{
+  "items": [
+    {"Id": "10001", "Name": "relic_name_10001", "Description": "relic_desc_10001", "Icon": "spider", "IsCount": false},
+    {"Id": "10002", "Name": "relic_name_10002", "Description": "relic_desc_10002", "Icon": "multipleRank", "IsCount": false},
+    {"Id": "10003", "Name": "relic_name_10003", "Description": "relic_desc_10003", "Icon": "multipleSuit", "IsCount": false}
+  ]
+}

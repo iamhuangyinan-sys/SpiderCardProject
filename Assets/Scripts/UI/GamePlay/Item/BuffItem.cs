@@ -29,7 +29,7 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
     {
         if (_icon == null)
         {
-            _icon = comps.btnBuff.image;
+            _icon = comps.imgIcon;
             _normalColor = _icon.color;
         }
 

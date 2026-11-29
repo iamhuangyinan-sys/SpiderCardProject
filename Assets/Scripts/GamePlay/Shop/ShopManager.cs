@@ -1,29 +1,23 @@
-using System.Collections.Generic;
 using Framework.Event;
 using Framework.Mgr;
-using UnityEngine;
 
 /// <summary>
 /// 商店业务层 —— 刷新商品、购买、继续进入下一层
-///
-/// 商品顺序：固定回收、技能 ×2、蜘蛛、通用预设、多重 ×3、随机普通牌 ×2
 /// </summary>
 public class ShopManager : ManagerBase<ShopManager>
 {
-    /// <summary>固定上架的预设 Id：回收牌</summary>
-    private const string FixedGoodsId = "110001";
+    private static readonly E_CardPreSetTypeEnum[] MixedGoodsTypes =
+    {
+        E_CardPreSetTypeEnum.Skill,
+        E_CardPreSetTypeEnum.Multi,
+        E_CardPreSetTypeEnum.MultiSuit,
+    };
 
     /// <summary>本次商店的删牌上限（暂写死，后续可配置）</summary>
     private const int DefaultDeleteLimit = 5;
 
     /// <summary>删牌单次费用（暂写死）</summary>
     private const int DefaultDeletePrice = 20;
-
-    /// <summary>价格波动幅度：真实价 = 固定价 × (1 ± 10%)，结果四舍五入</summary>
-    private const float PriceFluctuation = 0.1f;
-
-    /// <summary>每件商品打折的概率</summary>
-    private const float DiscountChance = 0.1f;
 
     private readonly System.Random _random = new System.Random();
 
@@ -84,65 +78,29 @@ public class ShopManager : ManagerBase<ShopManager>
     {
         var goods = ShopStore.Instance.goods;
         goods.Clear();
+        var generator = new ShopGoodsGenerator(_random, isMapShop: true);
 
-        if (CardHelper.TryGetDef(FixedGoodsId, out var fixedDef, out int fixedPrice))
-            goods.Add(CreateGoods(fixedDef, fixedPrice, rollPoison: false));
+        AddGoods(E_CardPreSetTypeEnum.Skill, 2);
+        goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider));
+        if (RelicManager.Instance.Has(E_RelicEnum.SpiderVoucher) && _random.Next(2) == 0)
+            goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider));
 
-        AddRandomGoods(goods, E_CardPreSetTypeEnum.Skill, 2);
-        AddRandomGoods(goods, E_CardPreSetTypeEnum.Spider, 1);
+        AddGoods(E_CardPreSetTypeEnum.Multi, 2);
+        AddGoods(E_CardPreSetTypeEnum.MultiSuit, 2);
+        goods.Add(generator.DrawRandomNormal());
+        goods.Add(generator.DrawRandomNormal());
 
-        var pool = CardHelper.BuildShopPresetPool();
-        if (pool.Count > 0)
+        for (int i = 0; i < 3; i++)
         {
-            var preset = pool[_random.Next(pool.Count)];
-            goods.Add(CreateGoods(preset.def, preset.price));
+            var type = MixedGoodsTypes[_random.Next(MixedGoodsTypes.Length)];
+            goods.Add(generator.Draw(type));
         }
 
-        AddRandomGoods(goods, E_CardPreSetTypeEnum.Multi, 3);
-
-        for (int i = 0; i < 2; i++)
+        void AddGoods(E_CardPreSetTypeEnum type, int count)
         {
-            if (!CardHelper.TryGetDef(CardHelper.RandomNormalPresetId, out var def, out int price)) break;
-
-            var item = new ShopGoods { def = def, price = price };
-            item.RollPoison(_random);
-            goods.Add(item);
+            for (int i = 0; i < count; i++)
+                goods.Add(generator.Draw(type));
         }
-    }
-
-    private void AddRandomGoods(List<ShopGoods> goods, E_CardPreSetTypeEnum type, int count)
-    {
-        foreach (var cfg in CardHelper.PickRandom(type, count))
-        {
-            if (!CardHelper.TryToDef(cfg, out var def, out string error))
-            {
-                Debug.LogWarning($"[ShopManager] 预设 {cfg.Id} 无效：{error}");
-                continue;
-            }
-
-            goods.Add(CreateGoods(def, cfg.Price));
-        }
-    }
-
-    private ShopGoods CreateGoods(CardDef def, int basePrice, bool rollPoison = true)
-    {
-        var goods = new ShopGoods
-        {
-            def = def.Clone(),
-            price = RollPrice(basePrice),
-            discount = basePrice > 0 && _random.NextDouble() < DiscountChance,
-        };
-        if (rollPoison) goods.RollPoison(_random);
-        return goods;
-    }
-
-    /// <summary>固定价 → 真实价：上下 10% 随机后四舍五入（固定价为 0 就保持 0）</summary>
-    private int RollPrice(int basePrice)
-    {
-        if (basePrice <= 0) return 0;
-
-        double factor = 1.0 + (_random.NextDouble() * 2.0 - 1.0) * PriceFluctuation;
-        return Mathf.Max(1, Mathf.RoundToInt((float)(basePrice * factor)));
     }
 
     // ==================== 购买 / 继续 ====================
@@ -255,7 +213,6 @@ public class ShopManager : ManagerBase<ShopManager>
                 def = g.def,
                 price = g.price,
                 discount = g.discount,
-                poisonDiscount = g.poisonDiscount,
                 sold = g.sold,
             });
         }
@@ -280,7 +237,6 @@ public class ShopManager : ManagerBase<ShopManager>
                 def = g.def,
                 price = g.price,
                 discount = g.discount,
-                poisonDiscount = g.poisonDiscount,
                 sold = g.sold,
             });
         }

@@ -4,7 +4,13 @@ using Framework.Mgr;
 
 public class LittleShopManager : ManagerBase<LittleShopManager>
 {
-    private const string RandomDoubleRankPresetId = "220055";
+    private static readonly E_CardPreSetTypeEnum[] MixedGoodsTypes =
+    {
+        E_CardPreSetTypeEnum.Skill,
+        E_CardPreSetTypeEnum.Spider,
+        E_CardPreSetTypeEnum.Multi,
+        E_CardPreSetTypeEnum.MultiSuit,
+    };
 
     private readonly Random random = new();
     public bool IsPending => LittleShopStore.Instance.pending;
@@ -19,46 +25,13 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
         if (IsPending || string.IsNullOrEmpty(levelId)
             || !LevelStore.Instance.allLevels.TryGetValue(levelId, out var level)
             || level.LevelType == (int)E_LevelTypeEnum.Boss) return;
-        var pool = CardHelper.BuildShopPresetPool();
+        var generator = new ShopGoodsGenerator(random, isMapShop: false);
         var store = LittleShopStore.Instance;
         store.goods.Clear();
-        for (int i = 0; i < 3; i++)
-        {
-            var goods = RollGoods(pool);
-            goods.RollPoison(random);
-            store.goods.Add(goods);
-        }
+        store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.Multi));
+        store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.MultiSuit));
+        store.goods.Add(generator.Draw(MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)]));
         store.pending = true;
-    }
-
-    private ShopGoods RollGoods(List<(CardDef def, int price)> pool)
-    {
-        int roll = random.Next(100);
-        if (roll >= 80 && pool.Count > 0)
-        {
-            var preset = pool[random.Next(pool.Count)];
-            return new ShopGoods { def = preset.def.Clone(), price = RollPrice(preset.price, 0.8) };
-        }
-
-        if (roll >= 40 && roll < 80
-            && CardHelper.TryGetDef(RandomDoubleRankPresetId, out var doubleRankDef, out int doubleRankPrice))
-        {
-            return new ShopGoods { def = doubleRankDef, price = RollPrice(doubleRankPrice, 0.9) };
-        }
-
-        if (CardHelper.TryGetDef(CardHelper.RandomNormalPresetId, out var normalDef, out int normalPrice))
-        {
-            return new ShopGoods { def = normalDef, price = normalPrice };
-        }
-
-        // 配置缺失时仍填满三张候选，保证续档能恢复小商店。
-        return new ShopGoods { def = CardDef.Create(random.Next(4), random.Next(1, 14)), price = 0 };
-    }
-
-    private int RollPrice(int basePrice, double minFactor)
-    {
-        double factor = minFactor + random.NextDouble() * 0.2;
-        return Math.Max(0, (int)Math.Round(basePrice * factor, MidpointRounding.AwayFromZero));
     }
 
     public bool TryBuy(int index)

@@ -141,8 +141,11 @@ public enum E_CardPreSetTypeEnum
     /// <summary>蜘蛛类（无视点数，靠花色连接）</summary>
     Spider = 2,
 
-    /// <summary>多重点数 / 花色类</summary>
+    /// <summary>多重点数类</summary>
     Multi = 3,
+
+    /// <summary>多重花色类</summary>
+    MultiSuit = 4,
 
     /// <summary>普通牌</summary>
     Normal = 9,

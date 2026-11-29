@@ -8,4 +8,6 @@ public class CardAttributeConfig
     public string Name;
     public string Description;
     public bool IsShowInGame;
+    public int Price;
+    public int Weight;
 }

@@ -22,6 +22,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         // ===== 数据层（无依赖）=====
         LevelStore.Instance.Init();      // 关卡数据
         RunStore.Instance.Init();        // 一大局资产数据
+        RelicStore.Instance.Init();
         LittleShopStore.Instance.Init();
         ShopStore.Instance.Init();       // 商店数据
         CardsStore.Instance.Init();      // 牌局数据
@@ -29,6 +30,8 @@ public class CardGameModule : ManagerBase<CardGameModule>
 
         // ===== 业务逻辑层 =====
         LevelManager.Instance.Init();    // 关卡逻辑（依赖 LevelStore + ConfigHelper）
+        RelicManager.Instance.Init();
+        RelicResManager.Instance.Init();
         RunManager.Instance.Init();      // 一大局资产逻辑（依赖 RunStore）
         LevelResManager.Instance.Init(); // 关卡图标（依赖 ResManager + ConfigHelper）
         LittleShopManager.Instance.Init();
@@ -59,12 +62,15 @@ public class CardGameModule : ManagerBase<CardGameModule>
         ShopManager.Instance.Dispose();
         LevelResManager.Instance.Dispose();
         RunManager.Instance.Dispose();
+        RelicResManager.Instance.Dispose();
+        RelicManager.Instance.Dispose();
         LevelManager.Instance.Dispose();
 
         BuffStore.Instance.Dispose();
         CardsStore.Instance.Dispose();
         LittleShopStore.Instance.Dispose();
         ShopStore.Instance.Dispose();
+        RelicStore.Instance.Dispose();
         RunStore.Instance.Dispose();
         LevelStore.Instance.Dispose();
     }
