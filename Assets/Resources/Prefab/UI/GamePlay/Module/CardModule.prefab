@@ -452,6 +452,7 @@ GameObject:
   - component: {fileID: 2302795272815847227}
   - component: {fileID: 4417495342859763618}
   - component: {fileID: 3655320757479353679}
+  - component: {fileID: 4862125911608280385}
   m_Layer: 5
   m_Name: btn_Card
   m_TagString: Untagged
@@ -564,6 +565,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4862125911608280385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2116676505529990047}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a517b6fc3154b2aa51b1fd2f4340e84, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CardRightClick
 --- !u!1 &2240575948034345957
 GameObject:
   m_ObjectHideFlags: 0

@@ -270,15 +270,15 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
 
             var card = _cards[index];
 
-            // 选牌模式：点一下就算选中；纯展示模式：点一下打开单张详情
+            Action preview = () => ShowOneCardPanel.OpenFrom(this, index);
+            // 选牌模式左键选中，两种模式都可以用右键看详情。
             if (_onPick != null)
             {
-                cell.Bind(card.def, card.attributes, _useInGameAttributes, () => OnPickCard(index));
+                cell.Bind(card.def, card.attributes, _useInGameAttributes, () => OnPickCard(index), preview);
             }
             else
             {
-                cell.Bind(card.def, card.attributes, _useInGameAttributes,
-                    () => ShowOneCardPanel.OpenFrom(this, index));
+                cell.Bind(card.def, card.attributes, _useInGameAttributes, preview, preview);
             }
         };
 

@@ -100,7 +100,7 @@ public partial class ShopCardItem : BaseListItem
         }
 
         comps.modCard.Bind(goods.def);
-        comps.modCard.SetClickable(OnClickCard);
+        comps.modCard.SetClickable(OnClickCard, PreviewCard);
         RefreshPrice();
     }
 
@@ -136,6 +136,15 @@ public partial class ShopCardItem : BaseListItem
 
         comps.imgDiscount.rectTransform.anchoredPosition =
             needShift ? _discountBasePos + new Vector2(0f, -discountShiftY) : _discountBasePos;
+    }
+
+    private void PreviewCard()
+    {
+        var goods = boundGoods;
+        if (goods == null || goods.sold || _flying || UIManager.Instance.IsOpen<ShowOneCardPanel>()) return;
+
+        comps.modCard.HideTip();
+        ShowOneCardPanel.ShowOne(goods.def);
     }
 
     private void OnClickCard()

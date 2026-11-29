@@ -48,6 +48,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     /// <summary>点击回调（null = 不响应点击）</summary>
     private Action _onClick;
+    private CardRightClick _rightClick;
 
     /// <summary>当前是否处于悬停中（只在变化时广播，避免重复驱动缩放）</summary>
     private bool _hovering;
@@ -63,6 +64,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     protected override void OnBind()
     {
+        if (comps.btnCard != null) _rightClick = comps.btnCard.GetComponent<CardRightClick>();
         SetClickable(null);   // 默认不可点击，需要点击的宿主自己开启
 
         if (comps.imgImg != null)
@@ -104,10 +106,15 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         RefreshFace();
     }
 
-    /// <summary>设置点击回调；传 null 表示不可点击（按钮组件会被直接关掉）</summary>
-    public void SetClickable(Action onClick)
+    /// <summary>设置牌面的左键和右键回调，传 null 关闭对应操作</summary>
+    public void SetClickable(Action onClick, Action onRightClick = null)
     {
         _onClick = onClick;
+        if (_rightClick != null)
+        {
+            _rightClick.Callback = onRightClick;
+            _rightClick.enabled = onRightClick != null;
+        }
 
         if (comps.btnCard == null) return;
 
