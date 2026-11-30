@@ -62,7 +62,7 @@ public class CardController : MonoBehaviour
         if (Mouse.current.rightButton.wasPressedThisFrame && _activeDrag == null && !_dragging
             && _view.data != null && _view.data.isFaceUp && IsTopmostHit())
         {
-            ShowOneCardPanel.ShowOne(_view.data.def, _view.data.attributes, true);
+            ShowOneCardPanel.ShowOne(_view.data);
             return;
         }
 

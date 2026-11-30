@@ -87,6 +87,18 @@ public static class CardFaceHelper
         return Build(def, def.suits, def.ranks);
     }
 
+    /// <summary>按场上牌的显示顺序计算牌面，缺图时沿用牌桌的原始牌面回退规则。</summary>
+    public static CardFace Build(CardData card)
+    {
+        var suits = card.displaySuits ?? card.suits;
+        var ranks = card.displayRanks ?? card.ranks;
+        var face = Build(card.def, suits, ranks);
+        if (face.Face == null && (suits != card.suits || ranks != card.ranks))
+            return Build(card.def, card.suits, card.ranks);
+
+        return face;
+    }
+
     /// <summary>按显式花色 / 点数列表算（列对齐后的显示用列表也走这里）</summary>
     public static CardFace Build(CardDef def, IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
     {

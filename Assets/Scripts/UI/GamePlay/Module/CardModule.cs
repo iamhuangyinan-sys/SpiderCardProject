@@ -86,7 +86,9 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     /// <param name="def">牌定义（花色 / 点数 / 技能 / 自带属性）</param>
     /// <param name="attributes">额外的状态属性（null / 空 = 没有；会拷贝一份）</param>
     /// <param name="useInGameAttributes">按配表过滤局内隐藏的属性</param>
-    public void Bind(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes = null, bool useInGameAttributes = false)
+    /// <param name="face">场上牌面；未提供时按牌定义生成。</param>
+    public void Bind(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes = null,
+        bool useInGameAttributes = false, CardFace face = null)
     {
         Def = def;
 
@@ -94,7 +96,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         AddAttributes(def.attributes, useInGameAttributes);
         AddAttributes(attributes, useInGameAttributes);
 
-        RefreshFace();
+        RefreshFace(face);
     }
 
     /// <summary>清空显示与点击（item 回收时调）</summary>
@@ -183,9 +185,9 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     /// 内容和 3D 牌同一套计算（CardFaceHelper），只是画到 uGUI Image 上；
     /// 底板 btn_Card 保持预制体里的牌底，代码不碰
     /// </summary>
-    private void RefreshFace()
+    private void RefreshFace(CardFace face = null)
     {
-        var face = Def.IsValid ? CardFaceHelper.Build(Def) : null;
+        face ??= Def.IsValid ? CardFaceHelper.Build(Def) : null;
         var rankColor = face?.RankColor ?? Color.white;
 
         SetImage(comps.imgImg, face?.Face);

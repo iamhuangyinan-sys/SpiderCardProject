@@ -500,7 +500,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     /// <summary>
     /// 刷新某列的显示：从列顶往下走一遍，每张多重花色 / 多重点数的牌跟**上面那张牌的实际值**
-    /// 对齐（花色同花、点数正好小 1），逐个喂给 CardView。
+    /// 对齐（花色同花、点数正好小 1），更新 CardData 并刷新牌面。
     /// 任何列结构变化后都调一次：重建列 / 增量追加 / 沉底插入 / 翻牌
     ///
     /// 列首、紧接在牌背或容器后面的明牌沿用上一次的显示值。
@@ -526,7 +526,6 @@ public class CardViewManager : ManagerBase<CardViewManager>
             {
                 card.displaySuits = null;
                 card.displayRanks = null;
-                GetView(card)?.SetDisplay(null, null);
 
                 aboveSuits = null;
                 aboveRank = null;
@@ -547,10 +546,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
                 ranks = CardDisplayHelper.PromoteRank(card.ranks, aboveRank);
             }
 
-            card.displaySuits = suits;
-            card.displayRanks = ranks;
-
-            GetView(card)?.SetDisplay(suits, ranks);
+            if (card.displaySuits != suits || card.displayRanks != ranks)
+            {
+                card.displaySuits = suits;
+                card.displayRanks = ranks;
+                GetView(card)?.Refresh();
+            }
 
             // 容器承接的第一张牌沿用当前牌面，后面的牌继续按各自相邻牌对齐。
             if (card.HasAttribute(E_CardAttributeEnum.Container))

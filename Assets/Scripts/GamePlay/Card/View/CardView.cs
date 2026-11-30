@@ -54,14 +54,6 @@ public class CardView : MonoBehaviour
     /// <summary>属性图标的临时列表（避免每次刷新都 new）</summary>
     private readonly List<Sprite> _attributeSprites = new();
 
-    /// <summary>
-    /// 显示用花色 / 点数（多重花色 / 多重点数跟上面那张牌对齐之后的结果）。
-    /// 由 CardViewManager 刷新列时喂进来；null = 用 CardData 自己的列表。
-    /// 只影响显示，不改 CardData
-    /// </summary>
-    private IReadOnlyList<int> _displaySuits;
-    private IReadOnlyList<int> _displayRanks;
-
     // ===== 发光 / 投影 =====
     private SpriteRenderer _glowRenderer;
     private SpriteRenderer _shadowRenderer;
@@ -235,28 +227,12 @@ public class CardView : MonoBehaviour
     {
         data = null;
         columnIndex = -1;
-        _displaySuits = null;
-        _displayRanks = null;
     }
 
     /// <summary>设置世界坐标</summary>
     public void SetPosition(Vector3 pos)
     {
         transform.position = pos;
-    }
-
-    /// <summary>
-    /// 喂「显示用」花色 / 点数（多重花色 / 多重点数的对齐结果，由 CardViewManager 刷新列时从列顶往下解析给出）。
-    /// 传 null 表示用 CardData 自己的列表（临时牌 / 牌包里的牌）。只影响显示，不改 CardData
-    /// </summary>
-    public void SetDisplay(IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
-    {
-        if (_displaySuits == suits && _displayRanks == ranks) return;
-
-        _displaySuits = suits;
-        _displayRanks = ranks;
-
-        if (data != null && data.isFaceUp) Refresh();
     }
 
     /// <summary>设置渲染排序（整张牌所有层一起平移，相对层级由预制体决定）</summary>
@@ -278,15 +254,7 @@ public class CardView : MonoBehaviour
     {
         if (data == null) return;
 
-        if (data.isFaceUp)
-        {
-            // 显示用列表优先（View 自己记的 > 数据上记的 > 原始列表）：
-            // View 被回收重建时数据上的 display 还在，牌面不会突然变脸
-            ApplyFace(data.def,
-                _displaySuits ?? data.displaySuits ?? data.suits,
-                _displayRanks ?? data.displayRanks ?? data.ranks,
-                data.attributes);
-        }
+        if (data.isFaceUp) ApplyFace(CardFaceHelper.Build(data), data.def, data.attributes);
         else ApplyBack();
     }
 
@@ -309,26 +277,15 @@ public class CardView : MonoBehaviour
     {
         if (!def.IsValid) return;
 
-        _displaySuits = null;   // 临时牌没有列上下文，用原始列表
-        _displayRanks = null;
-        ApplyFace(def, def.suits, def.ranks, attributes);
+        ApplyFace(CardFaceHelper.Build(def), def, attributes);
     }
 
     /// <summary>
-    /// 画正面。花色 / 点数一律用传进来的显示用列表（列对齐后的结果），
-    /// 内容和 2D 的 CardModule 用同一套计算（CardFaceHelper），只是那边画到 uGUI Image 上
+    /// 画正面，复用和 CardModule 相同的牌面计算结果。
     /// </summary>
-    private void ApplyFace(CardDef def, IReadOnlyList<int> suits, IReadOnlyList<int> ranks,
+    private void ApplyFace(CardFace face, CardDef def,
         IReadOnlyList<E_CardAttributeEnum> attributes)
     {
-        var face = CardFaceHelper.Build(def, suits, ranks);
-
-        // 对齐后的花色点数图案和技能图案都取不到时，退回原始列表
-        if (face.Face == null && IsConverged(suits, ranks))
-        {
-            face = CardFaceHelper.Build(data.def, data.suits, data.ranks);
-        }
-
         SetSprite(_bgRenderer, CardResManager.Instance.GetBgSprite(false));
 
         SetSprite(_imageRenderer, face.Face);
@@ -351,12 +308,6 @@ public class CardView : MonoBehaviour
         SetImageY(_attributeSprites.Count > 0
             ? AttributeImageY
             : (face.HasMultiSuit ? MultiSuitImageY : 0f));
-    }
-
-    /// <summary>显示用列表和原始列表不是同一个（= 对齐过）。临时牌没有 data，按没对齐算</summary>
-    private bool IsConverged(IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
-    {
-        return data != null && (suits != data.suits || ranks != data.ranks);
     }
 
     /// <summary>画反面：只显示牌背，其余全部隐藏</summary>

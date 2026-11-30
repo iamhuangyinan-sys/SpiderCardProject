@@ -40,6 +40,7 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
 
     private CardDef _def;
     private IReadOnlyList<E_CardAttributeEnum> _attributes;
+    private CardFace _face;
     private bool _useInGameAttributes;
 
     /// <summary>复用来源面板的黑底（此时自己的黑底不显示、不淡入）</summary>
@@ -50,11 +51,20 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
 
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
 
-    /// <summary>放大显示一张牌（自己带黑底，整个界面淡入淡出；没有左右切换）—— 场上牌右键用</summary>
+    /// <summary>按牌定义放大显示一张牌（自己带黑底，没有左右切换）。</summary>
     public static void ShowOne(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes = null,
         bool useInGameAttributes = false)
     {
         UIManager.Instance.Show<ShowOneCardPanel>(p => p.SetupSingle(def, attributes, useInGameAttributes));
+    }
+
+    /// <summary>放大显示场上的一张明牌，使用牌桌的花色和点数显示顺序。</summary>
+    public static void ShowOne(CardData card)
+    {
+        if (card == null || !card.isFaceUp || !card.def.IsValid) return;
+
+        var face = CardFaceHelper.Build(card);
+        UIManager.Instance.Show<ShowOneCardPanel>(p => p.SetupSingle(card.def, card.attributes, true, face));
     }
 
     /// <summary>
@@ -133,6 +143,7 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
 
         _def = default;
         _attributes = null;
+        _face = null;
         _source = null;
         _index = 0;
         _reuseSourceBackground = false;
@@ -140,12 +151,14 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
     }
 
     /// <summary>场上牌单张展示：没有来源列表，左右按钮不显示</summary>
-    private void SetupSingle(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes, bool useInGameAttributes)
+    private void SetupSingle(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes,
+        bool useInGameAttributes, CardFace face = null)
     {
         _source = null;
         _index = 0;
         _def = def;
         _attributes = attributes;
+        _face = face;
         _useInGameAttributes = useInGameAttributes;
         _reuseSourceBackground = false;
     }
@@ -203,7 +216,7 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
         }
         else if (_def.IsValid)
         {
-            _item.Bind(_def, _attributes, _useInGameAttributes, null);
+            _item.Bind(_def, _attributes, _useInGameAttributes, face: _face);
         }
         else
         {

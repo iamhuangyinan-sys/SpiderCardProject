@@ -88,7 +88,6 @@ public class ShopManager : ManagerBase<ShopManager>
         AddGoods(E_CardPreSetTypeEnum.Multi, 2);
         AddGoods(E_CardPreSetTypeEnum.MultiSuit, 2);
         goods.Add(generator.DrawRandomNormal());
-        goods.Add(generator.DrawRandomNormal());
 
         for (int i = 0; i < 3; i++)
         {

@@ -34,10 +34,12 @@ public partial class ShowCardItem : BaseListItem
     /// <summary>按牌定义 + 属性显示牌图（有 Sunk 属性会染黄）并设置点击回调</summary>
     /// <param name="onClick">点击回调；null = 不可点击（详情面板等纯展示场合）</param>
     /// <param name="onRightClick">右键预览回调</param>
+    /// <param name="face">场上牌面；未提供时按牌定义生成。</param>
     public void Bind(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes = null,
-        bool useInGameAttributes = false, System.Action onClick = null, System.Action onRightClick = null)
+        bool useInGameAttributes = false, System.Action onClick = null, System.Action onRightClick = null,
+        CardFace face = null)
     {
-        comps.modCard.Bind(def, attributes, useInGameAttributes);
+        comps.modCard.Bind(def, attributes, useInGameAttributes, face);
         comps.modCard.SetClickable(onClick, onRightClick);
     }
 
