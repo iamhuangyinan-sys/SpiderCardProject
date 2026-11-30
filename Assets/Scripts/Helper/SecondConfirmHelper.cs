@@ -4,25 +4,9 @@ using Framework.UI;
 
 public static class SecondConfirmHelper
 {
-    public static void ConfirmQuit<T>(T source, Action beforeQuit = null) where T : BasePanel
-    {
-        OpenFrom(source, "ui_confirm_quit_tip", () =>
-        {
-            beforeQuit?.Invoke();
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            UnityEngine.Application.Quit();
-#endif
-            return true;
-        }, closeBeforeConfirm: false);
-    }
-
     /// <summary>从来源面板打开确认框。取消或确认操作未完成时恢复来源面板。</summary>
-    public static void OpenFrom<T>(T source, string tipId, Func<bool> onConfirm) where T : BasePanel =>
-        OpenFrom(source, tipId, onConfirm, closeBeforeConfirm: true);
-
-    private static void OpenFrom<T>(T source, string tipId, Func<bool> onConfirm, bool closeBeforeConfirm) where T : BasePanel
+    public static void OpenFrom<T>(T source, string tipId, Func<bool> onConfirm, bool closeBeforeConfirm = true)
+        where T : BasePanel
     {
         var ui = UIManager.Instance;
         var existing = ui.GetPanel<SecondConfirmPanel>();

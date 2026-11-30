@@ -11,6 +11,8 @@ public partial class MenuPanel : NormalPanel, ISceneInputBlockPanel
     protected override bool FadeOutOnClose => true;
     private bool keepBackground;
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
+    private bool CanLeave => IsOpen && !IsTransitioning && !SceneController.Instance.IsLoading;
+    private bool HasUnfinishedCardLevel => CardsManager.Instance.IsPlaying && !CardsManager.Instance.IsSettling;
 
     internal void KeepBackground() => keepBackground = true;
 
@@ -59,8 +61,17 @@ public partial class MenuPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>保存并回到主菜单</summary>
     private void OnClickSaveReturn()
     {
+        if (!CanLeave) return;
+        if (HasUnfinishedCardLevel)
+            SecondConfirmHelper.OpenFrom(this, "ui_confirm_return_tip", SaveAndReturn);
+        else SaveAndReturn();
+    }
+
+    private bool SaveAndReturn()
+    {
         CardGameModule.Instance.SaveRun();
         SceneController.Instance.LoadScene("BeginPanelScene", CloseSelf);
+        return true;
     }
 
     private void OnClickGiveUpReturn()
@@ -77,6 +88,22 @@ public partial class MenuPanel : NormalPanel, ISceneInputBlockPanel
         return true;
     }
 
-    /// <summary>确认后保存并退出游戏。</summary>
-    private void OnClickSaveQuit() => SecondConfirmHelper.ConfirmQuit(this, () => CardGameModule.Instance.SaveRun());
+    private void OnClickSaveQuit()
+    {
+        if (!CanLeave) return;
+        if (HasUnfinishedCardLevel)
+            SecondConfirmHelper.OpenFrom(this, "ui_confirm_quit_tip", SaveAndQuit, closeBeforeConfirm: false);
+        else SaveAndQuit();
+    }
+
+    private bool SaveAndQuit()
+    {
+        CardGameModule.Instance.SaveRun();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        UnityEngine.Application.Quit();
+#endif
+        return true;
+    }
 }

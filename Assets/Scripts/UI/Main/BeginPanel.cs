@@ -96,5 +96,12 @@ public partial class BeginPanel : NormalPanel
 
     private void OnClickSettings() => SettingsPanel.OpenFrom(this);
 
-    private void OnClickQuit() => SecondConfirmHelper.ConfirmQuit(this);
+    private void OnClickQuit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
 }
