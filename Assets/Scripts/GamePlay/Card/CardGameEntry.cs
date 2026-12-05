@@ -74,14 +74,30 @@ public class CardGameEntry : MonoBehaviour
 #endif
     }
 
-    private bool OnConfirmBeginBuild(string id, string difficultyId, IReadOnlyList<CardDef> deck, int? seed)
+    private bool OnConfirmBeginBuild(string id, string difficultyId, IReadOnlyList<CardDef> deck,
+        BeginBuildPanel.PreparedMap prepared, string source, double waitMs)
     {
-        if (!RunManager.Instance.StartNewRun(id, difficultyId, deck, seed)) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+#endif
+        if (!RunManager.Instance.StartNewRun(id, difficultyId, deck, preparedMap: prepared.Map)) return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        double initializeMs = timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
+#endif
         CardGameModule.Instance.SaveRun();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        double saveMs = timer.Elapsed.TotalMilliseconds;
+#endif
         // Hide 才会播放 NormalPanel 的退出动画；切场景时再 Close 释放资源。
         if (_beginBuildPanel != null) UIManager.Instance.Hide(_beginBuildPanel);
         _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
         ShowLevelSelect();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Debug.Log($"[RunStartup] seed={prepared.Map.seed} difficulty={difficultyId} version={prepared.Map.generatorVersion}"
+            + $" source={source} map={prepared.GenerationMs:F1}ms attempts={string.Join("/", prepared.ChapterAttempts)}"
+            + $" wait={waitMs:F1}ms init={initializeMs:F1}ms save={saveMs:F1}ms mapUI={_levelPanel?.LastMapBuildMs ?? 0:F1}ms");
+#endif
         return true;
     }
 

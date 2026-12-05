@@ -1,10 +1,11 @@
 ﻿{
   "items": [
-    {"Id": "0", "IconImage": "Card"},
-    {"Id": "1", "IconImage": "Shop"},
-    {"Id": "2", "IconImage": "Boss"},
-    {"Id": "3", "IconImage": "Elite"},
-    {"Id": "4", "IconImage": "NewCard"},
-    {"Id": "5", "IconImage": "RandomEvent"}
+    {"Id": "0", "IconImage": "Card", "Name": ""},
+    {"Id": "1", "IconImage": "Shop", "Name": "ui_level_type_shop"},
+    {"Id": "2", "IconImage": "Boss", "Name": "ui_level_type_boss"},
+    {"Id": "3", "IconImage": "Elite", "Name": "ui_level_type_elite"},
+    {"Id": "4", "IconImage": "NewCard", "Name": "ui_level_type_new_card"},
+    {"Id": "5", "IconImage": "RandomEvent", "Name": "ui_level_type_random_event"},
+    {"Id": "9", "IconImage": "Card", "Name": ""}
   ]
 }

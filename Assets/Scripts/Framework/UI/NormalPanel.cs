@@ -25,6 +25,9 @@ namespace Framework.UI
         private Vector2 _baseAnchoredPos;
         private Tween _transition;
 
+        protected bool IsPlayingOpenAnimation =>
+            IsOpen && _transition != null && _transition.IsActive() && !_transition.IsComplete();
+
         /// <summary>打开时是否播放「从下方飞入」动画（默认关，子类开启）</summary>
         protected virtual bool FlyInOnOpen => false;
 

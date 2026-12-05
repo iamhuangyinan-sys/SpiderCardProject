@@ -45,12 +45,13 @@ public class RunManager : ManagerBase<RunManager>
     // ==================== 一大局生命周期 ====================
 
     /// <summary>用选组时生成的牌组开始新局。校验失败时保留原有状态。</summary>
-    public bool StartNewRun(string beginBuildId, string difficultyId, IReadOnlyList<CardDef> deck, int? seed = null)
+    public bool StartNewRun(string beginBuildId, string difficultyId, IReadOnlyList<CardDef> deck, int? seed = null,
+        RunMapData preparedMap = null)
     {
         if (string.IsNullOrEmpty(difficultyId) || ConfigHelper.Get<DifficultyConfig>(difficultyId) == null
             || !int.TryParse(difficultyId, System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out int difficulty) || difficulty < 1) return false;
-        if (deck == null || deck.Count == 0) return false;
+        if (deck == null || deck.Count < LevelGenerationSettings.MaximumColumns) return false;
         foreach (var def in deck)
             if (!def.IsValid) return false;
 
@@ -76,7 +77,7 @@ public class RunManager : ManagerBase<RunManager>
             initialRelic = relicId;
         }
 
-        if (!LevelManager.Instance.TryCreateRunMap(deck.Count, difficulty, seed)) return false;
+        if (!LevelManager.Instance.TryCreateRunMap(difficulty, seed, preparedMap)) return false;
         var store = RunStore.Instance;
         store.Reset();
         store.difficultyId = difficultyId;

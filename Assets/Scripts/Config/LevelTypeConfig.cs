@@ -5,4 +5,5 @@ public class LevelTypeConfig
 {
     public string Id;
     public string IconImage;
+    public string Name;
 }

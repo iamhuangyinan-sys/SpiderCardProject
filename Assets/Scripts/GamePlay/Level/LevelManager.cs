@@ -60,12 +60,19 @@ public class LevelManager : ManagerBase<LevelManager>
     }
 
     /// <summary>先生成成功再替换当前地图，避免错误参数破坏正在玩的局。</summary>
-    public bool TryCreateRunMap(int deckCount, int difficulty, int? requestedSeed = null)
+    public bool TryCreateRunMap(int difficulty, int? requestedSeed = null, RunMapData preparedMap = null)
     {
+        int seed = preparedMap?.seed ?? requestedSeed ?? System.Guid.NewGuid().GetHashCode();
         try
         {
-            int seed = requestedSeed ?? System.Guid.NewGuid().GetHashCode();
-            var map = LevelGenerationHelper.Generate(seed, deckCount, difficulty);
+            var map = preparedMap ?? LevelGenerationHelper.Generate(seed, difficulty, ConfigHelper.GetAll<LevelConfig>());
+            // 预生成的第二组使用难度 003，004 提交地图时只应用金币倍率。
+            if (preparedMap != null && difficulty >= 4)
+            {
+                foreach (var chapter in map.chapters)
+                foreach (var level in chapter.levels)
+                    level.FinishReward = LevelGenerationHelper.ApplyDifficulty4Reward(level.FinishReward);
+            }
             ApplyMap(map, 1);
             ShopManager.Instance.ResetForNewRun();
             LittleShopManager.Instance.ResetForNewRun();
@@ -74,6 +81,7 @@ public class LevelManager : ManagerBase<LevelManager>
         }
         catch (System.Exception error)
         {
+            UnityEngine.Debug.LogError($"[Level] 地图生成失败 seed={seed}, difficulty={difficulty}, version={LevelGenerationSettings.Version}");
             UnityEngine.Debug.LogException(error);
             TipHelper.Show(LanguageHelper.Get("tip_level_generate_failed"));
             return false;
@@ -204,7 +212,7 @@ public class LevelManager : ManagerBase<LevelManager>
         return cfg.LevelEvent;
     }
 
-    /// <summary>选择关卡：商店关开商店，普通 / BOSS 关开始一局新游戏</summary>
+    /// <summary>按节点类型进入商店或牌局。</summary>
     public void SelectLevel(string levelId)
     {
         var store = LevelStore.Instance;
@@ -224,7 +232,7 @@ public class LevelManager : ManagerBase<LevelManager>
         store.Refresh();
 
         // 商店关：备好商品后弹商店面板（商品只在首次进入时随机）
-        if (cfg.LevelType == (int)E_LevelTypeEnum.Shop)
+        if (LevelTypeRules.UsesShop(cfg.LevelType))
         {
             ShopManager.Instance.EnterShop(levelId);
             CardGameModule.Instance.SaveRun();

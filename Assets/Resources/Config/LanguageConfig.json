@@ -15,7 +15,6 @@
     {"Id": "tip_level_seed_copied", "Chinese": "种子已复制", "English": "Seed copied"},
     {"Id": "ui_level_locked", "Chinese": "锁定", "English": "Locked"},
     {"Id": "ui_level_type_shop", "Chinese": "商店", "English": "Shop"},
-    {"Id": "ui_level_type_normal", "Chinese": "普通", "English": "Normal"},
     {"Id": "ui_level_tip_columns", "Chinese": "场上列数 {0}", "English": "Columns: {0}"},
     {"Id": "ui_level_tip_pockets", "Chinese": "牌包数 {0}", "English": "Pockets: {0}"},
     {"Id": "ui_level_tip_target", "Chinese": "接龙目标 {0} 次", "English": "Sequence goal: {0}"},
@@ -113,6 +112,10 @@
     {"Id": "relic_desc_10001", "Chinese": "商店出现蜘蛛牌的概率增加", "English": "Spider cards are more likely to appear in shops"},
     {"Id": "relic_desc_10002", "Chinese": "多重点数的牌价格略微降低", "English": "Cards with multiple ranks cost slightly less"},
     {"Id": "relic_desc_10003", "Chinese": "多重花色的牌价格略微降低", "English": "Cards with multiple suits cost slightly less"},
-    {"Id": "ui_confirm_return_tip", "Chinese": "确定返回主菜单吗，未完成的关卡进度不会被保存", "English": "Return to the main menu? Progress in the current level will not be saved"}
+    {"Id": "ui_confirm_return_tip", "Chinese": "确定返回主菜单吗，未完成的关卡进度不会被保存", "English": "Return to the main menu? Progress in the current level will not be saved"},
+    {"Id": "ui_level_type_boss", "Chinese": "BOSS", "English": "BOSS"},
+    {"Id": "ui_level_type_elite", "Chinese": "精英", "English": "Elite"},
+    {"Id": "ui_level_type_new_card", "Chinese": "加牌", "English": "Add Card"},
+    {"Id": "ui_level_type_random_event", "Chinese": "未知", "English": "Unknown"}
   ]
 }

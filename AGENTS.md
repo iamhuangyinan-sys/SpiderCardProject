@@ -12,3 +12,7 @@
 
 - `Config/Excel/` 下的 `.xlsx` 是配表源文件。先改 Excel，再用 Unity 菜单 `Tools/Export All Configs` 或批处理入口 `-executeMethod ConfigExporter.ExportAll` 生成运行时 JSON 和 C# 配置类。
 - 执行后检查导出日志和文件差异。项目已在编辑器中打开时，可以在临时项目副本中导出，再同步本次修改的表对应的产物。
+
+## 通用悬停提示
+
+- 涉及描述 Tip、悬停 Tip、HoverTip 的标题或正文时，使用 [hover-tip 技能](.agents/skills/hover-tip/SKILL.md)，先读 [通用悬停提示](docs/HoverTip.md)。通过通用 HoverTip 接入，禁止擅自在业务预制体中添加常驻文字或独立提示。

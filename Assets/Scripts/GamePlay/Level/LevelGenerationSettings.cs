@@ -1,9 +1,12 @@
 /// <summary>集中调参入口</summary>
 public static class LevelGenerationSettings
 {
-    public const int Version = 12;
+    public const int Version = 16;
+    public const int ReferenceDeckCount = 52;
     public const int ChapterCount = 3;
     public const int LayerCount = 7;
+    public const int MaximumNodesPerLayer = 3;
+    public const double DiagonalLinkPruneRatio = 0.10;
     public const int FirstEventId = 11001;
     public const int BossEventId = 11002;
     public const int CandidateCount = 160;
@@ -35,10 +38,7 @@ public static class LevelGenerationSettings
     public static readonly int[] LateGoalWeights = { 5, 35, 40, 20 };
     public static readonly int[] TierWeights = { 25, 55, 20 };
     public static readonly int[][] TierOffsets = { new[] { -10, 0, 10 }, new[] { -15, 0, 20 }, new[] { -20, 0, 35 } };
-    public static readonly int[] GuaranteedShopLayerWeights = { 20, 25, 25, 35 }; // 第 2～5 层
-    public const double ShopChance = 0.25;
-    public const double LateShopChance = 0.90;
-    public const int MaxShopsPerPath = 2;
+    public static readonly int[] ConvergenceLayerWeights = { 20, 25, 25, 35 }; // 第 1～4 层
     public const double RewardJitter = 0.08;
     public const double Difficulty4RewardMultiplier = 0.85;
     public const int FirstMinimumReward = 120;

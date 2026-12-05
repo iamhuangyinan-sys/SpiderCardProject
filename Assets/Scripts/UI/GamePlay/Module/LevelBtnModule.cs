@@ -1,14 +1,13 @@
 using System;
+using System.Collections;
 using System.Text;
 using Framework.UI;
-using Framework.Event;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 关卡选择按钮模组 —— 显示关卡类型图标 + 名称 + 锁定状态；悬停放大并弹出关卡信息
+/// 关卡选择按钮模组 —— 显示关卡图标和锁定状态，悬停时显示关卡名称和信息。
 ///
 /// btn_Level 的 Feedback 负责交互缩放和呼吸；业务只设置是否需要提醒。
 /// 提示单独接收指针进出，使不可点击的锁定/已走过关卡仍能查看信息。
@@ -25,10 +24,11 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     /// 选关流程包含「刷白路线 + 停留一小段再进关」，统一交给面板处理
     /// </summary>
     public Action<RunLevelData> OnClickLevel;
+    internal LevelPanel MapPanel { private get; set; }
 
     private RunLevelData _cfg;
-    private TextMeshProUGUI _txtType;
     private Image _imgIcon;
+    private Coroutine _pendingTip;
 
     [SerializeField, Tooltip("未解锁或地图查看时的图标颜色乘数；与是否可点击分开控制")]
     private Color lockedColor = new Color(0.78431374f, 0.78431374f, 0.78431374f, 0.5019608f);
@@ -46,8 +46,6 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     protected override void OnBind()
     {
         comps.btnLevel.onClick.AddListener(OnClick);
-        EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshState);
-        _txtType = comps.btnLevel.GetComponentInChildren<TextMeshProUGUI>();
         _imgIcon = comps.btnLevel.image;
 
         if (_imgIcon != null) _normalIconColor = _imgIcon.color;
@@ -57,7 +55,6 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     protected override void OnUnBind()
     {
         comps.btnLevel.onClick.RemoveListener(OnClick);
-        EventManager.Instance.RemoveListener(E_EventEnum.OnLanguageChanged, RefreshState);
 
         OnClickLevel = null;      // 模组会进对象池复用，回调必须清掉
 
@@ -66,8 +63,8 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
         _feedback = null;
         _cfg = null;
-        _txtType = null;
         _imgIcon = null;
+        MapPanel = null;
     }
 
     /// <summary>绑定关卡配置并刷新</summary>
@@ -117,12 +114,12 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     }
 
     /// <summary>
-    /// 刷新显示：类型文本 + 亮/灰 + 可点状态。
+    /// 刷新显示：图标亮度和可点状态。
     /// 四种情况：
     ///   走过的关卡（chosenLevelIds 里）→ 永远亮（包括正在打的那一关）
     ///   可选的关卡（unlockedIds 里） → 亮 + 可点 + 呼吸；进关停留时不可点但保持亮
     ///   可选的关卡 + 地图查看中    → 置灰（这时不能选，也不呼吸）
-    ///   未解锁                     → 灰 + 文本「锁定」
+    ///   未解锁                     → 灰
     /// </summary>
     public void RefreshState()
     {
@@ -145,14 +142,6 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
         // 只有真正可点的关卡才呼吸；进关停留期间停掉
         _feedback?.SetAttention(clickable && !_clickBlocked);
-
-        if (_txtType != null)
-        {
-            // 文本按数据状态走：被地图置灰的关卡仍然显示类型名（它不是「锁定」）
-            _txtType.text = clickable || visited
-                ? GetTypeName(_cfg.LevelType)
-                : LanguageHelper.Get("ui_level_locked");
-        }
     }
 
     /// <summary>标注「玩家在这里」（具体定位由面板统一刷新）</summary>
@@ -163,41 +152,63 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
     private static string GetTypeName(int levelType)
     {
-        switch ((E_LevelTypeEnum)levelType)
-        {
-            case E_LevelTypeEnum.Shop: return LanguageHelper.Get("ui_level_type_shop");
-            case E_LevelTypeEnum.Boss: return "BOSS";
-            default: return LanguageHelper.Get("ui_level_type_normal");
-        }
+        var config = ConfigHelper.Get<LevelTypeConfig>(levelType.ToString());
+        return LanguageHelper.Get(config?.Name);
     }
 
     // ==================== 悬停提示 ====================
 
-    public void OnPointerEnter(PointerEventData eventData) => ShowTip();
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (MapPanel != null && MapPanel.IsFlyingIn)
+        {
+            _pendingTip ??= StartCoroutine(ShowTipAfterFlyIn());
+            return;
+        }
+
+        ShowTip();
+    }
 
     public void OnPointerExit(PointerEventData eventData) => HideTip();
 
     private void OnDisable() => HideTip();
 
-    private void HideTip()
+    internal void HideTip()
     {
+        if (_pendingTip != null)
+        {
+            StopCoroutine(_pendingTip);
+            _pendingTip = null;
+        }
+
         HoverTipHelper.Hide(this);
+    }
+
+    private IEnumerator ShowTipAfterFlyIn()
+    {
+        while (MapPanel != null && MapPanel.IsFlyingIn)
+            yield return null;
+
+        _pendingTip = null;
+        ShowTip();
     }
 
     private void ShowTip()
     {
-        if (_cfg == null) return;
+        if (_cfg == null || (MapPanel != null && !MapPanel.IsOpen)) return;
 
         // 对齐目标用「可见按钮」：模组根节点是 0 尺寸的容器，不能拿它当基准
         var target = comps.btnLevel != null && comps.btnLevel.image != null
             ? comps.btnLevel.image.rectTransform
             : (RectTransform)transform;
 
-        // 关卡提示不写标题（普通关 / 商店关 / BOSS 关都不标注自己），信息全写在正文里
-        var levelEvent = _cfg.LevelType != (int)E_LevelTypeEnum.Shop && _cfg.LevelEvent != 0
+        var levelEvent = LevelTypeRules.UsesCombat(_cfg.LevelType) && _cfg.LevelEvent != 0
             ? ConfigHelper.Get<LevelEventConfig>(_cfg.LevelEvent.ToString())
             : null;
-        HoverTipHelper.Show(this, null, BuildTipContent(_cfg, levelEvent), target, tipDirection, tipExtraGap,
+        string title = (E_LevelTypeEnum)_cfg.LevelType is E_LevelTypeEnum.Elite or E_LevelTypeEnum.Boss
+            ? GetTypeName(_cfg.LevelType)
+            : null;
+        HoverTipHelper.Show(this, title, BuildTipContent(_cfg, levelEvent), target, tipDirection, tipExtraGap,
             levelEvent?.RelatedCard);
     }
 
@@ -206,20 +217,16 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     /// </summary>
     private static string BuildTipContent(RunLevelData cfg, LevelEventConfig levelEvent)
     {
-        // 商店关没有牌局，只说它是商店
-        if ((E_LevelTypeEnum)cfg.LevelType == E_LevelTypeEnum.Shop)
+        if (LevelTypeRules.UsesShop(cfg.LevelType))
         {
-            return LanguageHelper.Get("ui_level_type_shop");
+            return GetTypeName(cfg.LevelType);
         }
 
         var sb = new StringBuilder();
         sb.Append(LanguageHelper.Get("ui_level_tip_columns", cfg.ColumnNum));
         sb.Append('\n').Append(LanguageHelper.Get("ui_level_tip_pockets", cfg.PocketNum));
         sb.Append('\n').Append(LanguageHelper.Get("ui_level_tip_target", cfg.NeedStraightNum));
-        if (cfg is RunLevelData node)
-        {
-            sb.Append('\n').Append(LanguageHelper.Get("ui_level_tip_initial_cards", string.Join(" / ", node.initialCards)));
-        }
+        sb.Append('\n').Append(LanguageHelper.Get("ui_level_tip_initial_cards", string.Join(" / ", cfg.initialCards)));
         sb.Append('\n').Append(LanguageHelper.Get("ui_level_tip_reward", cfg.FinishReward));
 
         string evt = levelEvent != null ? LanguageHelper.Get(levelEvent.Description) : string.Empty;

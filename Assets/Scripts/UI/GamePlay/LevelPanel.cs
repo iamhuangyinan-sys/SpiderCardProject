@@ -27,6 +27,10 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>打开飞入 / 关闭飞出</summary>
     protected override bool FlyInOnOpen => true;
     protected override bool FlyOutOnClose => true;
+    internal bool IsFlyingIn => IsPlayingOpenAnimation;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal double LastMapBuildMs { get; private set; }
+#endif
 
     /// <summary>关卡按钮模组预制体路径</summary>
     private const string ModulePrefabPath = "Prefab/UI/GamePlay/Module/LevelBtnModule";
@@ -112,9 +116,16 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
         RefreshLevels();
     }
 
-    protected override void OnHide()
+    protected override void OnHide() { }
+
+    protected override bool OnPanelClosing()
     {
-        
+        foreach (var module in _modules)
+        {
+            if (module != null) module.HideTip();
+        }
+
+        return base.OnPanelClosing();
     }
 
     protected override void OnClose()
@@ -154,6 +165,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
             if (m == null) continue;
 
             m.OnClickLevel = null;      // 模组会进对象池复用，回调必须清掉
+            m.MapPanel = null;
             PoolManager.Instance.Despawn(m.gameObject);
         }
         _modules.Clear();
@@ -188,6 +200,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
                 go.transform.SetParent(parent, false);
                 go.transform.localPosition = pos;
                 module.OnClickLevel = OnClickModule;   // 选关流程统一由面板处理
+                module.MapPanel = this;
                 module.Bind(list[i]);
 
                 _modules.Add(module);
@@ -252,11 +265,17 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
         var chapter = LevelStore.Instance.CurrentChapterMap;
         if (!ReferenceEquals(_builtChapter, chapter))
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+#endif
             ClearGeneratedMap();
             _previewPlayerId = null;
             _builtChapter = chapter;
             BuildLevels();
             BuildLines();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            LastMapBuildMs = timer.Elapsed.TotalMilliseconds;
+#endif
         }
 
         foreach (var m in _modules)

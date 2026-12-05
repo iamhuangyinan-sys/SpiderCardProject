@@ -192,6 +192,10 @@ TipHelper.Show("有空列时不能发牌");   // 淡入 → 停留 1s → 淡出
 - `TipHelper` 在 `Assets/Scripts/Helper/`；业务层不直接 `UIManager.Show<TipPanel>()`，文案后续接提示表 / 语言表时只改 `TipHelper`。
 - 提示显示期间再次调用会刷新文案 + 重置停留时间，不重播淡入。
 
+### 通用悬停提示（HoverTipHelper / HoverTipPanel）
+
+控件悬停时显示的名称、描述和关联牌预览统一走 HoverTip。固定文案、动态文案和悬停生命周期见 [通用悬停提示](HoverTip.md)。
+
 ### 生命周期
 
 ```
