@@ -1,7 +1,7 @@
 /// <summary>集中调参入口</summary>
 public static class LevelGenerationSettings
 {
-    public const int Version = 17;
+    public const int Version = 18;
     public const int ReferenceDeckCount = 52;
     public const int ChapterCount = 3;
     public const int LayerCount = 7;
@@ -40,7 +40,9 @@ public static class LevelGenerationSettings
     public static readonly int[][] TierOffsets = { new[] { -10, 0, 10 }, new[] { -15, 0, 20 }, new[] { -20, 0, 35 } };
     public static readonly int[] ConvergenceLayerWeights = { 20, 25, 25, 35 }; // 第 1～4 层
     public const double RewardJitter = 0.08;
-    public const double Difficulty4RewardMultiplier = 0.85;
-    public const int FirstMinimumReward = 120;
+    public const double RewardDifficultySlope = 1.9;
+    public const int MaxBaseReward = 210;
+    public const double Difficulty4RewardMultiplier = 0.90;
+    public const int FirstMinimumReward = 160;
     public const int BossBonus = 80;
 }

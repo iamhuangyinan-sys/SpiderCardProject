@@ -151,7 +151,8 @@ public static class LevelGenerationHelper
                 progress, LevelGenerationSettings.FirstScoreLimit + difficultyTargetBonus, extraDealCards, chapterGoals);
             if (!isFirst && !isBoss) maxNormal = Math.Max(maxNormal, (int)node.difficulty);
             var rewards = new Random(DeriveSeed(seed, nodeIndex, 2));
-            double reward = Math.Max(80, Math.Min(190, 100 + 1.5 * (node.difficulty - 90)))
+            double reward = Math.Clamp(100 + LevelGenerationSettings.RewardDifficultySlope * (node.difficulty - 90),
+                    80, LevelGenerationSettings.MaxBaseReward)
                 + LevelGenerationSettings.ChapterRewardBonuses[chapter - 1];
             if (isBoss) reward += LevelGenerationSettings.BossBonus;
             reward *= 1 + (rewards.NextDouble() * 2 - 1) * LevelGenerationSettings.RewardJitter;
