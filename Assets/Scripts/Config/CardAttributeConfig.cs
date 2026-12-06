@@ -10,4 +10,5 @@ public class CardAttributeConfig
     public bool IsShowInGame;
     public int Price;
     public int Weight;
+    public int AddCardWeight;
 }

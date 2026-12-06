@@ -11,6 +11,13 @@ description: 查询和修改 SpiderCard 的 LanguageConfig.xlsx。用于按 ID �
 
 英文游戏文案与中文使用相同的句号约定。英文句中和句末都不加句号，按语义使用逗号、换行或重写为一整句。保留小数点等有实际含义的点号。
 
+## 游戏内接入
+
+- 固定使用同一个多语言 ID、无需运行时参数的文案，直接在预制体的文字节点挂载 `LocalizedText`，配置该 ID。
+- 随状态切换内容、依赖运行时参数或需要格式化的文案，由界面代码调用 `LanguageHelper.Get(...)` 后直接赋值给文字控件，在数据、状态或语言变化时刷新。这类文字节点不挂 `LocalizedText`。
+
+## 配表工具
+
 1. 用 `show --id <Id>` 查单条，或用 `show --contains <关键词>` 在 ID 和中英文中查找上下文。无参数的 `show` 输出全表 JSON。
 2. 将变更写成 UTF-8 JSON 数组。每项含 `Id` 和 `op`。`update` 只改补丁提供的字段。`add` 追加新 ID，需同时提供 `Chinese` 和 `English`。`delete` 只提供现有 `Id`，会删除整行。参考附近文案统一术语，保留格式占位符、富文本标签和有意义的换行。
 3. 用 `edit <patch.json>` 预览，核对 ID、语言和前后文本，确认英文文案符合句号约定，再用 `edit <patch.json> --write` 写回。补丁文件可放在临时目录。

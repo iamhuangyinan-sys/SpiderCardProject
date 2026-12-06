@@ -54,6 +54,7 @@ namespace Framework.UI
             Register<LittleShopPanel>("GamePlay/LittleShopPanel", E_UILayerEnum.Normal);
             Register<AddSuitPanel>("GamePlay/AddSuitPanel", E_UILayerEnum.Normal);
             Register<ShopPanel>("GamePlay/ShopPanel", E_UILayerEnum.Normal);
+            Register<AddCardPanel>("GamePlay/AddCardPanel", E_UILayerEnum.Normal);
             Register<ShowCardsPanel>("GamePlay/ShowCardsPanel", E_UILayerEnum.Normal);
             Register<ShowOneCardPanel>("GamePlay/ShowOneCardPanel", E_UILayerEnum.Normal);
             Register<BuffPanel>("GamePlay/BuffPanel", E_UILayerEnum.Normal);

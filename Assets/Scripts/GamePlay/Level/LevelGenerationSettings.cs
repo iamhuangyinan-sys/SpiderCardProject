@@ -1,7 +1,7 @@
 /// <summary>集中调参入口</summary>
 public static class LevelGenerationSettings
 {
-    public const int Version = 16;
+    public const int Version = 17;
     public const int ReferenceDeckCount = 52;
     public const int ChapterCount = 3;
     public const int LayerCount = 7;

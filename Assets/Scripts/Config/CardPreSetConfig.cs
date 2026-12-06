@@ -13,4 +13,5 @@ public class CardPreSetConfig
     public List<int> Attribute;
     public int Price;
     public int Weight;
+    public int SuitWeight;
 }

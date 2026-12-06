@@ -25,6 +25,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         RelicStore.Instance.Init();
         LittleShopStore.Instance.Init();
         ShopStore.Instance.Init();       // 商店数据
+        AddCardLevelStore.Instance.Init();
         CardsStore.Instance.Init();      // 牌局数据
         BuffStore.Instance.Init();
 
@@ -36,6 +37,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         LevelResManager.Instance.Init(); // 关卡图标（依赖 ResManager + ConfigHelper）
         LittleShopManager.Instance.Init();
         ShopManager.Instance.Init();     // 商店逻辑（依赖 ShopStore + RunManager + ConfigHelper）
+        AddCardLevelManager.Instance.Init();
 
         // ===== 卡牌（资源 → 对象池 → 表现 → 规则 → 逻辑）=====
         CardResManager.Instance.Init();
@@ -58,6 +60,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         CardPoolManager.Instance.Dispose();
         CardResManager.Instance.Dispose();
 
+        AddCardLevelManager.Instance.Dispose();
         LittleShopManager.Instance.Dispose();
         ShopManager.Instance.Dispose();
         LevelResManager.Instance.Dispose();
@@ -68,6 +71,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
 
         BuffStore.Instance.Dispose();
         CardsStore.Instance.Dispose();
+        AddCardLevelStore.Instance.Dispose();
         LittleShopStore.Instance.Dispose();
         ShopStore.Instance.Dispose();
         RelicStore.Instance.Dispose();
@@ -164,6 +168,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         LevelManager.Instance.ExportTo(data);
         ShopManager.Instance.ExportTo(data);
         LittleShopManager.Instance.ExportTo(data);
+        AddCardLevelManager.Instance.ExportTo(data);
 
         SaveManager.Instance.Save(E_SaveCustomEnum.RunData, data);
     }
@@ -219,6 +224,7 @@ public class CardGameModule : ManagerBase<CardGameModule>
         LevelManager.Instance.ImportFrom(data);
         ShopManager.Instance.ImportFrom(data);
         LittleShopManager.Instance.ImportFrom(data);
+        AddCardLevelManager.Instance.ImportFrom(data);
         // 结算动画期间退出时补发金币。跨大关选花色由场景入口继续。
         if (LevelManager.Instance.SettleCompletedLevel())
         {

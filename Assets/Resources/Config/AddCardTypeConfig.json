@@ -1,0 +1,13 @@
+﻿{
+  "items": [
+    {"Id": "10001", "Image": "cardBuildHearts", "Price": 50, "Name": ""},
+    {"Id": "10002", "Image": "cardBuildDiamonds", "Price": 50, "Name": ""},
+    {"Id": "10003", "Image": "cardBuildSpades", "Price": 50, "Name": ""},
+    {"Id": "10004", "Image": "cardBuildClubs", "Price": 50, "Name": ""},
+    {"Id": "10005", "Image": "cardBuildSpider", "Price": 180, "Name": "ui_addcard_name_10005"},
+    {"Id": "10006", "Image": "cardBuildMutipleRank", "Price": 50, "Name": "ui_addcard_name_10006"},
+    {"Id": "10007", "Image": "cardBuildMutipleSuit", "Price": 70, "Name": "ui_addcard_name_10007"},
+    {"Id": "10008", "Image": "cardBuildSkill", "Price": 60, "Name": "ui_addcard_name_10008"},
+    {"Id": "20000", "Image": "cardBuildRandom", "Price": 70, "Name": "ui_addcard_name_20000"}
+  ]
+}

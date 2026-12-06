@@ -23,6 +23,7 @@ public class CardGameEntry : MonoBehaviour
     private BuffPanel _buffPanel;
     private RelicPanel _relicPanel;
     private ShopPanel _shopPanel;
+    private AddCardPanel _addCardPanel;
     private LittleShopPanel littleShopPanel;
     private AddSuitPanel _addSuitPanel;
     private WinPanel _winPanel;
@@ -43,6 +44,8 @@ public class CardGameEntry : MonoBehaviour
         EventManager.Instance.AddListener(E_EventEnum.OnCardsCollected, OnLevelEnd);
         EventManager.Instance.AddListener(E_EventEnum.OnShopOpen, OnShopOpen);
         EventManager.Instance.AddListener(E_EventEnum.OnShopClosed, OnShopClosed);
+        EventManager.Instance.AddListener(E_EventEnum.OnAddCardOpen, OnAddCardOpen);
+        EventManager.Instance.AddListener(E_EventEnum.OnAddCardClosed, OnAddCardClosed);
         EventManager.Instance.AddListener(E_EventEnum.OnMapOpen, OnMapOpen);
         EventManager.Instance.AddListener(E_EventEnum.OnMapClose, OnMapClose);
 
@@ -194,6 +197,20 @@ public class CardGameEntry : MonoBehaviour
         ShowLevelSelect();
     }
 
+    private void OnAddCardOpen()
+    {
+        if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
+        SetMapButtonVisible(true);
+        _addCardPanel = UIManager.Instance.Show<AddCardPanel>();
+        ShowRelicPanel();
+    }
+
+    private void OnAddCardClosed()
+    {
+        if (_addCardPanel != null) UIManager.Instance.Hide(_addCardPanel);
+        ShowLevelSelect();
+    }
+
     // ==================== 选关界面 / 地图 ====================
 
     /// <summary>显示选关面板（可点关）；顺手把地图按钮藏掉 —— 选关界面本身就是地图</summary>
@@ -282,6 +299,8 @@ public class CardGameEntry : MonoBehaviour
         EventManager.Instance.RemoveListener(E_EventEnum.OnCardsCollected, OnLevelEnd);
         EventManager.Instance.RemoveListener(E_EventEnum.OnShopOpen, OnShopOpen);
         EventManager.Instance.RemoveListener(E_EventEnum.OnShopClosed, OnShopClosed);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnAddCardOpen, OnAddCardOpen);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnAddCardClosed, OnAddCardClosed);
         EventManager.Instance.RemoveListener(E_EventEnum.OnMapOpen, OnMapOpen);
         EventManager.Instance.RemoveListener(E_EventEnum.OnMapClose, OnMapClose);
 
@@ -295,6 +314,7 @@ public class CardGameEntry : MonoBehaviour
         if (_buffPanel != null) UIManager.Instance.Close(_buffPanel);
         if (_relicPanel != null) UIManager.Instance.Close(_relicPanel);
         if (_shopPanel != null) UIManager.Instance.Close(_shopPanel);
+        if (_addCardPanel != null) UIManager.Instance.Close(_addCardPanel);
         if (littleShopPanel != null) UIManager.Instance.Close(littleShopPanel);
         if (_addSuitPanel != null) UIManager.Instance.Close(_addSuitPanel);
         if (_winPanel != null) UIManager.Instance.Close(_winPanel);

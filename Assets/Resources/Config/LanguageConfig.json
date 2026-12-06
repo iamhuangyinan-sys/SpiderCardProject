@@ -116,6 +116,14 @@
     {"Id": "ui_level_type_boss", "Chinese": "BOSS", "English": "BOSS"},
     {"Id": "ui_level_type_elite", "Chinese": "精英", "English": "Elite"},
     {"Id": "ui_level_type_new_card", "Chinese": "加牌", "English": "Add Card"},
-    {"Id": "ui_level_type_random_event", "Chinese": "未知", "English": "Unknown"}
+    {"Id": "ui_level_type_random_event", "Chinese": "未知", "English": "Unknown"},
+    {"Id": "ui_addcard_tip", "Chinese": "可以选择一组牌来购买获取", "English": "Select a card bundle to buy"},
+    {"Id": "ui_addcard_name_10005", "Chinese": "蜘蛛牌", "English": "Spider cards"},
+    {"Id": "ui_addcard_name_10006", "Chinese": "多重点数牌", "English": "Cards with multiple ranks"},
+    {"Id": "ui_addcard_name_10007", "Chinese": "多重花色牌", "English": "Cards with multiple suits"},
+    {"Id": "ui_addcard_name_10008", "Chinese": "功能牌", "English": "Skill cards"},
+    {"Id": "ui_addcard_name_20000", "Chinese": "随机", "English": "Random"},
+    {"Id": "ui_addcard_claim_tip", "Chinese": "可以选择{0}张牌进行获取", "English": "Choose {0} to claim"},
+    {"Id": "tip_addcard_candidates_unavailable", "Chinese": "当前类型的候选牌不足", "English": "This type has too few cards to offer"}
   ]
 }

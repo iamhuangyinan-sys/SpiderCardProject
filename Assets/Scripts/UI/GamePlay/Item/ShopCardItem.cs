@@ -15,6 +15,7 @@ public partial class ShopCardItem : BaseListItem
 
     private int _index = -1;
     private ShopGoods boundGoods;
+    private CardDef _rewardCard;
     private System.Func<bool> purchase;
     private System.Action flyComplete;
 
@@ -72,6 +73,7 @@ public partial class ShopCardItem : BaseListItem
         comps.txtCoin.color = _coinDefaultColor;
         _index = -1;
         boundGoods = null;
+        _rewardCard = default;
         purchase = null;
         flyComplete = null;
     }
@@ -87,6 +89,7 @@ public partial class ShopCardItem : BaseListItem
     {
         _index = index;
         boundGoods = goods;
+        _rewardCard = default;
         purchase = onPurchase;
         flyComplete = onFlyComplete;
         if (comps.imgPrice != null) comps.imgPrice.gameObject.SetActive(true);
@@ -102,6 +105,18 @@ public partial class ShopCardItem : BaseListItem
         comps.modCard.Bind(goods.def);
         comps.modCard.SetClickable(OnClickCard, PreviewCard);
         RefreshPrice();
+    }
+
+    public void BindReward(CardDef card, System.Func<bool> onClaim, System.Action onFlyComplete)
+    {
+        boundGoods = null;
+        _rewardCard = card;
+        purchase = onClaim;
+        flyComplete = onFlyComplete;
+        if (comps.imgPrice != null) comps.imgPrice.gameObject.SetActive(false);
+        comps.imgDiscount.gameObject.SetActive(false);
+        comps.modCard.Bind(card);
+        comps.modCard.SetClickable(OnClickCard, PreviewCard);
     }
 
     /// <summary>
@@ -140,17 +155,23 @@ public partial class ShopCardItem : BaseListItem
 
     private void PreviewCard()
     {
-        var goods = boundGoods;
-        if (goods == null || goods.sold || _flying || UIManager.Instance.IsOpen<ShowOneCardPanel>()) return;
+        var card = boundGoods?.def ?? _rewardCard;
+        if (!card.IsValid || boundGoods?.sold == true || _flying || UIManager.Instance.IsOpen<ShowOneCardPanel>()) return;
 
         comps.modCard.HideTip();
-        ShowOneCardPanel.ShowOne(goods.def);
+        ShowOneCardPanel.ShowOne(card);
     }
 
     private void OnClickCard()
     {
+        if (_flying) return;
         var goods = boundGoods;
-        if (goods == null || goods.sold) return;
+        if (goods == null)
+        {
+            if (_rewardCard.IsValid && purchase?.Invoke() == true) PlayBuyFly();
+            return;
+        }
+        if (goods.sold) return;
 
         // 买不起：不静默失败，弹提示（和删牌一致）
         if (!RunManager.Instance.IsEnough(goods.FinalPrice))
@@ -205,6 +226,6 @@ public partial class ShopCardItem : BaseListItem
             return;
         }
 
-        tween.OnComplete(() => { Destroy(gameObject); flyComplete?.Invoke(); });
+        tween.SetLink(gameObject).OnComplete(() => { Destroy(gameObject); flyComplete?.Invoke(); });
     }
 }

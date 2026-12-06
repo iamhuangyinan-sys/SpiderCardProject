@@ -42,4 +42,8 @@ public class RunSaveData
     public int shopDeleteCount;
     public bool littleShopPending;
     public List<ShopGoods> littleShopGoods = new();
+
+    /// <summary>当前加牌关的三个报价，续玩时恢复同一批类型、数量和价格。</summary>
+    public List<AddCardOffer> addCardOffers = new();
+    public AddCardRewardSelection addCardSelection;
 }

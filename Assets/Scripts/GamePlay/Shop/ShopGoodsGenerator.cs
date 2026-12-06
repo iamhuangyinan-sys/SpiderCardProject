@@ -7,16 +7,14 @@ using Random = System.Random;
 internal sealed class ShopGoodsGenerator
 {
     private const string RandomNormalPresetId = "100005";
-    private const int NoAttributeWeight = 100;
     private const double DiscountChance = 0.1;
-    private const decimal VoucherRate = 0.9m;
 
     private readonly Random _random;
     private readonly bool _isMapShop;
     private readonly bool _hasRankVoucher;
     private readonly bool _hasSuitVoucher;
     private readonly Dictionary<E_CardPreSetTypeEnum, WeightedPool<CardPreSetConfig>> _presetsByType = new();
-    private readonly WeightedPool<(E_CardAttributeEnum attribute, int price)> _attributes = new();
+    private readonly CardAttributeRoller _attributes;
 
     public ShopGoodsGenerator(Random random, bool isMapShop)
     {
@@ -47,17 +45,7 @@ internal sealed class ShopGoodsGenerator
             pool.Add(cfg, cfg.Weight);
         }
 
-        _attributes.Add(default, NoAttributeWeight);
-        foreach (var cfg in ConfigHelper.GetAll<CardAttributeConfig>())
-        {
-            if (cfg == null || cfg.Weight <= 0) continue;
-            if (!int.TryParse(cfg.Id, out int id) || !Enum.IsDefined(typeof(E_CardAttributeEnum), id))
-            {
-                Debug.LogWarning($"[ShopGoodsGenerator] 未知属性 {cfg.Id}");
-                continue;
-            }
-            _attributes.Add(((E_CardAttributeEnum)id, cfg.Price), cfg.Weight);
-        }
+        _attributes = new CardAttributeRoller(cfg => cfg.Weight);
     }
 
     public ShopGoods Draw(E_CardPreSetTypeEnum type)
@@ -88,12 +76,7 @@ internal sealed class ShopGoodsGenerator
 
     private ShopGoods CreateGoods(CardDef def, int basePrice)
     {
-        var (attribute, attributePrice) = _attributes.Draw(_random);
-        if (attribute != default && !def.attributes.Contains(attribute))
-        {
-            def.attributes.Add(attribute);
-            basePrice += attributePrice;
-        }
+        basePrice += _attributes.Apply(def, _random);
 
         var goods = new ShopGoods { def = def };
         if (basePrice <= 0) return goods;
@@ -104,33 +87,11 @@ internal sealed class ShopGoodsGenerator
         // 牌面中的万能落牌标记不占一个可见点数。
         int rankCount = def.ranks.Count - (def.ranks.Contains(CardRankConst.Wild) ? 1 : 0);
         if ((_hasRankVoucher && rankCount > 1) || (_hasSuitVoucher && def.suits.Count > 1))
-            price = (int)Math.Round(price * VoucherRate, MidpointRounding.AwayFromZero);
+            price = RelicHelper.ApplyCardVoucherDiscount(price);
 
         goods.price = price;
         goods.discount = _isMapShop && price > 0 && _random.NextDouble() < DiscountChance;
         return goods;
     }
 
-    private sealed class WeightedPool<T>
-    {
-        private readonly List<(T value, long upperBound)> _entries = new();
-        private long _totalWeight;
-
-        public void Add(T value, int weight)
-        {
-            _totalWeight += weight;
-            _entries.Add((value, _totalWeight));
-        }
-
-        public T Draw(Random random)
-        {
-            double roll = random.NextDouble() * _totalWeight;
-            foreach (var (value, upperBound) in _entries)
-            {
-                if (roll < upperBound) return value;
-            }
-
-            return _entries[_entries.Count - 1].value;
-        }
-    }
 }

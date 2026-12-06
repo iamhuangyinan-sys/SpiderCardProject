@@ -76,6 +76,7 @@ public class LevelManager : ManagerBase<LevelManager>
             ApplyMap(map, 1);
             ShopManager.Instance.ResetForNewRun();
             LittleShopManager.Instance.ResetForNewRun();
+            AddCardLevelManager.Instance.ResetForNewRun();
             UnityEngine.Debug.Log($"[Level] 新地图 seed={seed}, version={map.generatorVersion}");
             return true;
         }
@@ -212,7 +213,7 @@ public class LevelManager : ManagerBase<LevelManager>
         return cfg.LevelEvent;
     }
 
-    /// <summary>按节点类型进入商店或牌局。</summary>
+    /// <summary>按节点类型进入加牌关、商店或牌局。</summary>
     public void SelectLevel(string levelId)
     {
         var store = LevelStore.Instance;
@@ -230,6 +231,15 @@ public class LevelManager : ManagerBase<LevelManager>
         }
 
         store.Refresh();
+
+        if (LevelTypeRules.UsesAddCard(cfg.LevelType))
+        {
+            AddCardLevelManager.Instance.Enter(levelId, store.currentChapter);
+            CardGameModule.Instance.SaveRun();
+
+            EventManager.Instance.Dispatch(E_EventEnum.OnAddCardOpen);
+            return;
+        }
 
         // 商店关：备好商品后弹商店面板（商品只在首次进入时随机）
         if (LevelTypeRules.UsesShop(cfg.LevelType))

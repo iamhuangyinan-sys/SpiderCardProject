@@ -16,42 +16,59 @@ public static class LevelGenerationHelper
         {
             int chapterSeed = chapter == 1 ? seed : DeriveSeed(seed, chapter, 4);
             var config = configs.FirstOrDefault(c => c.Id == chapter.ToString());
-            var levelTypes = GetLevelTypes(chapter, config);
+            var levelTypes = GetWeightedLevelTypes(chapter, config);
             map.chapters.Add(GenerateChapter(chapter, chapterSeed, difficulty, levelTypes, chapterAttempts, cancellation));
         }
         return map;
     }
 
-    private static int[][] GetLevelTypes(int chapter, LevelConfig config)
+    private static (int[] Types, int[] Weights)[] GetWeightedLevelTypes(int chapter, LevelConfig config)
     {
         if (config == null) throw new InvalidOperationException($"LevelConfig 缺少第 {chapter} 大关");
         var rows = new[] { config.Level1, config.Level2, config.Level3, config.Level4,
             config.Level5, config.Level6, config.Level7 };
-        var result = new int[rows.Length][];
+        var result = new (int[] Types, int[] Weights)[rows.Length];
         for (int i = 0; i < rows.Length; i++)
         {
             int layer = i + 1;
-            var candidates = rows[i]?.Distinct().ToArray();
-            if (candidates == null || candidates.Length == 0
-                || candidates.Any(type => !IsValidTypeForLayer(type, chapter, layer)))
-                throw new InvalidOperationException($"LevelConfig 第 {chapter} 大关 Level{layer} 的关卡类型配置无效");
-            result[i] = candidates;
+            string location = $"LevelConfig 第 {chapter} 大关 Level{layer}";
+            var row = rows[i];
+            if (row == null || row.Count == 0 || row.Count % 2 != 0)
+                throw new InvalidOperationException($"{location} 必须按关卡类型、百分比成对配置");
+
+            var types = new int[row.Count / 2];
+            var weights = new int[types.Length];
+            var seenTypes = new HashSet<int>();
+            for (int j = 0; j < types.Length; j++)
+            {
+                int type = row[2 * j];
+                int weight = row[2 * j + 1];
+                if (!IsValidTypeForLayer(type, chapter, layer) || !seenTypes.Add(type))
+                    throw new InvalidOperationException($"{location} 的关卡类型 {type} 在该层无效或重复");
+                if (weight < 0 || weight > 100)
+                    throw new InvalidOperationException($"{location} 的关卡类型 {type} 百分比必须在 0 到 100 之间");
+                types[j] = type;
+                weights[j] = weight;
+            }
+            if (weights.Sum() != 100)
+                throw new InvalidOperationException($"{location} 的关卡类型百分比合计必须为 100");
+            result[i] = (types, weights);
         }
         return result;
     }
 
-    private static RunChapterData GenerateChapter(int chapter, int seed, int difficulty, int[][] levelTypes,
-        int[] chapterAttempts, CancellationToken cancellation)
+    private static RunChapterData GenerateChapter(int chapter, int seed, int difficulty,
+        (int[] Types, int[] Weights)[] levelTypes, int[] chapterAttempts, CancellationToken cancellation)
     {
         // 先抽取每层各位置的类型，地图结构重试时沿用结果。
         var typeRandom = new Random(DeriveSeed(seed, 0, 5));
         var sampledTypes = new int[levelTypes.Length][];
         for (int i = 0; i < levelTypes.Length; i++)
         {
-            var candidates = levelTypes[i];
+            var (candidates, weights) = levelTypes[i];
             var types = new int[LevelGenerationSettings.MaximumNodesPerLayer];
             for (int index = 0; index < types.Length; index++)
-                types[index] = candidates[typeRandom.Next(candidates.Length)];
+                types[index] = candidates[Pick(typeRandom, weights)];
             sampledTypes[i] = types;
         }
 
@@ -402,7 +419,8 @@ public static class LevelGenerationHelper
     {
         if (layer == 1) return type == (int)(chapter == 1 ? E_LevelTypeEnum.Tutorial : E_LevelTypeEnum.Shop);
         if (layer == LevelGenerationSettings.LayerCount) return type == (int)E_LevelTypeEnum.Boss;
-        return LevelTypeRules.UsesShop(type) || (E_LevelTypeEnum)type is E_LevelTypeEnum.Normal or E_LevelTypeEnum.Elite;
+        return LevelTypeRules.UsesShop(type) || LevelTypeRules.UsesAddCard(type)
+            || (E_LevelTypeEnum)type is E_LevelTypeEnum.Normal or E_LevelTypeEnum.Elite;
     }
 
     private static int Pick(Random random, int[] weights)

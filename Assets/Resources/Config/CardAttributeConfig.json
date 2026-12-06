@@ -1,9 +1,9 @@
 ﻿{
   "items": [
-    {"Id": "10001", "Icon": "sunk", "Name": "card_attr_name_10001", "Description": "card_attr_desc_10001", "IsShowInGame": true, "Price": 0, "Weight": 0},
-    {"Id": "10002", "Icon": "poison", "Name": "card_attr_name_10002", "Description": "card_attr_desc_10002", "IsShowInGame": true, "Price": -20, "Weight": 10},
-    {"Id": "10003", "Icon": "noDel", "Name": "card_attr_name_10003", "Description": "card_attr_desc_10003", "IsShowInGame": false, "Price": 0, "Weight": 0},
-    {"Id": "10004", "Icon": "destroy", "Name": "card_attr_name_10004", "Description": "card_attr_desc_10004", "IsShowInGame": true, "Price": -20, "Weight": 5},
-    {"Id": "10005", "Icon": "container", "Name": "card_attr_name_10005", "Description": "card_attr_desc_10005", "IsShowInGame": true, "Price": 75, "Weight": 20}
+    {"Id": "10001", "Icon": "sunk", "Name": "card_attr_name_10001", "Description": "card_attr_desc_10001", "IsShowInGame": true, "Price": 0, "Weight": 0, "AddCardWeight": 0},
+    {"Id": "10002", "Icon": "poison", "Name": "card_attr_name_10002", "Description": "card_attr_desc_10002", "IsShowInGame": true, "Price": -20, "Weight": 10, "AddCardWeight": 20},
+    {"Id": "10003", "Icon": "noDel", "Name": "card_attr_name_10003", "Description": "card_attr_desc_10003", "IsShowInGame": false, "Price": 0, "Weight": 0, "AddCardWeight": 0},
+    {"Id": "10004", "Icon": "destroy", "Name": "card_attr_name_10004", "Description": "card_attr_desc_10004", "IsShowInGame": true, "Price": -20, "Weight": 5, "AddCardWeight": 15},
+    {"Id": "10005", "Icon": "container", "Name": "card_attr_name_10005", "Description": "card_attr_desc_10005", "IsShowInGame": true, "Price": 75, "Weight": 20, "AddCardWeight": 5}
   ]
 }

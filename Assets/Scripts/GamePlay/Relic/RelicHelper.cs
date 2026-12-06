@@ -3,6 +3,11 @@ using System.Globalization;
 
 public static class RelicHelper
 {
+    private const decimal CardVoucherRate = 0.9m;
+
+    internal static int ApplyCardVoucherDiscount(int price) =>
+        (int)Math.Round(price * CardVoucherRate, MidpointRounding.AwayFromZero);
+
     public static RelicConfig GetConfig(E_RelicEnum id)
     {
         return Enum.IsDefined(typeof(E_RelicEnum), id)
