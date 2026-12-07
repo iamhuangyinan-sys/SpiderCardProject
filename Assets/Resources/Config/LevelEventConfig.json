@@ -1,6 +1,11 @@
 ﻿{
   "items": [
-    {"Id": "11001", "Description": "level_event_desc_11001", "RelatedCard": ["210007"]},
-    {"Id": "11002", "Description": "level_event_desc_11002", "RelatedCard": ["710001"]}
+    {"Id": "10001", "Description": "level_event_desc_10001", "RelatedCard": ["210007"], "LevelType": 9, "World": [1], "Weight": 10},
+    {"Id": "20001", "Description": "level_event_desc_20001", "RelatedCard": ["710001"], "LevelType": 2, "World": [1], "Weight": 10},
+    {"Id": "20002", "Description": "level_event_desc_20002", "RelatedCard": ["710001"], "LevelType": 2, "World": [2], "Weight": 10},
+    {"Id": "20003", "Description": "level_event_desc_20003", "RelatedCard": ["710002"], "LevelType": 2, "World": [3], "Weight": 10},
+    {"Id": "30001", "Description": "level_event_desc_30001", "RelatedCard": ["710011"], "LevelType": 3, "World": [1], "Weight": 10},
+    {"Id": "30002", "Description": "level_event_desc_30002", "RelatedCard": ["710011"], "LevelType": 3, "World": [2], "Weight": 10},
+    {"Id": "30003", "Description": "level_event_desc_30003", "RelatedCard": ["710011"], "LevelType": 3, "World": [3], "Weight": 10}
   ]
 }

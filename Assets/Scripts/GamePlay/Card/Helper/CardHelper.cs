@@ -14,8 +14,8 @@ using UnityEngine;
 /// </summary>
 public static class CardHelper
 {
-    /// <summary>仅用于预设配置；构建牌定义时解析为实际点数或花色。</summary>
-    private const int RandomValue = -9;
+    /// <summary>预设的随机槽位。实际造牌时解析为点数或花色，预览时显示占位图。</summary>
+    internal const int RandomValue = -9;
 
     private static readonly System.Random _random = new System.Random();
 
@@ -67,23 +67,53 @@ public static class CardHelper
     /// <summary>按 Id 取一条并转成牌定义（同时取出价格）；失败会打警告</summary>
     public static bool TryGetDef(string id, out CardDef def, out int price)
     {
-        def = default;
         price = 0;
+        if (!TryGetPresetDef(id, resolveRandom: true, out def, out var cfg)) return false;
 
-        var cfg = Get(id);
+        price = cfg.Price;
+        return true;
+    }
+
+    /// <summary>构建关联牌的预览牌面，每个随机槽位独立显示。</summary>
+    internal static bool TryGetPreview(string id, out CardDef def, out CardFace face)
+    {
+        face = null;
+        if (!TryGetPresetDef(id, resolveRandom: false, out def, out var cfg)) return false;
+
+        face = CardFaceHelper.Build(def, GetPreviewValues(cfg.Suit, def.suits), GetPreviewValues(cfg.Rank, def.ranks));
+        return true;
+    }
+
+    private static IReadOnlyList<int> GetPreviewValues(List<int> configured, List<int> fixedValues)
+    {
+        if (configured == null || !configured.Contains(RandomValue)) return fixedValues;
+
+        var values = new List<int>();
+        foreach (int value in configured)
+        {
+            if (value == RandomValue || (fixedValues.Contains(value) && !values.Contains(value)))
+                values.Add(value);
+        }
+
+        return values;
+    }
+
+    private static bool TryGetPresetDef(string id, bool resolveRandom, out CardDef def, out CardPreSetConfig cfg)
+    {
+        def = default;
+        cfg = Get(id);
         if (cfg == null)
         {
             Debug.LogWarning($"[CardHelper] 配表里没有 Id={id} 的预设");
             return false;
         }
 
-        if (!TryToDef(cfg, out def, out string error))
+        if (!TryToDef(cfg, resolveRandom, out def, out string error))
         {
             Debug.LogWarning($"[CardHelper] 预设 {id} 无效：{error}");
             return false;
         }
 
-        price = cfg.Price;
         return true;
     }
 
@@ -92,6 +122,11 @@ public static class CardHelper
     /// 先解析 -9 随机槽，再由 CardDef 排序去重；不修改原始配置
     /// </summary>
     public static bool TryToDef(CardPreSetConfig cfg, out CardDef def, out string error)
+    {
+        return TryToDef(cfg, resolveRandom: true, out def, out error);
+    }
+
+    private static bool TryToDef(CardPreSetConfig cfg, bool resolveRandom, out CardDef def, out string error)
     {
         def = default;
 
@@ -131,8 +166,8 @@ public static class CardHelper
             return false;
         }
 
-        if (!TryResolveRanks(cfg.Rank, out var ranks, out error)) return false;
-        if (!TryResolveSuits(cfg.Suit, out var suits, out error)) return false;
+        if (!TryResolveRanks(cfg.Rank, resolveRandom, out var ranks, out error)) return false;
+        if (!TryResolveSuits(cfg.Suit, resolveRandom, out var suits, out error)) return false;
 
         return CardDef.TryCreate(suits, ranks, (E_PlaceSkillEnum)cfg.PlaceSkill, attributes,
             out def, out error, (E_FlipSkillEnum)cfg.FlipSkill);
@@ -141,18 +176,28 @@ public static class CardHelper
     /// <summary>解析随机点数：-9 从 A-K 无放回抽取，避开列表中所有固定点数。</summary>
     public static bool TryResolveRanks(IReadOnlyList<int> input, out List<int> ranks, out string error)
     {
-        return TryResolveValues(input, 1, 13, CardRankConst.MaxCount, true, out ranks, out error);
+        return TryResolveRanks(input, resolveRandom: true, out ranks, out error);
+    }
+
+    private static bool TryResolveRanks(IReadOnlyList<int> input, bool resolveRandom, out List<int> ranks, out string error)
+    {
+        return TryResolveValues(input, 1, 13, CardRankConst.MaxCount, true, resolveRandom, out ranks, out error);
     }
 
     /// <summary>解析随机花色：-9 从四花色无放回抽取，避开列表中所有固定花色。</summary>
     public static bool TryResolveSuits(IReadOnlyList<int> input, out List<int> suits, out string error)
     {
+        return TryResolveSuits(input, resolveRandom: true, out suits, out error);
+    }
+
+    private static bool TryResolveSuits(IReadOnlyList<int> input, bool resolveRandom, out List<int> suits, out string error)
+    {
         return TryResolveValues(input, (int)E_CardSuitEnum.Hearts, (int)E_CardSuitEnum.Clubs,
-            4, false, out suits, out error);
+            4, false, resolveRandom, out suits, out error);
     }
 
     private static bool TryResolveValues(IReadOnlyList<int> input, int min, int max, int maxCount,
-        bool isRank, out List<int> result, out string error)
+        bool isRank, bool resolveRandom, out List<int> result, out string error)
     {
         result = null;
         error = null;
@@ -204,6 +249,9 @@ public static class CardHelper
             return false;
         }
 
+        result = values;
+        if (!resolveRandom) return true;
+
         for (int i = 0; i < randomCount; i++)
         {
             int index = _random.Next(candidates.Count);
@@ -211,7 +259,6 @@ public static class CardHelper
             candidates.RemoveAt(index);
         }
 
-        result = values;
         return true;
     }
 }

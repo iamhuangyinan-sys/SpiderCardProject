@@ -232,7 +232,7 @@ public partial class HoverTipPanel : BasePanel
         {
             string id = ids[i];
             if (string.IsNullOrEmpty(id) || !_relatedCardIds.Add(id)
-                || !CardHelper.TryGetDef(id, out var def, out _)) continue;
+                || !CardHelper.TryGetPreview(id, out var def, out var face)) continue;
 
             // 先激活父节点和实例，确保新实例的 UIBinder 已在 Awake 完成绑定。
             if (shown == 0)
@@ -245,7 +245,7 @@ public partial class HoverTipPanel : BasePanel
 
             var item = _cardItems[shown++];
             item.gameObject.SetActive(true);
-            item.SetCard(def);
+            item.SetCard(def, face);
         }
 
         for (int i = shown; i < _cardItems.Count; i++)

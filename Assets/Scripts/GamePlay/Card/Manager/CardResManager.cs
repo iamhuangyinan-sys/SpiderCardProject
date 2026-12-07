@@ -52,6 +52,8 @@ public class CardResManager : ManagerBase<CardResManager>
     /// <summary>花色小图（Suit/{hearts|clubs|spades|diamonds}）</summary>
     public Sprite GetSuitSprite(int suit)
     {
+        if (suit == CardHelper.RandomValue) return LoadSprite(SUIT_DIR + "random");
+
         string name = GetSuitName(suit);
         return string.IsNullOrEmpty(name) ? null : LoadSprite(SUIT_DIR + name);
     }
@@ -62,6 +64,8 @@ public class CardResManager : ManagerBase<CardResManager>
     /// <summary>共用白色点数小图（Rank/{A..K|S}）</summary>
     public Sprite GetRankSprite(int rank)
     {
+        if (rank == CardHelper.RandomValue) return LoadSprite(RANK_DIR + "random");
+
         return LoadSprite(RANK_DIR + GetRankName(rank));
     }
 

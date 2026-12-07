@@ -43,8 +43,7 @@
     {"Id": "card_attr_desc_10002", "Chinese": "不能放入额外牌包中", "English": "Cannot be put into the extra pocket"},
     {"Id": "card_attr_name_10003", "Chinese": "无法删除", "English": "Cannot be deleted"},
     {"Id": "card_attr_desc_10003", "Chinese": "不可以在商店主动删除", "English": "Cannot be removed in the shop"},
-    {"Id": "level_event_desc_11001", "Chinese": "开始时往发牌堆中洗入1张<color=#C93F3F>万能蜘蛛牌</color>", "English": "At the start, shuffle one <color=#C93F3F>wild Spider card</color> into the draw pile"},
-    {"Id": "level_event_desc_11002", "Chinese": "开始时往发牌堆中洗入3张随机花色点数牌和1张<color=#C93F3F>空白牌</color>", "English": "At the start, shuffle 3 random cards and 1 <color=#C93F3F>blank card</color> into the draw pile"},
+    {"Id": "level_event_desc_10001", "Chinese": "开始时往发牌堆中洗入1张<color=#C93F3F>万能蜘蛛牌</color>", "English": "At the start, shuffle one <color=#C93F3F>wild Spider card</color> into the draw pile"},
     {"Id": "build_name_101", "Chinese": "蜘蛛", "English": "Spider"},
     {"Id": "build_name_102", "Chinese": "多重点数", "English": "Multiple ranks"},
     {"Id": "ui_top_tip_map", "Chinese": "地图", "English": "Map"},
@@ -124,6 +123,12 @@
     {"Id": "ui_addcard_name_10008", "Chinese": "功能牌", "English": "Skill cards"},
     {"Id": "ui_addcard_name_20000", "Chinese": "随机", "English": "Random"},
     {"Id": "ui_addcard_claim_tip", "Chinese": "可以选择{0}张牌进行获取", "English": "Choose {0} to claim"},
-    {"Id": "tip_addcard_candidates_unavailable", "Chinese": "当前类型的候选牌不足", "English": "This type has too few cards to offer"}
+    {"Id": "tip_addcard_candidates_unavailable", "Chinese": "当前类型的候选牌不足", "English": "This type has too few cards to offer"},
+    {"Id": "level_event_desc_20001", "Chinese": "开始时往发牌堆中洗入2张<color=#C93F3F>空白牌</color>", "English": "At the start, shuffle two <color=#C93F3F>blank cards</color> into the draw pile"},
+    {"Id": "level_event_desc_20002", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>空白牌</color>", "English": "At the start, shuffle three <color=#C93F3F>blank cards</color> into the draw pile"},
+    {"Id": "level_event_desc_20003", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>毒空白牌</color>", "English": "At the start, shuffle three <color=#C93F3F>poisoned blank cards</color> into the draw pile"},
+    {"Id": "level_event_desc_30001", "Chinese": "开始时往发牌堆中洗入1张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle one <color=#C93F3F>random card with Forced Deal</color> into the draw pile"},
+    {"Id": "level_event_desc_30002", "Chinese": "开始时往发牌堆中洗入2张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle two <color=#C93F3F>random cards with Forced Deal</color> into the draw pile"},
+    {"Id": "level_event_desc_30003", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle three <color=#C93F3F>random cards with Forced Deal</color> into the draw pile"}
   ]
 }

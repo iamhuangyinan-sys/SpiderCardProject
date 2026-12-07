@@ -7,4 +7,7 @@ public class LevelEventConfig
     public string Id;
     public string Description;
     public List<string> RelatedCard;
+    public int LevelType;
+    public List<int> World;
+    public int Weight;
 }

@@ -65,7 +65,8 @@ public class LevelManager : ManagerBase<LevelManager>
         int seed = preparedMap?.seed ?? requestedSeed ?? System.Guid.NewGuid().GetHashCode();
         try
         {
-            var map = preparedMap ?? LevelGenerationHelper.Generate(seed, difficulty, ConfigHelper.GetAll<LevelConfig>());
+            var map = preparedMap ?? LevelGenerationHelper.Generate(seed, difficulty,
+                ConfigHelper.GetAll<LevelConfig>(), ConfigHelper.GetAll<LevelEventConfig>());
             // 预生成的第二组使用难度 003，004 提交地图时只应用金币倍率。
             if (preparedMap != null && difficulty >= 4)
             {

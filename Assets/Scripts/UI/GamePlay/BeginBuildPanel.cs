@@ -36,6 +36,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private int confirmationVersion;
     private int randomSeed;
     private LevelConfig[] generationConfigs;
+    private LevelEventConfig[] generationEventConfigs;
     private CancellationTokenSource generationSession;
     private CancellationTokenSource seededRequest;
     private readonly Dictionary<int, Task<PreparedMap>> prefetchedMaps = new();
@@ -234,6 +235,13 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
             Level6 = cfg.Level6?.ToList(),
             Level7 = cfg.Level7?.ToList()
         }).ToArray();
+        generationEventConfigs = ConfigHelper.GetAll<LevelEventConfig>().Select(cfg => new LevelEventConfig
+        {
+            Id = cfg.Id,
+            LevelType = cfg.LevelType,
+            World = cfg.World?.ToList(),
+            Weight = cfg.Weight
+        }).ToArray();
     }
 
     private void StopGenerationSession()
@@ -243,6 +251,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         generationSession?.Dispose();
         generationSession = null;
         generationConfigs = null;
+        generationEventConfigs = null;
         prefetchedMaps.Clear();
     }
 
@@ -282,13 +291,15 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private Task<PreparedMap> GenerateMapAsync(int seed, int difficulty, CancellationToken cancellation)
     {
         var configs = generationConfigs;
+        var eventConfigs = generationEventConfigs;
         return Task.Run(() =>
         {
             var stopwatch = Stopwatch.StartNew();
             var result = new PreparedMap();
             try
             {
-                result.Map = LevelGenerationHelper.Generate(seed, difficulty, configs, result.ChapterAttempts, cancellation);
+                result.Map = LevelGenerationHelper.Generate(seed, difficulty, configs, eventConfigs,
+                    result.ChapterAttempts, cancellation);
             }
             catch (Exception error)
             {

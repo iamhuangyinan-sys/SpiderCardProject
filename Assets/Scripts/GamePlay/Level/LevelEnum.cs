@@ -27,4 +27,7 @@ public static class LevelTypeRules
 
     public static bool UsesCombat(int type) => (E_LevelTypeEnum)type is
         E_LevelTypeEnum.Normal or E_LevelTypeEnum.Elite or E_LevelTypeEnum.Tutorial or E_LevelTypeEnum.Boss;
+
+    public static bool UsesOpeningEvent(int type) => (E_LevelTypeEnum)type is
+        E_LevelTypeEnum.Tutorial or E_LevelTypeEnum.Boss or E_LevelTypeEnum.Elite;
 }

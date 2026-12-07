@@ -13,7 +13,7 @@ public partial class HoverTipCardItemModule : BaseModule
 
     protected override void OnUnBind() { }
 
-    public void SetCard(CardDef def) => comps.modCard.Bind(def);
+    public void SetCard(CardDef def, CardFace face) => comps.modCard.Bind(def, face: face);
 
     internal Rect GetShadowOutsets()
     {

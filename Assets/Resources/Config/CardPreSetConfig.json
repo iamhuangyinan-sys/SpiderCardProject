@@ -73,6 +73,8 @@
     {"Id": "231009", "Type": 4, "Rank": [-9, -9], "Suit": [0, -9], "Attribute": [], "Price": 90, "Weight": 0, "SuitWeight": 4, "PlaceSkill": 0, "FlipSkill": 0},
     {"Id": "231010", "Type": 4, "Rank": [-9, -9], "Suit": [1, -9], "Attribute": [], "Price": 90, "Weight": 0, "SuitWeight": 4, "PlaceSkill": 0, "FlipSkill": 0},
     {"Id": "231011", "Type": 4, "Rank": [-9, -9], "Suit": [2, -9], "Attribute": [], "Price": 90, "Weight": 0, "SuitWeight": 4, "PlaceSkill": 0, "FlipSkill": 0},
-    {"Id": "231012", "Type": 4, "Rank": [-9, -9], "Suit": [3, -9], "Attribute": [], "Price": 90, "Weight": 0, "SuitWeight": 4, "PlaceSkill": 0, "FlipSkill": 0}
+    {"Id": "231012", "Type": 4, "Rank": [-9, -9], "Suit": [3, -9], "Attribute": [], "Price": 90, "Weight": 0, "SuitWeight": 4, "PlaceSkill": 0, "FlipSkill": 0},
+    {"Id": "710011", "Type": 0, "Rank": [-9], "Suit": [-9], "FlipSkill": 30001, "Attribute": [], "PlaceSkill": 0, "Price": 0, "Weight": 0, "SuitWeight": 0},
+    {"Id": "710012", "Type": 0, "Rank": [], "Suit": [], "FlipSkill": 30001, "Attribute": [], "PlaceSkill": 0, "Price": 0, "Weight": 0, "SuitWeight": 0}
   ]
 }

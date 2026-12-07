@@ -81,7 +81,7 @@ internal sealed class ShopGoodsGenerator
         var goods = new ShopGoods { def = def };
         if (basePrice <= 0) return goods;
 
-        double factor = (_isMapShop ? 0.9 : 0.8) + _random.NextDouble() * 0.2;
+        double factor = 0.9 + _random.NextDouble() * (_isMapShop ? 0.2 : 0.1);
         int price = (int)Math.Round(basePrice * factor, MidpointRounding.AwayFromZero);
 
         // 牌面中的万能落牌标记不占一个可见点数。

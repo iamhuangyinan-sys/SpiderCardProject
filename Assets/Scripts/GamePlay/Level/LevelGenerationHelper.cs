@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 
@@ -9,17 +10,65 @@ public static class LevelGenerationHelper
     private const int MaxCombatStep = 1;
 
     public static RunMapData Generate(int seed, int difficulty, IReadOnlyList<LevelConfig> configs,
-        int[] chapterAttempts = null, CancellationToken cancellation = default)
+        IReadOnlyList<LevelEventConfig> eventConfigs, int[] chapterAttempts = null,
+        CancellationToken cancellation = default)
     {
+        var eventPools = BuildEventPools(eventConfigs);
         var map = new RunMapData { seed = seed, generatorVersion = LevelGenerationSettings.Version };
         for (int chapter = 1; chapter <= LevelGenerationSettings.ChapterCount; chapter++)
         {
             int chapterSeed = chapter == 1 ? seed : DeriveSeed(seed, chapter, 4);
             var config = configs.FirstOrDefault(c => c.Id == chapter.ToString());
             var levelTypes = GetWeightedLevelTypes(chapter, config);
-            map.chapters.Add(GenerateChapter(chapter, chapterSeed, difficulty, levelTypes, chapterAttempts, cancellation));
+            foreach (int type in levelTypes.SelectMany(row => row.Types.Where((_, i) => row.Weights[i] > 0))
+                         .Where(LevelTypeRules.UsesOpeningEvent).Distinct())
+            {
+                if (!eventPools.ContainsKey((type, chapter)))
+                    throw new InvalidOperationException($"LevelEventConfig 第 {chapter} 大关的关卡类型 {type} 没有正权重事件");
+            }
+            map.chapters.Add(GenerateChapter(chapter, chapterSeed, difficulty, levelTypes, eventPools,
+                chapterAttempts, cancellation));
         }
         return map;
+    }
+
+    private static Dictionary<(int Type, int World), List<(int Id, int Weight)>> BuildEventPools(
+        IReadOnlyList<LevelEventConfig> configs)
+    {
+        var pools = new Dictionary<(int Type, int World), List<(int Id, int Weight)>>();
+        foreach (var config in configs.OrderBy(config => config.Id, StringComparer.Ordinal))
+        {
+            if (config.Weight < 0)
+                throw new InvalidOperationException($"LevelEventConfig 事件 {config.Id} 的权重不能为负数");
+            if (config.Weight == 0 || !LevelTypeRules.UsesOpeningEvent(config.LevelType)) continue;
+
+            if (!int.TryParse(config.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                || id.ToString(CultureInfo.InvariantCulture) != config.Id || !LevelEventRegistry.HasHandler(id))
+                throw new InvalidOperationException($"LevelEventConfig 事件 {config.Id} 的 ID 无效或未注册");
+            if (config.World == null || config.World.Count == 0
+                || config.World.Any(world => world < 1 || world > LevelGenerationSettings.ChapterCount))
+                throw new InvalidOperationException($"LevelEventConfig 事件 {config.Id} 的大关列表无效");
+
+            foreach (int world in config.World.Distinct())
+            {
+                var key = (config.LevelType, world);
+                if (!pools.TryGetValue(key, out var pool))
+                    pools.Add(key, pool = new List<(int Id, int Weight)>());
+                pool.Add((id, config.Weight));
+            }
+        }
+        return pools;
+    }
+
+    private static int PickEvent(Random random, List<(int Id, int Weight)> pool)
+    {
+        double ticket = random.NextDouble() * pool.Sum(entry => (long)entry.Weight);
+        foreach (var (id, weight) in pool)
+        {
+            ticket -= weight;
+            if (ticket < 0) return id;
+        }
+        return pool[^1].Id;
     }
 
     private static (int[] Types, int[] Weights)[] GetWeightedLevelTypes(int chapter, LevelConfig config)
@@ -58,7 +107,9 @@ public static class LevelGenerationHelper
     }
 
     private static RunChapterData GenerateChapter(int chapter, int seed, int difficulty,
-        (int[] Types, int[] Weights)[] levelTypes, int[] chapterAttempts, CancellationToken cancellation)
+        (int[] Types, int[] Weights)[] levelTypes,
+        Dictionary<(int Type, int World), List<(int Id, int Weight)>> eventPools,
+        int[] chapterAttempts, CancellationToken cancellation)
     {
         // 先抽取每层各位置的类型，地图结构重试时沿用结果。
         var typeRandom = new Random(DeriveSeed(seed, 0, 5));
@@ -79,14 +130,14 @@ public static class LevelGenerationHelper
         {
             cancellation.ThrowIfCancellationRequested();
             if (chapterAttempts != null) chapterAttempts[chapter - 1] = attempt + 1;
-            try { return GenerateAttempt(chapter, seed, attempt, difficulty, sampledTypes); }
+            try { return GenerateAttempt(chapter, seed, attempt, difficulty, sampledTypes, eventPools); }
             catch (InvalidOperationException error) { lastError = error; }
         }
         throw new InvalidOperationException($"第 {chapter} 大关生成重试后仍无合法组合，请检查生成参数", lastError);
     }
 
     private static RunChapterData GenerateAttempt(int chapter, int seed, int attempt, int difficulty,
-        int[][] sampledTypes)
+        int[][] sampledTypes, Dictionary<(int Type, int World), List<(int Id, int Weight)>> eventPools)
     {
         var random = new Random(attempt == 0 ? seed : DeriveSeed(seed, attempt, 3));
         var chapterData = new RunChapterData();
@@ -137,8 +188,13 @@ public static class LevelGenerationHelper
             if (!LevelTypeRules.UsesCombat(node.LevelType)) continue;
             bool isFirst = node.LevelType == (int)E_LevelTypeEnum.Tutorial;
             bool isBoss = node.LevelType == (int)E_LevelTypeEnum.Boss;
-            node.LevelEvent = isFirst ? LevelGenerationSettings.FirstEventId : isBoss ? LevelGenerationSettings.BossEventId : 0;
             int nodeIndex = layer * 100 + Index(node);
+            if (LevelTypeRules.UsesOpeningEvent(node.LevelType))
+            {
+                // 节点的事件种子独立于地图和战斗随机流，生成重试时使用同一个种子。
+                var eventRandom = new Random(DeriveSeed(seed, nodeIndex, 8));
+                node.LevelEvent = PickEvent(eventRandom, eventPools[(node.LevelType, chapter)]);
+            }
             var nodeRandom = new Random(DeriveSeed(seed, nodeIndex, 1));
             float progress = (float)(layer - 2) / Math.Max(1, layers.Count - 3);
             int target = isFirst ? LevelGenerationSettings.FirstTarget + difficultyTargetBonus : isBoss
@@ -155,6 +211,7 @@ public static class LevelGenerationHelper
                     80, LevelGenerationSettings.MaxBaseReward)
                 + LevelGenerationSettings.ChapterRewardBonuses[chapter - 1];
             if (isBoss) reward += LevelGenerationSettings.BossBonus;
+            if (node.LevelType == (int)E_LevelTypeEnum.Elite) reward += LevelGenerationSettings.EliteBonus;
             reward *= 1 + (rewards.NextDouble() * 2 - 1) * LevelGenerationSettings.RewardJitter;
             node.FinishReward = (int)Math.Round(reward / 5) * 5;
             if (isFirst) node.FinishReward = Math.Max(LevelGenerationSettings.FirstMinimumReward, node.FinishReward);
@@ -281,7 +338,7 @@ public static class LevelGenerationHelper
                 }
                 // 地图统一按参考牌数评分，实际可发张数在进关后结算。
                 candidate.initialCards = FitDeal(candidate.initialCards, c, LevelGenerationSettings.ReferenceDeckCount);
-                candidate.difficulty = Score(candidate, first, boss);
+                candidate.difficulty = Score(candidate);
                 if (first && candidate.difficulty > firstScoreLimit) continue;
                 if (boss && candidate.difficulty < maxNormal + LevelGenerationSettings.BossMinimumGap) continue;
                 double distance = (candidate.difficulty - target) / LevelGenerationSettings.DifficultyTolerance;
@@ -317,7 +374,7 @@ public static class LevelGenerationHelper
     internal static int ApplyDifficulty4Reward(int reward) =>
         (int)Math.Round(reward * LevelGenerationSettings.Difficulty4RewardMultiplier / 5) * 5;
 
-    public static int Score(RunLevelData node, bool first, bool boss)
+    public static int Score(RunLevelData node)
     {
         int shorts = node.initialCards.Count(n => n <= 2);
         // 平均盖牌数减去基准 2.5，合并分母后再计算评分，避免半分提前舍入。
@@ -328,8 +385,7 @@ public static class LevelGenerationHelper
             + hiddenPressure
             + LevelGenerationSettings.ShortColumnPressure * (5 - shorts)
             + LevelGenerationSettings.GoalPressure[node.NeedStraightNum]
-            + (node.NeedStraightNum >= 4 && node.PocketNum == 2 ? 6 : 0)
-            + (first ? LevelGenerationSettings.FirstEventModifier : boss ? LevelGenerationSettings.BossEventModifier : 0));
+            + (node.NeedStraightNum >= 4 && node.PocketNum == 2 ? 6 : 0));
     }
 
     /// <summary>删牌后牌数不足时确定性削减深列；极端小牌组也不会发出未翻开的半列。</summary>
@@ -393,9 +449,9 @@ public static class LevelGenerationHelper
             if (!reached.Contains(n.Id)) return false;
             if (!IsValidTypeForLayer(n.LevelType, chapter, Layer(n))) return false;
             bool isBoss = n.LevelType == (int)E_LevelTypeEnum.Boss;
-            int expectedEvent = n.LevelType == (int)E_LevelTypeEnum.Tutorial ? LevelGenerationSettings.FirstEventId
-                : isBoss ? LevelGenerationSettings.BossEventId : 0;
-            if (n.LevelEvent != expectedEvent) return false;
+            if (LevelTypeRules.UsesOpeningEvent(n.LevelType)
+                ? !LevelEventRegistry.HasHandler(n.LevelEvent) : n.LevelEvent != 0)
+                return false;
             var next = Next(n);
             if (isBoss != (next.Length == 0)) return false;
             foreach (string id in next)

@@ -1,14 +1,12 @@
 /// <summary>集中调参入口</summary>
 public static class LevelGenerationSettings
 {
-    public const int Version = 18;
+    public const int Version = 20;
     public const int ReferenceDeckCount = 52;
     public const int ChapterCount = 3;
     public const int LayerCount = 7;
     public const int MaximumNodesPerLayer = 3;
     public const double DiagonalLinkPruneRatio = 0.10;
-    public const int FirstEventId = 11001;
-    public const int BossEventId = 11002;
     public const int CandidateCount = 160;
     public const int FirstTarget = 55;
     public static readonly (int Start, int End)[] NormalTargets = { (90, 122), (132, 172), (194, 236) };
@@ -29,8 +27,6 @@ public static class LevelGenerationSettings
     public const float PocketPressure = 18;
     public const float HiddenPressure = 15;
     public const float ShortColumnPressure = 4;
-    public const float FirstEventModifier = -8;
-    public const float BossEventModifier = 8;
     public static readonly int[] GoalPressure = { 0, -25, -12, 0, 15, 33, 51, 69, 87, 105, 123 };
     // 从本大关接龙目标下限开始，依次对应四个候选目标。
     public static readonly int[] EarlyGoalWeights = { 60, 30, 8, 2 };
@@ -44,5 +40,6 @@ public static class LevelGenerationSettings
     public const int MaxBaseReward = 210;
     public const double Difficulty4RewardMultiplier = 0.90;
     public const int FirstMinimumReward = 160;
-    public const int BossBonus = 80;
+    public const int BossBonus = 40;
+    public const int EliteBonus = 20;
 }
