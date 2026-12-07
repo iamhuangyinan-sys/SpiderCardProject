@@ -121,10 +121,8 @@ public static class CardFaceHelper
                 if (sprite != null) face.ExtraSuits.Add(sprite);   // 素材缺失就当没这个花色
             }
         }
-        else if (rankCount > 0)
+        else
         {
-            // 无花色 → 画 Suit/none 占位。
-            // 但「无花色 + 无点数」的牌花色位留空：只在点数位画一个 none，避免两个 none 并排
             face.MainSuit = res.GetNoSuitSprite();
         }
 
@@ -177,10 +175,10 @@ public static class CardFaceHelper
         return false;
     }
 
-    /// <summary>取主花色的点数颜色。无花色时保留白图原色。</summary>
+    /// <summary>取主花色的点数颜色。无花色时使用黑桃色。</summary>
     public static Color GetRankColor(IReadOnlyList<int> suits)
     {
-        if (suits == null || suits.Count == 0) return Color.white;
+        if (suits == null || suits.Count == 0) return SpadesRankColor;
 
         return (E_CardSuitEnum)suits[0] switch
         {
