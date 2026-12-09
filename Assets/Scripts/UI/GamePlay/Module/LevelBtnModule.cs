@@ -217,7 +217,8 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     /// </summary>
     private static string BuildTipContent(RunLevelData cfg, LevelEventConfig levelEvent)
     {
-        if (LevelTypeRules.UsesShop(cfg.LevelType) || LevelTypeRules.UsesAddCard(cfg.LevelType))
+        if (LevelTypeRules.UsesShop(cfg.LevelType) || LevelTypeRules.UsesAddCard(cfg.LevelType)
+            || LevelTypeRules.IsRandomEvent(cfg.LevelType))
         {
             return GetTypeName(cfg.LevelType);
         }

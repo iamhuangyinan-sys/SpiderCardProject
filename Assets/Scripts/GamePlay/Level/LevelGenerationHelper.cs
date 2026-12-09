@@ -60,7 +60,7 @@ public static class LevelGenerationHelper
         return pools;
     }
 
-    private static int PickEvent(Random random, List<(int Id, int Weight)> pool)
+    private static T PickEvent<T>(Random random, List<(T Id, int Weight)> pool)
     {
         double ticket = random.NextDouble() * pool.Sum(entry => (long)entry.Weight);
         foreach (var (id, weight) in pool)
@@ -69,6 +69,28 @@ public static class LevelGenerationHelper
             if (ticket < 0) return id;
         }
         return pool[^1].Id;
+    }
+
+    internal static void ResolveRandomEvent(RunLevelData node, int mapSeed, int difficulty,
+        IReadOnlyList<RandomEventLevelConfig> configs)
+    {
+        int nodeNumber = int.Parse(node.Id, CultureInfo.InvariantCulture);
+        var pool = RandomEventLevelRules.BuildPool(configs);
+        string eventId = PickEvent(new Random(DeriveSeed(mapSeed, nodeNumber, 9)), pool);
+        if (eventId == RandomEventLevelRules.Combat)
+        {
+            int chapterIndex = RunLevelData.GetChapter(node.Id) - 1;
+            float progress = GetCombatProgress(Layer(node));
+            var combatRandom = new Random(DeriveSeed(mapSeed, nodeNumber, 10));
+            int target = GetNormalTarget(chapterIndex, difficulty, progress, combatRandom);
+            var extraDealCards = difficulty >= 3 ? LevelGenerationSettings.Difficulty3ExtraDealCards : 0;
+            var noNeighbors = Array.Empty<RunLevelData>();
+            FillCombat(noNeighbors, noNeighbors, node, combatRandom, target, first: false, boss: false,
+                maxNormal: 0, progress, firstScoreLimit: 0, extraDealCards,
+                LevelGenerationSettings.ChapterStraightGoals[chapterIndex]);
+            SetCombatReward(node, chapterIndex, difficulty, new Random(DeriveSeed(mapSeed, nodeNumber, 11)));
+        }
+        node.RandomEventId = eventId;
     }
 
     private static (int[] Types, int[] Weights)[] GetWeightedLevelTypes(int chapter, LevelConfig config)
@@ -172,9 +194,7 @@ public static class LevelGenerationHelper
         int maxNormal = 0;
         int chapterIndex = chapter - 1;
         int difficultyTargetBonus = difficulty >= 3 ? LevelGenerationSettings.Difficulty3TargetBonuses[chapterIndex] : 0;
-        var normalTargets = LevelGenerationSettings.NormalTargets[chapterIndex];
         var chapterGoals = LevelGenerationSettings.ChapterStraightGoals[chapterIndex];
-        var tierOffsets = LevelGenerationSettings.TierOffsets[chapterIndex];
         // 随目标上限提高 Boss 的评分目标，让高次数的组合实际有机会被抽中。
         int bossTarget = LevelGenerationSettings.BossTarget + difficultyTargetBonus
             + LevelGenerationSettings.BossChapterTargetBonuses[chapterIndex]
@@ -196,30 +216,50 @@ public static class LevelGenerationHelper
                 node.LevelEvent = PickEvent(eventRandom, eventPools[(node.LevelType, chapter)]);
             }
             var nodeRandom = new Random(DeriveSeed(seed, nodeIndex, 1));
-            float progress = (float)(layer - 2) / Math.Max(1, layers.Count - 3);
+            float progress = GetCombatProgress(layer);
             int target = isFirst ? LevelGenerationSettings.FirstTarget + difficultyTargetBonus : isBoss
                 ? Math.Max(bossTarget, maxNormal + LevelGenerationSettings.BossMinimumGap)
-                : RoundScore(normalTargets.Start + progress * (normalTargets.End - normalTargets.Start))
-                    + difficultyTargetBonus + tierOffsets[Pick(nodeRandom, LevelGenerationSettings.TierWeights)];
+                : GetNormalTarget(chapterIndex, difficulty, progress, nodeRandom);
             // 目标评分沿用原种子，重试时换一组候选，避免相同连线反复抽出相同参数。
             var combatRandom = attempt == 0 ? nodeRandom : new Random(DeriveSeed(combatRetrySeed, nodeIndex, 1));
-            FillCombat(combatPredecessors, node, combatRandom, target, isFirst, isBoss, maxNormal,
+            // 汇合到同一场战斗的前置节点需要为后继保留共同候选。
+            var otherPredecessors = combatPredecessors.Values
+                .Where(nodes => nodes.Contains(node))
+                .SelectMany(nodes => nodes)
+                .Where(other => other.ColumnNum > 0);
+            FillCombat(combatPredecessors[node], otherPredecessors, node, combatRandom, target, isFirst, isBoss, maxNormal,
                 progress, LevelGenerationSettings.FirstScoreLimit + difficultyTargetBonus, extraDealCards, chapterGoals);
             if (!isFirst && !isBoss) maxNormal = Math.Max(maxNormal, (int)node.difficulty);
-            var rewards = new Random(DeriveSeed(seed, nodeIndex, 2));
-            double reward = Math.Clamp(100 + LevelGenerationSettings.RewardDifficultySlope * (node.difficulty - 90),
-                    80, LevelGenerationSettings.MaxBaseReward)
-                + LevelGenerationSettings.ChapterRewardBonuses[chapter - 1];
-            if (isBoss) reward += LevelGenerationSettings.BossBonus;
-            if (node.LevelType == (int)E_LevelTypeEnum.Elite) reward += LevelGenerationSettings.EliteBonus;
-            reward *= 1 + (rewards.NextDouble() * 2 - 1) * LevelGenerationSettings.RewardJitter;
-            node.FinishReward = (int)Math.Round(reward / 5) * 5;
-            if (isFirst) node.FinishReward = Math.Max(LevelGenerationSettings.FirstMinimumReward, node.FinishReward);
-            if (difficulty >= 4)
-                node.FinishReward = ApplyDifficulty4Reward(node.FinishReward);
+            SetCombatReward(node, chapterIndex, difficulty, new Random(DeriveSeed(seed, nodeIndex, 2)));
         }
         if (!ValidateChapter(chapterData, chapter)) throw new InvalidOperationException($"第 {chapter} 大关地图无效");
         return chapterData;
+    }
+
+    private static float GetCombatProgress(int layer) =>
+        (float)(layer - 2) / Math.Max(1, LevelGenerationSettings.LayerCount - 3);
+
+    private static int GetNormalTarget(int chapterIndex, int difficulty, float progress, Random random)
+    {
+        var (start, end) = LevelGenerationSettings.NormalTargets[chapterIndex];
+        int bonus = difficulty >= 3 ? LevelGenerationSettings.Difficulty3TargetBonuses[chapterIndex] : 0;
+        int tier = Pick(random, LevelGenerationSettings.TierWeights);
+        return RoundScore(start + progress * (end - start)) + bonus + LevelGenerationSettings.TierOffsets[chapterIndex][tier];
+    }
+
+    private static void SetCombatReward(RunLevelData node, int chapterIndex, int difficulty, Random random)
+    {
+        double reward = Math.Clamp(100 + LevelGenerationSettings.RewardDifficultySlope * (node.difficulty - 90),
+                80, LevelGenerationSettings.MaxBaseReward)
+            + LevelGenerationSettings.ChapterRewardBonuses[chapterIndex];
+        if (node.LevelType == (int)E_LevelTypeEnum.Boss) reward += LevelGenerationSettings.BossBonus;
+        if (node.LevelType == (int)E_LevelTypeEnum.Elite) reward += LevelGenerationSettings.EliteBonus;
+        reward *= 1 + (random.NextDouble() * 2 - 1) * LevelGenerationSettings.RewardJitter;
+        node.FinishReward = (int)Math.Round(reward / 5) * 5;
+        if (node.LevelType == (int)E_LevelTypeEnum.Tutorial)
+            node.FinishReward = Math.Max(LevelGenerationSettings.FirstMinimumReward, node.FinishReward);
+        if (difficulty >= 4)
+            node.FinishReward = ApplyDifficulty4Reward(node.FinishReward);
     }
 
     // 有序的阶梯连线：覆盖双方所有节点且不交叉，按居中后的实际行位置限制跨度。
@@ -286,22 +326,15 @@ public static class LevelGenerationHelper
     private static bool CanConnect(int fromIndex, int fromCount, int toIndex, int toCount) =>
         Math.Abs(GetRowOffset(fromIndex, fromCount) - GetRowOffset(toIndex, toCount)) <= 1f;
 
-    private static void FillCombat(Dictionary<RunLevelData, List<RunLevelData>> combatPredecessors,
+    private static void FillCombat(IReadOnlyList<RunLevelData> previous, IEnumerable<RunLevelData> otherPredecessors,
         RunLevelData node, Random random,
         int target, bool first, bool boss, int maxNormal, float progress, int firstScoreLimit, int extraDealCards,
         (int Minimum, int Maximum) chapterGoals)
     {
-        var previous = combatPredecessors[node];
         int minColumns = first ? LevelGenerationSettings.MaximumColumns : LevelGenerationSettings.MinimumColumns;
         int maxColumns = LevelGenerationSettings.MaximumColumns;
         int minPockets = first ? LevelGenerationSettings.MaximumPockets : LevelGenerationSettings.MinimumPockets;
         int maxPockets = LevelGenerationSettings.MaximumPockets;
-        // 两场战斗汇入同一后续战斗时，彼此最多差两步，后续节点才有共同候选。
-        // 前置列表已跨过商店类节点，也涵盖隔层汇合。
-        var otherPredecessors = combatPredecessors.Values
-            .Where(nodes => nodes.Contains(node))
-            .SelectMany(nodes => nodes)
-            .Where(other => other.ColumnNum > 0);
         foreach (var other in otherPredecessors)
         {
             minColumns = Math.Max(minColumns, other.ColumnNum - 2 * MaxCombatStep);
@@ -452,6 +485,9 @@ public static class LevelGenerationHelper
             if (LevelTypeRules.UsesOpeningEvent(n.LevelType)
                 ? !LevelEventRegistry.HasHandler(n.LevelEvent) : n.LevelEvent != 0)
                 return false;
+            if (!string.IsNullOrEmpty(n.RandomEventId)
+                && (!LevelTypeRules.IsRandomEvent(n.LevelType) || !RandomEventLevelRules.IsSupported(n.RandomEventId)))
+                return false;
             var next = Next(n);
             if (isBoss != (next.Length == 0)) return false;
             foreach (string id in next)
@@ -460,9 +496,10 @@ public static class LevelGenerationHelper
                 if (child == null || Layer(child) != Layer(n) + 1) return false;
                 reached.Add(id);
             }
-            if (!LevelTypeRules.UsesCombat(n.LevelType)) continue;
-            if (n.ColumnNum < 1 || n.PocketNum < 0 || n.NeedStraightNum < 1 || n.FinishReward < 0
-                || n.initialCards == null || n.initialCards.Count != n.ColumnNum || n.initialCards.Any(x => x < 1)) return false;
+            if ((LevelTypeRules.UsesCombat(n.LevelType) || n.RandomEventId == RandomEventLevelRules.Combat)
+                && (n.ColumnNum < 1 || n.PocketNum < 0 || n.NeedStraightNum < 1 || n.FinishReward < 0
+                    || n.initialCards == null || n.initialCards.Count != n.ColumnNum || n.initialCards.Any(x => x < 1)))
+                return false;
         }
         foreach (var node in sorted.Where(n => LevelTypeRules.UsesCombat(n.LevelType)))
         {
@@ -476,7 +513,7 @@ public static class LevelGenerationHelper
     {
         if (layer == 1) return type == (int)(chapter == 1 ? E_LevelTypeEnum.Tutorial : E_LevelTypeEnum.Shop);
         if (layer == LevelGenerationSettings.LayerCount) return type == (int)E_LevelTypeEnum.Boss;
-        return LevelTypeRules.UsesShop(type) || LevelTypeRules.UsesAddCard(type)
+        return LevelTypeRules.UsesShop(type) || LevelTypeRules.UsesAddCard(type) || LevelTypeRules.IsRandomEvent(type)
             || (E_LevelTypeEnum)type is E_LevelTypeEnum.Normal or E_LevelTypeEnum.Elite;
     }
 

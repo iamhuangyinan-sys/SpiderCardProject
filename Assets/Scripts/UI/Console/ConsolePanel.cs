@@ -16,6 +16,8 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
         comps.btnAddCoin.onClick.AddListener(OnClickAddCoin);
         comps.btnClose.onClick.AddListener(OnClickClose);
         comps.iptConsole.onSubmit.AddListener(OnSubmit);
+        comps.togTest.SetIsOnWithoutNotify(CardsManager.Instance.isTestMode);
+        comps.togTest.onValueChanged.AddListener(OnToggleTestMode);
 #if UNITY_EDITOR
         comps.btnGoto.onClick.AddListener(OnClickGoto);
 #else
@@ -25,6 +27,7 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnShow()
     {
+        comps.togTest.SetIsOnWithoutNotify(CardsManager.Instance.isTestMode);
         comps.iptConsole.text = string.Empty;
         comps.iptConsole.ActivateInputField();
     }
@@ -38,9 +41,15 @@ public partial class ConsolePanel : NormalPanel, ISceneInputBlockPanel
         comps.btnAddCoin.onClick.RemoveListener(OnClickAddCoin);
         comps.btnClose.onClick.RemoveListener(OnClickClose);
         comps.iptConsole.onSubmit.RemoveListener(OnSubmit);
+        comps.togTest.onValueChanged.RemoveListener(OnToggleTestMode);
 #if UNITY_EDITOR
         comps.btnGoto.onClick.RemoveListener(OnClickGoto);
 #endif
+    }
+
+    private static void OnToggleTestMode(bool isOn)
+    {
+        CardsManager.Instance.isTestMode = isOn;
     }
 
     /// <summary>提交输入框（回车）</summary>

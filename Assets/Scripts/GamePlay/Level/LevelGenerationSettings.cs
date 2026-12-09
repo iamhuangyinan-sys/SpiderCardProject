@@ -39,7 +39,7 @@ public static class LevelGenerationSettings
     public const double RewardDifficultySlope = 1.9;
     public const int MaxBaseReward = 210;
     public const double Difficulty4RewardMultiplier = 0.90;
-    public const int FirstMinimumReward = 160;
+    public const int FirstMinimumReward = 200;
     public const int BossBonus = 40;
     public const int EliteBonus = 20;
 }

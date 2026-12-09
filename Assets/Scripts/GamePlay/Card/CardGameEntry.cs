@@ -44,6 +44,7 @@ public class CardGameEntry : MonoBehaviour
         EventManager.Instance.AddListener(E_EventEnum.OnCardsCollected, OnLevelEnd);
         EventManager.Instance.AddListener(E_EventEnum.OnShopOpen, OnShopOpen);
         EventManager.Instance.AddListener(E_EventEnum.OnShopClosed, OnShopClosed);
+        EventManager.Instance.AddListener(E_EventEnum.OnLittleShopOpen, ShowLittleShop);
         EventManager.Instance.AddListener(E_EventEnum.OnAddCardOpen, OnAddCardOpen);
         EventManager.Instance.AddListener(E_EventEnum.OnAddCardClosed, OnAddCardClosed);
         EventManager.Instance.AddListener(E_EventEnum.OnMapOpen, OnMapOpen);
@@ -158,7 +159,7 @@ public class CardGameEntry : MonoBehaviour
         return true;
     }
 
-    /// <summary>显示通关小商店，保留只读地图入口。</summary>
+    /// <summary>显示小商店，保留只读地图入口。</summary>
     private void ShowLittleShop()
     {
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
@@ -299,6 +300,7 @@ public class CardGameEntry : MonoBehaviour
         EventManager.Instance.RemoveListener(E_EventEnum.OnCardsCollected, OnLevelEnd);
         EventManager.Instance.RemoveListener(E_EventEnum.OnShopOpen, OnShopOpen);
         EventManager.Instance.RemoveListener(E_EventEnum.OnShopClosed, OnShopClosed);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnLittleShopOpen, ShowLittleShop);
         EventManager.Instance.RemoveListener(E_EventEnum.OnAddCardOpen, OnAddCardOpen);
         EventManager.Instance.RemoveListener(E_EventEnum.OnAddCardClosed, OnAddCardClosed);
         EventManager.Instance.RemoveListener(E_EventEnum.OnMapOpen, OnMapOpen);

@@ -14,6 +14,7 @@ public class CardsManager : ManagerBase<CardsManager>
     private readonly System.Random _random = new System.Random();
 
     private readonly Queue<E_FlipSkillEnum> _flipSkills = new();
+    private Coroutine _initialDeal;
     private bool _dealing;
     private bool _resolvingFlipSkills;
     private bool _shufflingBack;
@@ -25,8 +26,11 @@ public class CardsManager : ManagerBase<CardsManager>
     private const float SunkProbability = 0.8f;
 
 #if UNITY_EDITOR
-    /// <summary>测试模式：跳过洗牌直接发牌（仅编辑器下生效）</summary>
+    /// <summary>测试模式：跳过开局洗牌。编辑器默认开启。</summary>
     public bool isTestMode = true;
+#elif SPIDERCARD_TEST_BUILD
+    /// <summary>测试模式：跳过开局洗牌。测试包默认关闭。</summary>
+    public bool isTestMode;
 #endif
 
     /// <summary>是否正在结算收牌（收牌期间锁输入、不再触发新的回收/洗回）</summary>
@@ -34,6 +38,15 @@ public class CardsManager : ManagerBase<CardsManager>
 
     /// <summary>是否正在一局对局中（发牌开始 → 收牌结算结束）</summary>
     public bool IsPlaying { get; private set; }
+
+    protected override void OnDispose()
+    {
+        var mono = MonoManager.InstanceOrNull;
+        if (_initialDeal != null && mono != null)
+            mono.StopCoroutine(_initialDeal);
+        _initialDeal = null;
+        _washInQueue.Clear();
+    }
 
     /// <summary>开始一局新游戏：设置列数/牌包数 → 清空数据 → 组牌 → 洗牌 → 发牌</summary>
     public void StartNewGame(int columnCount, int pocketCount)
@@ -60,7 +73,7 @@ public class CardsManager : ManagerBase<CardsManager>
 
         var deck = CreateDeck();    // 2. 组牌
 
-#if UNITY_EDITOR
+#if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
         if (!isTestMode)
         {
             Shuffle(deck);          // 3. 洗牌（测试模式下跳过）
@@ -83,7 +96,7 @@ public class CardsManager : ManagerBase<CardsManager>
         }
         else
         {
-            MonoManager.Instance.StartCoroutine(StartWithLevelEventRoutine(levelEventRoutine));
+            _initialDeal = MonoManager.Instance.StartCoroutine(StartWithLevelEventRoutine(levelEventRoutine));
         }
 
         // 通知进度刷新（x / y）
@@ -130,7 +143,7 @@ public class CardsManager : ManagerBase<CardsManager>
     /// <summary>发牌：每列轮流一张，逐张发出（发牌堆数量逐张减少）</summary>
     private void Deal()
     {
-        MonoManager.Instance.StartCoroutine(DealRoutine());
+        _initialDeal = MonoManager.Instance.StartCoroutine(DealRoutine());
     }
 
     private IEnumerator DealRoutine()

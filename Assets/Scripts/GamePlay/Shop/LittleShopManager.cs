@@ -41,15 +41,28 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
         if (goods.sold || !RunManager.Instance.TrySpend(goods.FinalPrice)) return false;
         RunManager.Instance.AddCardToDeck(goods.def);
         goods.sold = true;
-        LittleShopStore.Instance.pending = false;
-        CardGameModule.Instance.SaveRun();
+        Finish();
         return true;
     }
 
     public void Skip()
     {
         if (!IsPending) return;
+        Finish();
+    }
+
+    private static void Finish()
+    {
         LittleShopStore.Instance.pending = false;
+        var levelStore = LevelStore.Instance;
+        string levelId = levelStore.selectedLevelId;
+        if (!string.IsNullOrEmpty(levelId)
+            && levelStore.allLevels.TryGetValue(levelId, out var level)
+            && level.RandomEventId == RandomEventLevelRules.LittleShop)
+        {
+            LevelManager.Instance.CompleteLevel(levelId);
+            LevelManager.Instance.SettleCompletedLevel();
+        }
         CardGameModule.Instance.SaveRun();
     }
     public void ExportTo(RunSaveData data)

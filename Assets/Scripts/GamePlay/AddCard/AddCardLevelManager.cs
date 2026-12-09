@@ -132,7 +132,7 @@ public sealed class AddCardLevelManager : ManagerBase<AddCardLevelManager>
         if (data.addCardOffers == null || data.addCardOffers.Count != OfferCount
             || string.IsNullOrEmpty(data.selectedLevelId)
             || !LevelStore.Instance.allLevels.TryGetValue(data.selectedLevelId, out var level)
-            || !LevelTypeRules.UsesAddCard(level.LevelType)) return;
+            || !LevelTypeRules.UsesAddCard(level)) return;
 
         var typeIds = new HashSet<string>();
         foreach (var offer in data.addCardOffers)

@@ -54,5 +54,6 @@
         // ---- 加牌关 ----
         OnAddCardOpen,
         OnAddCardClosed,
+        OnLittleShopOpen,        // 无参数：选中独立小商店节点
     }
 }

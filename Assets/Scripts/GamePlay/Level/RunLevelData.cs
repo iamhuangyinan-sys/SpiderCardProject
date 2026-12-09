@@ -13,6 +13,8 @@ public class RunLevelData
     public string NextLevelId;
     public int NeedStraightNum;
     public int LevelEvent;
+    /// <summary>未知节点首次进入时抽中的 RandomEventLevelConfig ID。</summary>
+    public string RandomEventId;
     public List<int> initialCards = new();
     public List<int> actualInitialCards = new();
     public float difficulty;

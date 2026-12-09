@@ -1,10 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using Framework;
 using Framework.Event;
 using Framework.Mgr;
-#if UNITY_EDITOR
-using System.Linq;
-#endif
 
 /// <summary>
 /// 关卡逻辑层 —— 加载关卡图、选关、通关解锁
@@ -62,11 +62,13 @@ public class LevelManager : ManagerBase<LevelManager>
     /// <summary>先生成成功再替换当前地图，避免错误参数破坏正在玩的局。</summary>
     public bool TryCreateRunMap(int difficulty, int? requestedSeed = null, RunMapData preparedMap = null)
     {
-        int seed = preparedMap?.seed ?? requestedSeed ?? System.Guid.NewGuid().GetHashCode();
+        int seed = preparedMap?.seed ?? requestedSeed ?? Guid.NewGuid().GetHashCode();
         try
         {
             var map = preparedMap ?? LevelGenerationHelper.Generate(seed, difficulty,
                 ConfigHelper.GetAll<LevelConfig>(), ConfigHelper.GetAll<LevelEventConfig>());
+            if (map.chapters.Any(chapter => chapter.levels.Any(level => LevelTypeRules.IsRandomEvent(level.LevelType))))
+                RandomEventLevelRules.BuildPool(ConfigHelper.GetAll<RandomEventLevelConfig>());
             // 预生成的第二组使用难度 003，004 提交地图时只应用金币倍率。
             if (preparedMap != null && difficulty >= 4)
             {
@@ -81,7 +83,7 @@ public class LevelManager : ManagerBase<LevelManager>
             UnityEngine.Debug.Log($"[Level] 新地图 seed={seed}, version={map.generatorVersion}");
             return true;
         }
-        catch (System.Exception error)
+        catch (Exception error)
         {
             UnityEngine.Debug.LogError($"[Level] 地图生成失败 seed={seed}, difficulty={difficulty}, version={LevelGenerationSettings.Version}");
             UnityEngine.Debug.LogException(error);
@@ -214,12 +216,27 @@ public class LevelManager : ManagerBase<LevelManager>
         return cfg.LevelEvent;
     }
 
-    /// <summary>按节点类型进入加牌关、商店或牌局。</summary>
+    /// <summary>解析未知节点并进入实际玩法。</summary>
     public void SelectLevel(string levelId)
     {
         var store = LevelStore.Instance;
         if (!store.IsUnlocked(levelId)) return;
         if (!store.allLevels.TryGetValue(levelId, out var cfg)) return;
+        if (LevelTypeRules.IsRandomEvent(cfg.LevelType) && string.IsNullOrEmpty(cfg.RandomEventId))
+        {
+            try
+            {
+                int difficulty = int.Parse(RunManager.Instance.DifficultyId, CultureInfo.InvariantCulture);
+                LevelGenerationHelper.ResolveRandomEvent(cfg, store.map.seed, difficulty,
+                    ConfigHelper.GetAll<RandomEventLevelConfig>());
+            }
+            catch (InvalidOperationException error)
+            {
+                UnityEngine.Debug.LogError($"[Level] 随机事件节点 {levelId} 生成失败：{error.Message}");
+                TipHelper.Show(LanguageHelper.Get("tip_level_generate_failed"));
+                return;
+            }
+        }
 
         // 记为进行中的关卡，并立即落盘（退出重进时直接重开这一关）
         store.selectedLevelId = levelId;
@@ -233,7 +250,7 @@ public class LevelManager : ManagerBase<LevelManager>
 
         store.Refresh();
 
-        if (LevelTypeRules.UsesAddCard(cfg.LevelType))
+        if (LevelTypeRules.UsesAddCard(cfg))
         {
             AddCardLevelManager.Instance.Enter(levelId, store.currentChapter);
             CardGameModule.Instance.SaveRun();
@@ -243,12 +260,20 @@ public class LevelManager : ManagerBase<LevelManager>
         }
 
         // 商店关：备好商品后弹商店面板（商品只在首次进入时随机）
-        if (LevelTypeRules.UsesShop(cfg.LevelType))
+        if (LevelTypeRules.UsesShop(cfg.LevelType) || cfg.RandomEventId == RandomEventLevelRules.Shop)
         {
             ShopManager.Instance.EnterShop(levelId);
             CardGameModule.Instance.SaveRun();
 
             EventManager.Instance.Dispatch(E_EventEnum.OnShopOpen);
+            return;
+        }
+
+        if (cfg.RandomEventId == RandomEventLevelRules.LittleShop)
+        {
+            LittleShopManager.Instance.Prepare(levelId);
+            CardGameModule.Instance.SaveRun();
+            EventManager.Instance.Dispatch(E_EventEnum.OnLittleShopOpen);
             return;
         }
 

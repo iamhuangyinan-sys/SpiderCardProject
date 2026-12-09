@@ -20,10 +20,14 @@ public enum E_LevelTypeEnum
 
 public static class LevelTypeRules
 {
-    public static bool UsesShop(int type) => (E_LevelTypeEnum)type is
-        E_LevelTypeEnum.Shop or E_LevelTypeEnum.RandomEvent;
+    public static bool UsesShop(int type) => type == (int)E_LevelTypeEnum.Shop;
+
+    public static bool IsRandomEvent(int type) => type == (int)E_LevelTypeEnum.RandomEvent;
 
     public static bool UsesAddCard(int type) => type == (int)E_LevelTypeEnum.NewCard;
+
+    public static bool UsesAddCard(RunLevelData level) =>
+        UsesAddCard(level.LevelType) || level.RandomEventId == RandomEventLevelRules.AddCard;
 
     public static bool UsesCombat(int type) => (E_LevelTypeEnum)type is
         E_LevelTypeEnum.Normal or E_LevelTypeEnum.Elite or E_LevelTypeEnum.Tutorial or E_LevelTypeEnum.Boss;
