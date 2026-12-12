@@ -36,8 +36,6 @@ namespace Framework.UI
             // Register<ConfirmDialog>("Popup/ConfirmDialog", E_UILayerEnum.Popup);
             // Register<HudPanel>("HudPanel", E_UILayerEnum.Normal);
 
-            // ===== 测试 =====
-            Register<TestPanel>("Test/TestPanel", E_UILayerEnum.Normal);
             // ===== 主界面 =====
             Register<BeginPanel>("Main/BeginPanel", E_UILayerEnum.Normal);
             Register<WinPanel>("Main/WinPanel", E_UILayerEnum.Normal);

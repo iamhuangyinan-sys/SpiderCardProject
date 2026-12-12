@@ -197,9 +197,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 3764916038835640582}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
+  m_Script: {fileID: 11500000, guid: 1506263906e54d15b435c5e604d9d020, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackToggle
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -236,3 +236,5 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_IsOn: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  softPressClip: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}

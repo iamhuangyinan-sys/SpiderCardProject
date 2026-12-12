@@ -265,6 +265,10 @@ public class CardViewManager : ManagerBase<CardViewManager>
             view.transform.position = GetCardSpawnPosition();
         }
 
+        // 销毁牌共用飞行动画，但不会进入弃牌堆。
+        if (!cardData.HasAttribute(E_CardAttributeEnum.Destroy))
+            CardSoundHelper.PlayFly();
+
         FlyViewAndRecycle(view, view.transform.position, GetDiscardPilePosition());
     }
 
@@ -299,13 +303,13 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>弃牌堆洗回：临时一张牌背从弃牌堆飞到发牌堆，落地回收</summary>
     private void OnShuffleBack()
     {
-        PlayCardBackToDrawPile(GetDiscardPilePosition());
+        PlayCardBackToDrawPile(CardSoundHelper.PlayShuffle);
     }
 
     /// <summary>结算收牌：弃牌堆整堆收回发牌堆（用一张牌背代表，与洗回动画一致）</summary>
     private void OnDiscardToDrawPile()
     {
-        PlayCardBackToDrawPile(GetDiscardPilePosition());
+        PlayCardBackToDrawPile(CardSoundHelper.PlayFly);
     }
 
     /// <summary>结算收牌：单张牌本体收回发牌堆（场上列 / 牌包的牌）</summary>
@@ -314,6 +318,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         var view = TakeViewOf(cardData);
         if (view == null) return;
 
+        CardSoundHelper.PlayFly();
         FlyViewAndRecycle(view, view.transform.position, GetDrawPilePosition());
     }
 
@@ -363,14 +368,15 @@ public class CardViewManager : ManagerBase<CardViewManager>
         });
     }
 
-    /// <summary>播放「一张牌背从 fromPos 飞到发牌堆」动画（洗回 / 弃牌堆收牌共用）</summary>
-    private void PlayCardBackToDrawPile(Vector3 fromPos)
+    /// <summary>播放弃牌堆飞回发牌堆的动画和起飞音效</summary>
+    private void PlayCardBackToDrawPile(System.Action playSound)
     {
         var view = CardPoolManager.Instance.GetCard();
         if (view == null) return;
 
         view.ShowBack();
-        FlyViewAndRecycle(view, fromPos, GetDrawPilePosition());
+        playSound();
+        FlyViewAndRecycle(view, GetDiscardPilePosition(), GetDrawPilePosition());
     }
 
     /// <summary>发牌堆数量变化：更新剩余数量文本</summary>
@@ -641,6 +647,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         int finalOrder = GetSortingOrder(columnIndex, row);
         Vector3 target = GetCardPosition(columnIndex, column, row);
         view.SetSortingOrder(finalOrder);
+        CardSoundHelper.PlayFly();
         var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
 
         _animatingCount++;
@@ -690,6 +697,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         int finalOrder = GetSortingOrder(columnIndex, 0);
         Vector3 target = GetCardPosition(columnIndex, column, 0);
         view.SetSortingOrder(finalOrder);
+        CardSoundHelper.PlayFly();
         var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
 
         _animatingCount++;

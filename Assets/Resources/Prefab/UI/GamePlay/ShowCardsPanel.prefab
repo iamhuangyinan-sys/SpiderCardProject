@@ -235,6 +235,7 @@ GameObject:
   - component: {fileID: 920000000000000001}
   - component: {fileID: 920000000000000014}
   - component: {fileID: 920000000000000015}
+  - component: {fileID: 1571256493841004544}
   m_Layer: 0
   m_Name: btn_Close
   m_TagString: Untagged
@@ -1392,6 +1393,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7b743370ac3e4ec2a1668f5455a8ef8a, type: 3}
+  m_Script: {fileID: 11500000, guid: e0e7510b4cc943cdb81bee6053c36e29, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TMP_Dropdown
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackDropDown
+--- !u!114 &1571256493841004544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950021416528536518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 0
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}

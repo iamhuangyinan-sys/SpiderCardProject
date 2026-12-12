@@ -3,7 +3,7 @@ using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
-/// 效果只实现捕获原值、应用状态和还原，不接收输入。所有效果挂在 Controller 同节点。
+/// Controller 将状态变化和一次性交互反馈分发给同节点的效果。
 /// 每个组件只管理自己创建的 Tween，不调用目标的 DOKill，避免取消其它属性的动画。
 /// </summary>
 [RequireComponent(typeof(UIFeedbackController))]
@@ -59,6 +59,9 @@ public abstract class UIFeedbackEffect : MonoBehaviour
 
     /// <summary>点击成功的一次性反馈扩展点；不会阻塞 Button.onClick。</summary>
     public virtual void PlayClick(UIFeedbackContext context) { }
+
+    public virtual void PlayHover() { }
+    public virtual void PlayPress() { }
 
     public abstract void CollectBindings(List<UIFeedbackBinding> bindings);
     protected abstract bool Capture();

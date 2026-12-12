@@ -31,6 +31,7 @@ public sealed class UIFeedbackButtonEditor : Editor
             EffectToggle<UIBreathingEffect>("呼吸");
             EffectToggle<UIColorEffect>("颜色");
             EffectToggle<UIRaiseEffect>("悬停提层");
+            EffectToggle<UISoundEffect>("音效");
         }
     }
 
@@ -163,16 +164,24 @@ public sealed class UIFeedbackControllerEditor : Editor
 
     internal static void DrawWarnings(UIFeedbackController controller)
     {
-        if (controller.GetComponent<UIFeedbackButton>() != null && controller.GetComponent<UIFeedbackHoverInput>() != null)
-            EditorGUILayout.HelpBox("FeedbackButton 已提供输入，请移除 HoverInput，避免多个输入源。", MessageType.Warning);
         var selectable = controller.GetComponent<Selectable>();
-        if (selectable != null && !(selectable is UIFeedbackButton))
-            EditorGUILayout.HelpBox("普通 Button 不会驱动 Feedback。试验时请新建 FeedbackButton，或由宿主手动传入状态。", MessageType.Warning);
+        var hoverInput = controller.GetComponent<UIFeedbackHoverInput>();
+        bool hasButtonInput = selectable is UIFeedbackButton;
+        if (hasButtonInput && hoverInput != null)
+            EditorGUILayout.HelpBox("FeedbackButton 已提供输入，请移除 HoverInput，避免多个输入源。", MessageType.Warning);
+        if (selectable != null && !hasButtonInput && hoverInput == null)
+            EditorGUILayout.HelpBox("普通控件需要输入适配器，或由宿主手动传入 Feedback 状态。", MessageType.Warning);
 
         var owners = new Dictionary<(Component target, string property), UIFeedbackEffect>();
         foreach (var effect in controller.GetComponents<UIFeedbackEffect>())
         {
             if (!effect.enabled) continue;
+            if (effect is UISoundEffect)
+            {
+                if (!hasButtonInput && hoverInput == null)
+                    EditorGUILayout.HelpBox("音效需要 UIFeedbackButton 或 UIFeedbackHoverInput 提供输入。", MessageType.Warning);
+                continue;
+            }
             var bindings = new List<UIFeedbackBinding>();
             effect.CollectBindings(bindings);
             if (effect is UIOutlineEffect && bindings.Count > 0 &&
@@ -204,7 +213,16 @@ public sealed class UIFeedbackEffectEditor : Editor
         }
 
         EditorGUI.BeginChangeCheck();
-        using (new EditorGUI.DisabledScope(UIFeedbackPreview.IsActive)) DrawDefaultInspector();
+        using (new EditorGUI.DisabledScope(UIFeedbackPreview.IsActive))
+        {
+            if (target is UISoundEffect)
+            {
+                serializedObject.Update();
+                DrawPropertiesExcluding(serializedObject, "duration", "ease");
+                serializedObject.ApplyModifiedProperties();
+            }
+            else DrawDefaultInspector();
+        }
         if (EditorGUI.EndChangeCheck() && Application.isPlaying)
         {
             // 先恢复旧目标，再捕获新目标，避免把已经放大的值当作新的基准。
@@ -218,5 +236,37 @@ public sealed class UIFeedbackEffectEditor : Editor
 
         if (targets.Length == 1)
             UIFeedbackControllerEditor.DrawWarnings(((UIFeedbackEffect)target).GetComponent<UIFeedbackController>());
+    }
+}
+
+[CustomEditor(typeof(UIFeedbackToggle))]
+[CanEditMultipleObjects]
+public sealed class UIFeedbackToggleEditor : UnityEditor.UI.ToggleEditor
+{
+    public override void OnInspectorGUI()
+    {
+        base.OnInspectorGUI();
+        serializedObject.Update();
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("pressClip"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("softPressClip"));
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+
+[CustomEditor(typeof(UIFeedbackDropDown))]
+[CanEditMultipleObjects]
+public sealed class UIFeedbackDropDownEditor : TMPro.EditorUtilities.DropdownEditor
+{
+    public override void OnInspectorGUI()
+    {
+        base.OnInspectorGUI();
+        serializedObject.Update();
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("pressClip"));
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("softPressClip"));
+        serializedObject.ApplyModifiedProperties();
+
+        var template = ((UIFeedbackDropDown)target).template;
+        if (template != null && template.GetComponentInChildren<UIFeedbackDropDownOption>(true) == null)
+            EditorGUILayout.HelpBox("下拉选项模板需要 UIFeedbackDropDownOption 才能播放选项音效。", MessageType.Warning);
     }
 }

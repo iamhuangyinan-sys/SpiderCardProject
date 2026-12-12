@@ -88,9 +88,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 221951599667255245}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7b743370ac3e4ec2a1668f5455a8ef8a, type: 3}
+  m_Script: {fileID: 11500000, guid: e0e7510b4cc943cdb81bee6053c36e29, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TMP_Dropdown
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackDropDown
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -140,6 +140,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_AlphaFadeSpeed: 0.15
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  softPressClip: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
 --- !u!1 &2328168220090024428
 GameObject:
   m_ObjectHideFlags: 0
@@ -188,9 +190,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2328168220090024428}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9085046f02f69544eb97fd06b6048fe2, type: 3}
+  m_Script: {fileID: 11500000, guid: e09b9ea58ed145e69fb3da31a785d04f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Toggle
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackDropDownOption
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0

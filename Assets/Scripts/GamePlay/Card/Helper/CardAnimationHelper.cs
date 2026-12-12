@@ -50,13 +50,12 @@ public static class CardAnimationHelper
     /// </summary>
     public static Tween FlyTo(CardView view, Vector3 from, Vector3 to)
     {
-        CardSoundHelper.PlayPlace();
         view.SetSortingOrder(view.CurrentSortingOrder + FlySortingOffset);
         return AnimationHelper.FlyTo(view.transform, from, to, FlyDuration);
     }
 
     /// <summary>
-    /// 洗入发牌堆：一张牌在 from 生成、原地停留展示 showDuration 秒后飞到 to。
+    /// 生成牌入堆：一张牌在 from 生成、原地停留展示 showDuration 秒后飞到 to。
     /// 返回整段动画（含停留段），期间临时抬高排序（落地由调用方回收）
     /// </summary>
     public static Tween WashInTo(CardView view, Vector3 from, Vector3 to, float showDuration = WashInShowDuration)
@@ -66,7 +65,7 @@ public static class CardAnimationHelper
 
         var seq = DOTween.Sequence();
         seq.AppendInterval(showDuration);                        // 先原地展示一下，让玩家看清是哪张牌
-        seq.AppendCallback(CardSoundHelper.PlayPlace);           // 起飞音效
+        seq.AppendCallback(CardSoundHelper.PlayFly);
         seq.Append(AnimationHelper.FlyTo(view.transform, from, to, FlyDuration));
 
         return seq;

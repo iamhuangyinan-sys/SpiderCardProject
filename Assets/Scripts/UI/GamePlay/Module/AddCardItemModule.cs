@@ -4,7 +4,7 @@ using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public partial class AddCardItemModule : BaseModule, IPointerClickHandler
+public partial class AddCardItemModule : BaseModule, IPointerDownHandler, IPointerClickHandler
 {
     [SerializeField] private Color unaffordableColor = new(1f, 0.4f, 0.4f);
 
@@ -56,6 +56,12 @@ public partial class AddCardItemModule : BaseModule, IPointerClickHandler
     }
 
     public void ResetFeedback() => _feedback.ResetFeedback();
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (_onClick != null && eventData.button == PointerEventData.InputButton.Left)
+            _feedback.NotifyPress();
+    }
 
     public void OnPointerClick(PointerEventData eventData)
     {

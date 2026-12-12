@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using Framework;
+using Framework.Audio;
 using Framework.Event;
 using Framework.Pool;
 using Framework.UI;
@@ -96,6 +97,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
+        SoundManager.Instance.Play("UI/map");
         LevelStore.Instance.OnDataChanged += RefreshLevels;
         comps.btnCopySeed.onClick.AddListener(OnClickCopySeed);
         comps.btnContinue.onClick.AddListener(OnClickWinContinue);
@@ -112,6 +114,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>重新显示时按最新存档刷新（通关后回选关 → 走过的线自动变白）</summary>
     protected override void OnShow()
     {
+        SoundManager.Instance.Play("UI/map");
         _previewPlayerId = null;   // 重新打开时以真实存档为准
         RefreshLevels();
     }

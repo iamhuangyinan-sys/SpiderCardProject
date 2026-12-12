@@ -226,6 +226,11 @@ public partial class ShopCardItem : BaseListItem
             return;
         }
 
-        tween.SetLink(gameObject).OnComplete(() => { Destroy(gameObject); flyComplete?.Invoke(); });
+        tween.SetLink(gameObject).OnStart(CardSoundHelper.PlayGet);
+        tween.OnComplete(() =>
+        {
+            Destroy(gameObject);
+            flyComplete?.Invoke();
+        });
     }
 }

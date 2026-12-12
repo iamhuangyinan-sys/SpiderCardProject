@@ -136,6 +136,7 @@ public class CardController : MonoBehaviour
 
         if (_draggedCards == null || _draggedCards.Count == 0)
         {
+            CardSoundHelper.PlayCantMove();
             // 拖不起来：阻塞点牌短暂变灰提示
             if (blockedCard != null)
             {

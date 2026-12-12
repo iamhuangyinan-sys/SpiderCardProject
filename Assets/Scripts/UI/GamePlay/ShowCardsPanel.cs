@@ -96,6 +96,7 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
         comps.drpSortMethod.onValueChanged.AddListener(OnSortChanged);
         EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshSortOptions);
         _keepBackground = false;
+        CardSoundHelper.PlayShow();
         Backdrop.Show(true);      // 黑底独立淡入（内容走面板淡入）
         RefreshList();
     }

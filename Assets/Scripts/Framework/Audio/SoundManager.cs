@@ -28,7 +28,7 @@ namespace Framework.Audio
         /// <summary>
         /// 播放音效
         /// </summary>
-        /// <param name="name">音效文件名（不含路径和扩展名），如 "CardFlip"</param>
+        /// <param name="name">相对于 Audio/Sound/ 的资源路径，不含扩展名，如 "UI/ButtonHover"</param>
         /// <param name="volume">音效独立音量（会和全局音量相乘），默认 1</param>
         public void Play(string name, float volume = 1f)
         {
@@ -42,20 +42,28 @@ namespace Framework.Audio
                     return;
                 }
 
-                PoolManager.Instance.SpawnAsync(POOL_PATH, go =>
+                PlayClip(clip, volume);
+            });
+        }
+
+        /// <summary>播放已引用的音频片段，沿用全局音效音量和播放器对象池。</summary>
+        public void PlayClip(AudioClip clip, float volume = 1f)
+        {
+            if (clip == null) return;
+
+            PoolManager.Instance.SpawnAsync(POOL_PATH, go =>
+            {
+                if (go == null) return;
+
+                var player = go.GetComponent<SoundPlayer>();
+                if (player == null)
                 {
-                    if (go == null) return;
+                    Debug.LogError($"[SoundManager] Sound 预制体缺少 SoundPlayer 组件！");
+                    PoolManager.Instance.Despawn(go);
+                    return;
+                }
 
-                    var player = go.GetComponent<SoundPlayer>();
-                    if (player == null)
-                    {
-                        Debug.LogError($"[SoundManager] Sound 预制体缺少 SoundPlayer 组件！");
-                        PoolManager.Instance.Despawn(go);
-                        return;
-                    }
-
-                    player.Play(clip, volume * _volume);
-                });
+                player.Play(clip, volume * _volume);
             });
         }
 

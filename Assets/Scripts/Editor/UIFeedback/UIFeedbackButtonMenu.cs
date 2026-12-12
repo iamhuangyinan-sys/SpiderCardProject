@@ -8,16 +8,48 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem.UI;
 #endif
 
-/// <summary>只在用户执行菜单时创建新对象，不转换或修改已有按钮。</summary>
+/// <summary>在编辑器菜单中创建带交互反馈的 UI 控件。</summary>
 public static class UIFeedbackButtonMenu
 {
+    private const string DropDownPrefabPath = "Assets/ArtRes/Prefab/UI/DropDown.prefab";
+    private const string TogglePrefabPath = "Assets/ArtRes/Prefab/UI/Toggle.prefab";
+
     [MenuItem("GameObject/UI/Feedback Button", false, 2031)]
-    private static void CreateFromMenu(MenuCommand command)
+    private static void CreateButtonFromMenu(MenuCommand command)
+        => CreateFromMenu(command, "Create Feedback Button", Create);
+
+    [MenuItem("GameObject/UI/Feedback DropDown", false, 2031)]
+    private static void CreateDropDownFromMenu(MenuCommand command)
+        => CreateFromPrefab(command, DropDownPrefabPath, "drp_Feedback", "Create Feedback DropDown");
+
+    [MenuItem("GameObject/UI/Feedback Toggle", false, 2031)]
+    private static void CreateToggleFromMenu(MenuCommand command)
+        => CreateFromPrefab(command, TogglePrefabPath, "tog_Feedback", "Create Feedback Toggle");
+
+    private static void CreateFromPrefab(MenuCommand command, string prefabPath, string objectName, string undoName)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null)
+        {
+            Debug.LogError($"找不到 UI 控件预制体：{prefabPath}");
+            return;
+        }
+
+        CreateFromMenu(command, undoName, parent =>
+        {
+            var control = Object.Instantiate(prefab, parent, false);
+            control.name = objectName;
+            return control;
+        });
+    }
+
+    private static void CreateFromMenu(MenuCommand command, string undoName,
+        System.Func<Transform, GameObject> create)
     {
         UIFeedbackPreview.Stop();
         Undo.IncrementCurrentGroup();
         int group = Undo.GetCurrentGroup();
-        Undo.SetCurrentGroupName("Create Feedback Button");
+        Undo.SetCurrentGroupName(undoName);
         var context = command.context as GameObject;
         if (context == null) context = Selection.activeGameObject;
         Transform parent = context != null && context.transform is RectTransform ? context.transform : null;
@@ -36,8 +68,8 @@ public static class UIFeedbackButtonMenu
             parent = canvas.transform;
         }
 
-        var button = Create(parent);
-        Undo.RegisterCreatedObjectUndo(button, "Create Feedback Button");
+        var control = create(parent);
+        Undo.RegisterCreatedObjectUndo(control, undoName);
         if (PrefabStageUtility.GetCurrentPrefabStage() == null && Object.FindAnyObjectByType<EventSystem>() == null)
         {
             var input = new GameObject("EventSystem", typeof(EventSystem));
@@ -48,7 +80,7 @@ public static class UIFeedbackButtonMenu
 #endif
             Undo.RegisterCreatedObjectUndo(input, "Create EventSystem");
         }
-        Selection.activeGameObject = button;
+        Selection.activeGameObject = control;
         Undo.CollapseUndoOperations(group);
     }
 
@@ -107,10 +139,11 @@ public static class UIFeedbackButtonMenu
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
 
-        // RequireComponent 会随 Button 自动添加 Controller；默认不挂载任何效果。
+        // RequireComponent 会随 Button 自动添加 Controller。
         var button = root.AddComponent<UIFeedbackButton>();
         button.targetGraphic = background;
         button.transition = Selectable.Transition.None;
+        root.AddComponent<UISoundEffect>();
         root.SetActive(true);
         return root;
     }

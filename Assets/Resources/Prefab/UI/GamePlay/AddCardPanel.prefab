@@ -962,6 +962,7 @@ GameObject:
   - component: {fileID: 920000000000000001}
   - component: {fileID: 930000000000000005}
   - component: {fileID: 920000000000000015}
+  - component: {fileID: 4325963378880049362}
   m_Layer: 0
   m_Name: btn_Skip
   m_TagString: Untagged
@@ -1160,3 +1161,21 @@ MonoBehaviour:
   ease: 6
   target: {fileID: 6654887212054194061}
   hoverWhenDisabled: 0
+--- !u!114 &4325963378880049362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9008903093213528233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}

@@ -106,6 +106,17 @@ public sealed class UIFeedbackController : MonoBehaviour
         Clicked?.Invoke();
     }
 
+    internal void NotifyHover() => NotifyInputEffect(static effect => effect.PlayHover());
+    internal void NotifyPress() => NotifyInputEffect(static effect => effect.PlayPress());
+
+    private void NotifyInputEffect(Action<UIFeedbackEffect> play)
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled || !interactable) return;
+        Initialize();
+        foreach (var effect in effects)
+            if (effect != null && effect.isActiveAndEnabled) play(effect);
+    }
+
     /// <summary>回收时调用；清除业务提醒，清空输入，并还原所有原始视觉属性。</summary>
     public void ResetFeedback()
     {

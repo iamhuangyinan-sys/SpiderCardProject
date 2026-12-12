@@ -2,24 +2,33 @@
 
 项目的 UI 悬停缩放已统一迁移到这套系统，旧缩放组件及其元数据已删除。运行时脚本位于 `Assets/Scripts/UI/Common/Feedback/`。
 
-## 快速试用
+## 创建交互控件
 
-1. 等待 Unity 完成编译。在 Hierarchy 中选中一个 Canvas 或 UI 容器。
-2. 菜单 **GameObject → UI → Feedback Button** 创建一个新按钮。没有 Canvas / EventSystem 时会创建所需对象；预制体编辑模式不创建 EventSystem。
-3. 新按钮默认只有基础组件，不挂任何效果。在 `UIFeedbackButton` 的「可选效果」里勾选缩放、位移、描边、阴影、呼吸、颜色，会自动挂载对应组件并绑定标准层级的 Target。进入 Play 查看效果。`UIFeedbackButton` 保留 `Button.onClick` / `interactable`，UIBinder 仍可按 `btn_` 绑定为 Button。
-4. 在根节点的 `UIFeedbackController` 上勾选运行时的「需要提醒 / 呼吸」，测试呼吸；停止 Play 后，勾选序列化字段 `Attention On Start` 可设为初次显示的默认配置。
-5. 修改各效果组件中的五种状态参数。Play 中通过 Inspector 调整参数会重新应用；Play 中的调整遵循 Unity 规则，退出后不会保存。
-6. 编辑模式选中 Controller，可以预览普通、悬停、按下、焦点、禁用的最终外观。呼吸预览显示峰值；实际动画在 Play 中查看。停止预览后再调参数。
+等待 Unity 编译完成后，在 Hierarchy 中选中 Canvas 或 UI 容器，再打开 **GameObject → UI**。
 
-菜单只创建新的场景对象，不保存预制体、不修改选中的现有按钮。试验满意后可自行拖入 Project 保存成新预制体。
+| 菜单项 | 新对象 | Inspector 配置 |
+| --- | --- | --- |
+| Feedback Button | `btn_Feedback` | 配置 `On Click`，可在「可选效果」里增加缩放等效果，默认挂载 `UISoundEffect` |
+| Feedback DropDown | `drp_Feedback` | 在 `UIFeedbackDropDown` 中配置 `Options`、`Value` 和 `On Value Changed`。保留 `Template` 内的 `UIFeedbackDropDownOption` 以播放选项音效 |
+| Feedback Toggle | `tog_Feedback` | 在 `UIFeedbackToggle` 中配置 `Is On`、`Group` 和 `On Value Changed` |
 
-也可以自行添加 `UIFeedbackButton`，它会通过 RequireComponent 自动添加 Controller。在它的 Inspector 中勾选效果即可自动添加组件；自建层级需要在效果组件上手动指定 Target，缩放与呼吸要使用不同节点。勾选框反映实际组件是否存在，手动添加的效果也会显示为已勾选。
+三个菜单项共用放置和撤销逻辑。选中 UI 容器时在其下创建，否则放到 Canvas 下，缺少 Canvas 时自动创建。场景缺少 EventSystem 时会一起创建，预制体编辑模式下跳过这一步。创建后会选中新控件，一次 Undo 可撤销本次创建。
+
+下拉框和勾选框分别从 `Assets/ArtRes/Prefab/UI/DropDown.prefab` 和 `Assets/ArtRes/Prefab/UI/Toggle.prefab` 复制，保留模板、外观和两个默认音频槽。菜单生成的是独立对象，可以直接调整，也可以拖入 Project 保存为新预制体。UIBinder 按 `btn_`、`drp_` 和 `tog_` 绑定为 `Button`、`TMP_Dropdown` 和 `Toggle`。
+
+## 快速试用按钮效果
+
+1. 创建 Feedback Button，在 `UIFeedbackButton` 的「可选效果」里勾选所需效果。勾选后自动挂载组件，需要 Target 的效果会尝试绑定标准层级。
+2. 进入 Play，测试悬停、按下和禁用状态。在根节点的 `UIFeedbackController` 上可以打开「需要提醒 / 呼吸」。退出 Play 后，可用 `Attention On Start` 设置默认提醒状态。
+3. 修改各效果组件的状态参数。编辑模式下选中 Controller 可预览普通、悬停、按下、焦点和禁用的最终外观。呼吸预览显示峰值，实际动画在 Play 中查看。停止预览后再调参数。
+
+也可以自行添加 `UIFeedbackButton`，它会通过 RequireComponent 自动添加 Controller。在它的 Inspector 中勾选效果即可自动添加组件。自建层级中，需要 Target 的效果应手动指定 Target，缩放与呼吸要使用不同节点。勾选框反映实际组件是否存在，手动添加的效果也会显示为已勾选。
 
 取消勾选会移除该类型的所有效果组件（包括多个 UIColorEffect）并丢弃其参数，可通过 Undo 撤销。如果只想暂时关闭效果并保留参数，使用效果组件自己的启用开关。增删效果在编辑模式、停止预览后操作；没有选择阴影时，菜单生成的 Shadow 图片保持透明。描边首次勾选时会创建或绑定 OutlineVisual 的 Image，移除效果后保留轮廓节点。Source Image 留空时保持透明，后续自行指定轮廓 Sprite。
 
 ## 分工与挂载
 
-所有效果和 Controller 挂在同一个根节点，效果的 Target 指向内部视觉节点；Controller 自动收集同节点效果，不扫描子按钮。
+所有效果和 Controller 挂在同一个根节点，视觉效果的 Target 指向内部视觉节点。Controller 只收集同节点的效果。
 
 ```text
 btn_Feedback  [Image 透明点击区域、UIFeedbackButton、Controller、各效果]
@@ -44,8 +53,9 @@ btn_Feedback  [Image 透明点击区域、UIFeedbackButton、Controller、各效
 | UIBreathingEffect | 只有 Attention 为 true 且状态为 Normal 时播放；Min / Max 是相对于初始缩放的倍率，Half Cycle 是半个周期 |
 | UIColorEffect | 与 Graphic 初始颜色相乘，白色保留原色；可以挂多个组件，分别调背景、文字和图标 |
 | UIRaiseEffect | 悬停/按下时把 Target 容器提到同级最后；同父节点的新项提层前会立即复位上一项；移出且无新项接替时等 Duration 后复位；父节点带 LayoutGroup 时不提层 |
+| UISoundEffect | 独立设置悬停音效和按下音效，使用 `SoundManager` 的全局音效音量 |
 
-各组件的 Duration / Ease 仅控制自身状态过渡，时间默认不受 Time.timeScale 影响。呼吸循环使用 InOutSine，周期单独设置。
+视觉效果的 Duration / Ease 控制自身状态过渡，时间默认不受 Time.timeScale 影响。呼吸循环使用 InOutSine，周期单独设置。
 
 示例阴影使用内置按钮 Sprite 来展示厚度，不包含模糊。需要柔和阴影时，替换 Shadow 的图片为适合的九宫格软阴影 Sprite。
 
@@ -73,14 +83,37 @@ feedback.ResetFeedback();
 
 不需要按钮的卡牌格可挂 Controller + 效果，由宿主调用 `SetHovered` / `SetInteractable`。希望零代码响应指针进出时挂 `UIFeedbackHoverInput`。**FeedbackButton、HoverInput、宿主手动驱动三选一**，不要重复输入。
 
+## 按钮音效
+
+创建 Feedback Button、勾选「音效」或手动添加 `UISoundEffect` 时，Inspector 会直接填入下表的默认音频资源。`Play Hover` 和 `Play Press` 默认开启，可分别关闭。可以把自定义 `AudioClip` 拖入对应槽位，槽位留空时会回退到默认音效。
+
+| 配置 | 默认资源 | 触发时机 |
+| --- | --- | --- |
+| Hover Clip | `Assets/Resources/Audio/Sound/UI/ButtonHover.wav` | 指针移入可交互按钮时播放一次 |
+| Press Clip | `Assets/Resources/Audio/Sound/UI/ButtonPress.wav` | 左键或触屏按下时立即播放，键盘或手柄确认时也播放一次 |
+
+音效组件由实际输入驱动。按钮使用 `UIFeedbackButton`。非按钮控件可用 `UIFeedbackHoverInput` 播放悬停声，由宿主在有效的按下事件中请求按下声。禁用、刷新参数、复位和编辑器状态预览均不会额外触发音效。触屏只触发点击或按下音效。
+
+`DropDown.prefab` 在根节点使用 `UIFeedbackDropDown`。`Soft Press Clip` 对应展开菜单，默认是 `ButtonPressSoft`。`Press Clip` 对应选中选项，默认是 `ButtonPress`。选项模板上的 `UIFeedbackDropDownOption` 把点击和按键确认交回下拉框。
+
+`Toggle.prefab` 使用 `UIFeedbackToggle`。`Press Clip` 对应勾选，默认是 `ButtonPress`。`Soft Press Clip` 对应取消勾选，默认是 `ButtonPressSoft`。点击或按键确认实际改变勾选状态时才播放。
+
+两个控件的 `Press Clip` 和 `Soft Press Clip` 都可在各自的 Inspector 上直接替换。可以修改共享源预制体的默认配置，也可以调整场景或面板里的具体控件。留空时按上面的默认资源播放。
+
+面板专用关闭按钮 `btn_Close` 只开启 `Play Press`。控制台的关闭按钮保持静音。
+
+现有通用按钮和牌组查看、切换、删牌等纸牌界面按钮使用 `UISoundEffect`。顶栏牌组入口继承 `IconInfoModule` 的配置。控制台入口和面板按钮保持静音。复制种子、控制台和测试界面中原来使用普通 Button 的非纸牌按钮已迁移到 `UIFeedbackButton`，沿用原组件标识、点击绑定和颜色过渡参数。
+
+商店、小商店、加牌奖励和牌列表中的可点击牌面通过共享 `CardModule` 播放悬停声和按下声。选择花色和购买加牌选项也播放这两种音效。初始牌组的展示项只播放悬停声。场上纸牌由牌桌控制器按拿起、放下、翻牌和飞行等动作播放音效。
+
 ## 扩展与边界
 
-- 新效果继承 `UIFeedbackEffect`，实现 Capture、ApplyState、RestoreValues、CollectBindings；无需修改 Button 或 Controller。
-- PlayClick 是点击成功的一次性反馈扩展点；目前六个效果主要覆盖持续状态，不延迟业务 onClick。
+- 新效果继承 `UIFeedbackEffect`，实现 Capture、ApplyState、RestoreValues、CollectBindings。仅响应一次性交互的效果可以将状态应用和属性绑定留空。
+- `PlayHover` 对应指针移入，`PlayPress` 用于普通按下或点击，`PlayClick` 用于点击成功的扩展反馈。一次性反馈与业务回调各自执行。
 - 一个目标属性只交给一个效果。尤其是呼吸和状态缩放必须用不同节点；Inspector 会提示同一控制器内的目标属性冲突。
 - 效果不调用目标的 DOKill，只停止自己创建的 Tween，避免误杀同目标其它属性的动画。
 - 编辑器预览使用 AnimationMode 快照，在切换选择、保存场景/预制体、重编译和进入 Play 时还原；其它动画工具占用 AnimationMode 时不开始预览。
-- 不包含模糊 Shader、点击波纹和音效。悬停提层可在 Button 的可选效果中单独勾选，Target 默认当前节点，也可指定外层容器。
+- 悬停提层可在 Button 的可选效果中单独勾选，Target 默认当前节点，也可指定外层容器。
 
 ## LevelBtnModule 迁移
 

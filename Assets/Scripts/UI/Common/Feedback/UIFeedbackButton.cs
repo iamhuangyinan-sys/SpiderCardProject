@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>保留 Button 点击与导航，只将输入统一转交给 Feedback；不执行内置颜色过渡。</summary>
@@ -49,9 +50,12 @@ public sealed class UIFeedbackButton : Button
 
     public override void OnPointerEnter(PointerEventData eventData)
     {
+        bool playHover = !hovered && !pointerDown && IsActive() && IsInteractable()
+            && eventData is not ExtendedPointerEventData { pointerType: UIPointerType.Touch };
         hovered = true;
         base.OnPointerEnter(eventData);
         Sync();
+        if (playHover) feedback?.NotifyHover();
     }
 
     public override void OnPointerExit(PointerEventData eventData)
@@ -67,6 +71,7 @@ public sealed class UIFeedbackButton : Button
         pointerDown = IsActive() && IsInteractable();
         base.OnPointerDown(eventData);
         Sync();
+        if (pointerDown) feedback?.NotifyPress();
     }
 
     public override void OnPointerUp(PointerEventData eventData)
@@ -104,6 +109,7 @@ public sealed class UIFeedbackButton : Button
         if (submitRoutine != null) StopCoroutine(submitRoutine);
         submitting = true;
         Sync();
+        feedback?.NotifyPress();
         feedback?.NotifyClick();
         onClick.Invoke();
         if (this == null || !IsActive() || !IsInteractable())

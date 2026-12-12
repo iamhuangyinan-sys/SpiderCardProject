@@ -4,7 +4,7 @@ using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public partial class AddSuitItemModule : BaseModule, IPointerClickHandler
+public partial class AddSuitItemModule : BaseModule, IPointerDownHandler, IPointerClickHandler
 {
     private UIFeedbackController _feedback;
     private Action<AddSuitItemModule> _onChoose;
@@ -27,6 +27,12 @@ public partial class AddSuitItemModule : BaseModule, IPointerClickHandler
         _selectable = value;
         _feedback.ResetFeedback();
         _feedback.SetInteractable(value, immediate: true);
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (_selectable && eventData.button == PointerEventData.InputButton.Left)
+            _feedback.NotifyPress();
     }
 
     public void OnPointerClick(PointerEventData eventData)

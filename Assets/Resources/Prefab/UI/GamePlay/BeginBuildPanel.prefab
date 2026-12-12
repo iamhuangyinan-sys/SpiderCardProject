@@ -1951,6 +1951,7 @@ GameObject:
   - component: {fileID: 940000000000000008}
   - component: {fileID: 940000000000000009}
   - component: {fileID: 940000000000000026}
+  - component: {fileID: 2937591796742501336}
   m_Layer: 5
   m_Name: btn_DifLeft
   m_TagString: Untagged
@@ -2169,6 +2170,24 @@ MonoBehaviour:
   pressed: {r: 1, g: 1, b: 1, a: 1}
   focused: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &2937591796742501336
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807211362864940749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}
 --- !u!1 &2042363671776062268
 GameObject:
   m_ObjectHideFlags: 0
@@ -3176,6 +3195,7 @@ GameObject:
   - component: {fileID: 930000000000000010}
   - component: {fileID: 920000000000000015}
   - component: {fileID: 4927164378467848463}
+  - component: {fileID: 1410822375146636476}
   m_Layer: 5
   m_Name: btn_Right
   m_TagString: Untagged
@@ -3394,6 +3414,24 @@ MonoBehaviour:
   pressed: {r: 0.9, g: 0.9, b: 0.9, a: 1}
   focused: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &1410822375146636476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5517513064251111478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &6014135463500934614
 GameObject:
   m_ObjectHideFlags: 0
@@ -3938,6 +3976,7 @@ GameObject:
   - component: {fileID: 940000000000000034}
   - component: {fileID: 940000000000000035}
   - component: {fileID: 940000000000000052}
+  - component: {fileID: 259763492067851155}
   m_Layer: 5
   m_Name: btn_DifRight
   m_TagString: Untagged
@@ -4156,6 +4195,24 @@ MonoBehaviour:
   pressed: {r: 1, g: 1, b: 1, a: 1}
   focused: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &259763492067851155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6777367663152751586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}
 --- !u!1 &7176171356981155011
 GameObject:
   m_ObjectHideFlags: 0
@@ -4463,6 +4520,7 @@ GameObject:
   - component: {fileID: 930000000000000005}
   - component: {fileID: 920000000000000030}
   - component: {fileID: 149792578417899370}
+  - component: {fileID: 1238768110826692572}
   m_Layer: 5
   m_Name: btn_Left
   m_TagString: Untagged
@@ -4681,6 +4739,24 @@ MonoBehaviour:
   pressed: {r: 0.9, g: 0.9, b: 0.9, a: 1}
   focused: {r: 1, g: 1, b: 1, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &1238768110826692572
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8269140866815180982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &8304037024019705777
 GameObject:
   m_ObjectHideFlags: 0
@@ -4698,6 +4774,7 @@ GameObject:
   - component: {fileID: 920000000000000045}
   - component: {fileID: 1487706114029201934}
   - component: {fileID: 1189049230519425080}
+  - component: {fileID: 6376624953662888703}
   m_Layer: 5
   m_Name: btn_Check
   m_TagString: Untagged
@@ -4916,6 +4993,24 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &6376624953662888703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8304037024019705777}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &9008903093213528233
 GameObject:
   m_ObjectHideFlags: 0
@@ -4932,6 +5027,7 @@ GameObject:
   - component: {fileID: 920000000000000046}
   - component: {fileID: 920000000000000060}
   - component: {fileID: 7059853098758428343}
+  - component: {fileID: 3384643732809697190}
   m_Layer: 0
   m_Name: btn_Continue
   m_TagString: Untagged
@@ -5130,3 +5226,21 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0.12}
     offset: {x: 2, y: -2}
     extraSize: {x: 0, y: 0}
+--- !u!114 &3384643732809697190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9008903093213528233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}

@@ -73,6 +73,7 @@ public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
         var canvas = item.GetComponentInParent<Canvas>();
         _fly = AnimationHelper.FlyAndVanish((RectTransform)item.transform, anchor.position,
             canvas != null ? canvas.rootCanvas.transform : null);
+        _fly.OnStart(CardSoundHelper.PlayGet);
         _fly.OnComplete(() =>
         {
             _fly = null;
