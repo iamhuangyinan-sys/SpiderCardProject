@@ -189,7 +189,6 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
         var scaleEffect = _item.GetComponent<UIScaleEffect>();
         if (scaleEffect != null) scaleEffect.SetHoveredScale(HoverScale);
 
-        _item.comps.modCard.PlayHoverSoundWhenNotClickable = true;
         _item.OnActivate();   // 不在 ScrollList 里，手动补一次激活（悬停反馈靠它接线）
     }
 

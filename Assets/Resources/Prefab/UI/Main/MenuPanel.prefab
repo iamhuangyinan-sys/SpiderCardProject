@@ -685,6 +685,24 @@ MonoBehaviour:
   ease: 6
   target: {fileID: 2145284739039590328}
   hoverWhenDisabled: 0
+--- !u!114 &1371913429041922380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4446121447458276928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 0
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &5442575966076856943
 GameObject:
   m_ObjectHideFlags: 0
@@ -1649,21 +1667,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ffee5359dcdacc4fa7d31224503891d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackButton
---- !u!114 &1371913429041922380
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4446121447458276928}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
-  duration: 0.12
-  ease: 6
-  playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
-  playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}

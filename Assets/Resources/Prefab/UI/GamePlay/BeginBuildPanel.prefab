@@ -2185,9 +2185,9 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &2042363671776062268
 GameObject:
   m_ObjectHideFlags: 0
@@ -4210,9 +4210,9 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
 --- !u!1 &7176171356981155011
 GameObject:
   m_ObjectHideFlags: 0
@@ -5010,7 +5010,7 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
 --- !u!1 &9008903093213528233
 GameObject:
   m_ObjectHideFlags: 0
@@ -5241,6 +5241,6 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: 2682718fc507fd540a4bc96249496a50, type: 3}
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 97ce5d6a75338bb44bc9752e1ec3a2ea, type: 3}
+  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}

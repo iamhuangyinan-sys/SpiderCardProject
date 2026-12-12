@@ -10,7 +10,6 @@ public class DrawPileInfoController : MonoBehaviour
 {
     private Camera _camera;
     private Collider _collider;
-    private bool _hovered;
 
     private void Awake()
     {
@@ -18,31 +17,14 @@ public class DrawPileInfoController : MonoBehaviour
         _collider = GetComponent<Collider>();
     }
 
-    private void OnDisable() => _hovered = false;
-
     private void Update()
     {
         var mouse = Mouse.current;
-        if (mouse == null || _camera == null || _collider == null || !CardGameModule.Instance.CanCardInput)
-        {
-            _hovered = false;
-            return;
-        }
+        if (mouse == null || !mouse.leftButton.wasPressedThisFrame || _camera == null || _collider == null
+            || !CardGameModule.Instance.CanCardInput) return;
 
         var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
-        if (!Physics.Raycast(ray, out var hit) || hit.collider != _collider)
-        {
-            _hovered = false;
-            return;
-        }
-
-        if (!_hovered)
-        {
-            _hovered = true;
-            SoundManager.Instance.Play(UISoundEffect.DefaultHover);
-        }
-
-        if (!mouse.leftButton.wasPressedThisFrame) return;
+        if (!Physics.Raycast(ray, out var hit) || hit.collider != _collider) return;
 
         SoundManager.Instance.Play("UI/ButtonPressSoft");
 

@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Framework.Audio;
 using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
@@ -48,9 +45,6 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     /// <summary>悬停状态变化（true = 进入 / false = 离开）—— 宿主用来做整体缩放等表现</summary>
     public Action<bool> OnHoverChanged;
-
-    /// <summary>详情面板中的展示牌也播放悬停音效。</summary>
-    public bool PlayHoverSoundWhenNotClickable { get; set; }
 
     /// <summary>点击回调（null = 不响应点击）</summary>
     private Action _onClick;
@@ -145,16 +139,6 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (!_hovering && Def.IsValid &&
-            eventData is not ExtendedPointerEventData { pointerType: UIPointerType.Touch } &&
-            !eventData.dragging && eventData.pointerDrag == null &&
-            Mouse.current?.leftButton.isPressed != true &&
-            (PlayHoverSoundWhenNotClickable ||
-             (comps.btnCard != null && comps.btnCard.IsActive() && comps.btnCard.IsInteractable())))
-        {
-            SoundManager.Instance.Play(UISoundEffect.DefaultHover);
-        }
-
         NotifyHover(true);
         ShowTip();
     }

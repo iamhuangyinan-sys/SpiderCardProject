@@ -972,6 +972,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 21300000, guid: 6bdfc4b8cfd04e344ac21fef566cd3ec, type: 3}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
+      propertyPath: hoverClip
+      value: 
+      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
       objectReference: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
@@ -1283,6 +1287,10 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: d417d922db16f7241b302abdc7893eeb, type: 3}
+    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
+      propertyPath: hoverClip
+      value: 
+      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
@@ -1603,6 +1611,14 @@ PrefabInstance:
       propertyPath: m_Sprite
       value: 
       objectReference: {fileID: 21300000, guid: 55df864fdad0c544b945b48eefffa19c, type: 3}
+    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
+      propertyPath: hoverClip
+      value: 
+      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
+      propertyPath: playHover
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
