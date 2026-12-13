@@ -40,6 +40,9 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     /// <summary>提示框额外让出的距离（Canvas 单位，默认 0；个别牌想再远一点就在预制体上调）</summary>
     [SerializeField] private float tipExtraGap = 0f;
 
+    [SerializeField, Tooltip("点击牌面时播放，留空静音")]
+    private AudioClip clickClip = null;
+
     /// <summary>当前绑定的牌定义（IsValid = false 表示未绑定）</summary>
     public CardDef Def { get; private set; }
 
@@ -292,7 +295,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         var onClick = _onClick;
         if (onClick == null) return;
 
-        CardSoundHelper.PlayPlace();
+        UISoundEffect.PlaySound(clickClip);
         onClick.Invoke();
     }
 }

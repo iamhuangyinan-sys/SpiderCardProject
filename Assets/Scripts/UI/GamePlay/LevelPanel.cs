@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using Framework;
-using Framework.Audio;
 using Framework.Event;
 using Framework.Pool;
 using Framework.UI;
@@ -25,6 +24,9 @@ using UnityEngine.UI;
 /// </summary>
 public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 {
+    [SerializeField, Tooltip("显示地图面板时播放，留空静音")]
+    private AudioClip openClip = null;
+
     /// <summary>打开飞入 / 关闭飞出</summary>
     protected override bool FlyInOnOpen => true;
     protected override bool FlyOutOnClose => true;
@@ -97,7 +99,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
-        SoundManager.Instance.Play("UI/map");
+        UISoundEffect.PlaySound(openClip);
         LevelStore.Instance.OnDataChanged += RefreshLevels;
         comps.btnCopySeed.onClick.AddListener(OnClickCopySeed);
         comps.btnContinue.onClick.AddListener(OnClickWinContinue);
@@ -114,7 +116,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>重新显示时按最新存档刷新（通关后回选关 → 走过的线自动变白）</summary>
     protected override void OnShow()
     {
-        SoundManager.Instance.Play("UI/map");
+        UISoundEffect.PlaySound(openClip);
         _previewPlayerId = null;   // 重新打开时以真实存档为准
         RefreshLevels();
     }

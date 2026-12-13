@@ -22,9 +22,6 @@ public static class CardSoundHelper
     /// <summary>翻牌</summary>
     private const string Flip = Root + "cardFlip";
 
-    private const string Show = Root + "cardShow";
-    private const string Get = Root + "cardGet";
-
     private static readonly string[] FlySounds =
     {
         Root + "cardFly1",
@@ -55,10 +52,4 @@ public static class CardSoundHelper
 
     /// <summary>翻牌音效</summary>
     public static void PlayFlip() => SoundManager.Instance.Play(Flip);
-
-    /// <summary>打开牌列表</summary>
-    public static void PlayShow() => SoundManager.Instance.Play(Show);
-
-    /// <summary>获得的牌或花色开始飞向顶栏牌组按钮</summary>
-    public static void PlayGet() => SoundManager.Instance.Play(Get);
 }

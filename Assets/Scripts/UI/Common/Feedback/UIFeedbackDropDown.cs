@@ -6,21 +6,12 @@ using UnityEngine.EventSystems;
 public sealed class UIFeedbackDropDown : TMP_Dropdown
 {
     [Header("音效")]
-    [SerializeField, Tooltip("选中选项时播放，留空时使用 ButtonPress")]
+    [SerializeField, Tooltip("选中选项时播放，留空静音")]
     private AudioClip pressClip = null;
-    [SerializeField, Tooltip("展开下拉菜单时播放，留空时使用 ButtonPressSoft")]
+    [SerializeField, Tooltip("展开下拉菜单时播放，留空静音")]
     private AudioClip softPressClip = null;
 
     private bool openingFromInput;
-
-#if UNITY_EDITOR
-    protected override void Reset()
-    {
-        base.Reset();
-        pressClip = UISoundEffect.LoadDefaultClip(UISoundEffect.DefaultPress);
-        softPressClip = UISoundEffect.LoadDefaultClip(UISoundEffect.DefaultSoftPress);
-    }
-#endif
 
     public override void OnPointerClick(PointerEventData eventData) => OpenFromInput();
     public override void OnSubmit(BaseEventData eventData) => OpenFromInput();
@@ -42,7 +33,7 @@ public sealed class UIFeedbackDropDown : TMP_Dropdown
     {
         var list = base.CreateDropdownList(template);
         if (openingFromInput)
-            UISoundEffect.PlaySound(softPressClip, UISoundEffect.DefaultSoftPress);
+            UISoundEffect.PlaySound(softPressClip);
         return list;
     }
 
@@ -54,5 +45,5 @@ public sealed class UIFeedbackDropDown : TMP_Dropdown
         return item;
     }
 
-    private void PlaySelectionSound() => UISoundEffect.PlaySound(pressClip, UISoundEffect.DefaultPress);
+    private void PlaySelectionSound() => UISoundEffect.PlaySound(pressClip);
 }

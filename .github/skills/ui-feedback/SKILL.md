@@ -1,6 +1,6 @@
 ---
 name: ui-feedback
-description: 维护 SpiderCard 的 UIFeedback UI 交互效果，包括控件表现代码、预制体、DOTween 效果与 Inspector；系统能力变化时同步 docs/UIFeedback.md。
+description: 维护 SpiderCard 的 UIFeedback 控件表现、预制体音效绑定、DOTween 效果和 Inspector。系统能力变化时同步 docs/UIFeedback.md。
 ---
 
 # UI 交互效果
@@ -41,7 +41,9 @@ description: 维护 SpiderCard 的 UIFeedback UI 交互效果，包括控件表�
 
 ## 修改预制体
 
-修改层级、组件、绑定或实例覆盖前，读取 [预制体修改规范](references/prefab-editing.md)。根据实际调用关系选择修改共享源预制体还是指定实例，不把示例参数套到全部控件。
+预制体层级、组件、参数、绑定或实例覆盖的修改必须通过 Unity CLI 执行。先读 [预制体修改规范](references/prefab-editing.md)，根据实际调用关系选择共享源预制体或指定实例。
+
+添加、更换或关闭 UI 音效时，按 [音效绑定规范](references/prefab-editing.md#音效绑定) 通过 Unity CLI 修改对应预制体的 `AudioClip` 槽位。空槽静音，运行时和创建菜单都使用显式绑定的音频。
 
 参数未生效时先核对：编辑的是预制体资产还是运行实例、实际状态、Target/Reference Target、实例覆盖、布局以及其它属性写入者。不要只凭截图判断“写死”。编辑模式可用现有 Controller 静态状态预览；停止预览再调参数。仅调整 Hovered 字段不会自动触发悬停；不要因此擅自新增一套实时预览功能。
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Framework.Event;
 using Framework.UI;
+using UnityEngine;
 
 /// <summary>
 /// 展示牌面板 —— 用一批牌定义在列表里铺开显示
@@ -12,6 +13,9 @@ using Framework.UI;
 /// </summary>
 public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
 {
+    [SerializeField, Tooltip("打开牌列表时播放，留空静音")]
+    private AudioClip openClip = null;
+
     protected override bool FadeInOnOpen => true;
     protected override bool FadeOutOnClose => true;
 
@@ -96,7 +100,7 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
         comps.drpSortMethod.onValueChanged.AddListener(OnSortChanged);
         EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshSortOptions);
         _keepBackground = false;
-        CardSoundHelper.PlayShow();
+        UISoundEffect.PlaySound(openClip);
         Backdrop.Show(true);      // 黑底独立淡入（内容走面板淡入）
         RefreshList();
     }

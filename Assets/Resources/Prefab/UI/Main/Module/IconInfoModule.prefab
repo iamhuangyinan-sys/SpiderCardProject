@@ -466,9 +466,9 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: ffb1fe6fa7693a5408e3c4a531b1c384, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 0}
 --- !u!1 &6181893644240269955
 GameObject:
   m_ObjectHideFlags: 0

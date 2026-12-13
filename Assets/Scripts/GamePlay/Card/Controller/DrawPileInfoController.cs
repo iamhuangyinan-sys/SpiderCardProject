@@ -1,4 +1,3 @@
-using Framework.Audio;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,6 +7,9 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class DrawPileInfoController : MonoBehaviour
 {
+    [SerializeField, Tooltip("点击查看发牌堆时播放，留空静音")]
+    private AudioClip pressClip = null;
+
     private Camera _camera;
     private Collider _collider;
 
@@ -26,7 +28,7 @@ public class DrawPileInfoController : MonoBehaviour
         var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
         if (!Physics.Raycast(ray, out var hit) || hit.collider != _collider) return;
 
-        SoundManager.Instance.Play("UI/ButtonPressSoft");
+        UISoundEffect.PlaySound(pressClip);
 
         var cards = CardsManager.Instance.GetDrawPileCards();
         if (cards.Count == 0)

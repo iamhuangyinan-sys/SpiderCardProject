@@ -7,19 +7,10 @@ using UnityEngine.UI;
 public sealed class UIFeedbackToggle : Toggle
 {
     [Header("音效")]
-    [SerializeField, Tooltip("勾选时播放，留空时使用 ButtonPress")]
+    [SerializeField, Tooltip("勾选时播放，留空静音")]
     private AudioClip pressClip = null;
-    [SerializeField, Tooltip("取消勾选时播放，留空时使用 ButtonPressSoft")]
+    [SerializeField, Tooltip("取消勾选时播放，留空静音")]
     private AudioClip softPressClip = null;
-
-#if UNITY_EDITOR
-    protected override void Reset()
-    {
-        base.Reset();
-        pressClip = UISoundEffect.LoadDefaultClip(UISoundEffect.DefaultPress);
-        softPressClip = UISoundEffect.LoadDefaultClip(UISoundEffect.DefaultSoftPress);
-    }
-#endif
 
     public override void OnPointerClick(PointerEventData eventData)
     {
@@ -39,7 +30,6 @@ public sealed class UIFeedbackToggle : Toggle
     {
         if (wasOn == isOn) return;
 
-        if (isOn) UISoundEffect.PlaySound(pressClip, UISoundEffect.DefaultPress);
-        else UISoundEffect.PlaySound(softPressClip, UISoundEffect.DefaultSoftPress);
+        UISoundEffect.PlaySound(isOn ? pressClip : softPressClip);
     }
 }

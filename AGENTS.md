@@ -1,5 +1,10 @@
 # SpiderCard 项目指令
 
+## 修改预制体必须使用 Unity CLI
+
+- 新建或修改任何 `.prefab` 资产，以及修改场景中的预制体实例覆盖，都必须通过 Unity CLI 让 Unity 编辑器写入。适用范围包括层级、组件、参数和资源绑定。YAML 仅用于只读定位和差异检查。
+- 修改前用 `unity status --project-path` 检查目标项目。可连接时走 `unity command`，确认项目未在编辑器中打开时可走 `unity run`，用 Unity Editor API 保存并核对结果。具体步骤见 [Unity CLI 修改预制体](docs/Framework.md#使用-unity-cli-修改预制体)。
+
 ## 修改存档前必须清理旧档
 
 - 开发阶段只支持当前存档格式。修改存档结构、字段含义或文件名时，**先删除受影响的本地开发存档，再改代码，最后用新存档验证**。
@@ -16,7 +21,7 @@
 ## 具体文案必须接入多语言
 
 - 涉及界面、提示等玩家可见的具体文案时，按 [language-config 技能](.agents/skills/language-config/SKILL.md) 处理。保留用户给出的中文原文，将中文和对应译文写入 `Config/Excel/LanguageConfig.xlsx`，在游戏中使用多语言 ID，并用项目配表工具导出和校验。
-- 固定多语言文案直接在预制体文字节点挂载 `LocalizedText`。随状态变化或需要运行时参数的文案由代码调用 `LanguageHelper.Get(...)` 并更新文字，在数据、状态或语言变化时刷新。
+- 固定多语言文案通过 Unity CLI 在预制体文字节点挂载 `LocalizedText`。随状态变化或需要运行时参数的文案由代码调用 `LanguageHelper.Get(...)` 并更新文字，在数据、状态或语言变化时刷新。
 
 ## 通用悬停提示
 

@@ -8,6 +8,9 @@ using UnityEngine.UI;
 
 public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
 {
+    [SerializeField, Tooltip("选中的花色开始飞向牌组时播放，留空静音")]
+    private AudioClip acquireClip = null;
+
     private const string ItemPath = "Prefab/UI/GamePlay/Module/AddSuitItemModule";
     private const float ItemScale = 1.15f;
     private readonly List<AddSuitItemModule> _items = new();
@@ -73,7 +76,7 @@ public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
         var canvas = item.GetComponentInParent<Canvas>();
         _fly = AnimationHelper.FlyAndVanish((RectTransform)item.transform, anchor.position,
             canvas != null ? canvas.rootCanvas.transform : null);
-        _fly.OnStart(CardSoundHelper.PlayGet);
+        _fly.OnStart(() => UISoundEffect.PlaySound(acquireClip));
         _fly.OnComplete(() =>
         {
             _fly = null;

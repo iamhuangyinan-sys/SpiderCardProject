@@ -1698,7 +1698,7 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 0}
 --- !u!1 &9008903093213528233
 GameObject:
   m_ObjectHideFlags: 0
@@ -1931,4 +1931,4 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 0}

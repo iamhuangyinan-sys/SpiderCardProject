@@ -19,6 +19,22 @@ Unity 项目 `SpiderCardProject` 的业务开发框架。所有框架代码在 `
 - 字段名 `camelCase`（首字母小写），类名 `PascalCase`
 - 面板 `XxxPanel`，UI 模组 `XxxModule`，列表项 `XxxItem`
 
+## 使用 Unity CLI 修改预制体
+
+预制体资产的创建、层级调整、组件增删、字段赋值、资源绑定和实例覆盖统一走 Unity CLI。Unity 编辑器负责保存这些变更。
+
+从目标项目根目录检查连接并查询该编辑器实际提供的命令。
+
+```powershell
+$projectPath = (Get-Location).Path
+unity status --project-path $projectPath
+unity command --project-path $projectPath --query prefab
+```
+
+- 编辑器已连接时，通过 `unity command` 调用可用的编辑命令。需要组合变更时，可用编辑器提供的 `script eval` 执行 Unity Editor API。修改共享源资产可用 `PrefabUtility.LoadPrefabContents` 和 `SaveAsPrefabAsset`，并卸载已加载的内容。用 `SerializedObject` 设置序列化字段和资源引用。嵌套或场景实例的差异记录为实例覆盖，并保存实例所在的预制体或场景。
+- 确认目标项目没有被编辑器打开时，可以通过 `unity run $projectPath -- -executeMethod Namespace.Type.Method` 运行实际的静态编辑器入口，由该入口调用 Unity Editor API 并保存。在线连接和批处理都不可用时，说明实际阻塞并保留资产。
+- 保存后通过 Unity 读取结果，核对组件、引用和实例覆盖，再检查 `git diff` 的改动范围。预制体 YAML 和 `.meta` 可作为只读核对材料。
+
 ## 启动入口 FrameworkEntry
 
 框架服务在 `Assets/Scripts/Framework/FrameworkEntry.cs` 的 `InitFramework()` 中初始化。纸牌业务的 Store 和 Manager 在 `Assets/Scripts/GamePlay/Card/CardGameModule.cs` 中登记，由 `CardGameEntry` 随场景管理。各入口按依赖先初始化 Store，再初始化 Manager。
@@ -108,7 +124,7 @@ PoolManager.Instance.Despawn(gameObject);
 PoolManager.Instance.ClearOnSceneChange();  // 切场景清池
 ```
 
-- 预制体挂 `PoolConfig`：`destroyOnSceneLoad`（切场景是否清空）、`preloadCount`、`maxSize`。
+- 通过 Unity CLI 在预制体上挂载 `PoolConfig`，配置 `destroyOnSceneLoad`（切场景是否清空）、`preloadCount` 和 `maxSize`。
 
 ### 7. 音频（Framework/Audio/）
 
@@ -123,7 +139,7 @@ SoundManager.Instance.SetVolume(0.8f);
 ```
 
 - BGM 放 `Resources/Audio/BGM/`，音效放 `Resources/Audio/Sound/`。
-- 音效预制体 `Resources/FrameworkPrefab/Sound/Sound` 挂 `SoundPlayer` + `AudioSource` + `PoolConfig`。
+- 音效预制体 `Resources/FrameworkPrefab/Sound/Sound` 由 `SoundPlayer`、`AudioSource` 和 `PoolConfig` 组成。调整组件或参数时通过 Unity CLI 保存。
 
 ### 8. 场景切换（Framework/SceneController.cs）
 
@@ -208,7 +224,7 @@ Close(panel)   → OnClose（销毁）
 ### 面板注册与显示
 
 1. 面板注册在 `UIConfig.RegisterAll()`：`Register<MainPanel>("MainPanel", E_UILayerEnum.Normal);`
-   - 路径自动拼 `Prefab/UI/` 前缀，预制体放 `Resources/Prefab/UI/`。
+   - 路径自动拼 `Prefab/UI/` 前缀。通过 Unity CLI 将面板预制体保存到 `Resources/Prefab/UI/`。
 2. 显示：
 
 ```csharp
@@ -219,7 +235,7 @@ UIManager.Instance.Close(panel);  // 关闭（销毁）
 
 ### UIBinder 控件绑定
 
-面板/模组/列表项根节点挂 `UIBinder`，子物体按前缀命名，编辑器点 **Refresh** → **Export Code** 生成 `.gen.cs`。
+通过 Unity CLI 在面板、模组或列表项预制体的根节点挂载 `UIBinder`，按前缀命名子物体，调用 `UIBinder.Refresh()` 并保存绑定。用 **Export Code** 生成 `.gen.cs`。
 
 | GameObject 前缀 | 绑定类型 | 示例 |
 |-----------------|---------|------|
@@ -234,14 +250,14 @@ UIManager.Instance.Close(panel);  // 关闭（销毁）
 | `drp_` | `TMP_Dropdown` | `drp_Language` → `drpLanguage` |
 
 - 导出后生成 `XxxPanel.gen.cs`，内含 `comps` 字段和 `CompsData` 类（继承 `CompsDataBase`）。
-- 控件名不能重复，改了子物体名要重新 Refresh + Export Code。
+- 控件名保持唯一。通过 Unity CLI 修改子物体名称后，重新刷新绑定并导出代码。
 - 业务代码用 `comps.xxx` 访问控件。
 
 ### UI 模组（复用 UI 组合）
 
 1. 写类 `public class ButtonModule : BaseModule { }`，重写 `OnBind()`/`OnUnBind()`（抽象，必须实现）。
-2. 模组预制体根节点挂 `ButtonModule` + `UIBinder`，子控件按前缀命名。
-3. 面板中用 `mod_Button` 命名该物体，导出后面板 `comps.modButton` 类型是 `ButtonModule`。
+2. 通过 Unity CLI 在模组预制体根节点挂载 `ButtonModule` 和 `UIBinder`，子控件按前缀命名。
+3. 通过 Unity CLI 在面板预制体中将该物体命名为 `mod_Button`。导出后面板 `comps.modButton` 类型是 `ButtonModule`。
 
 ```csharp
 // 访问模组内控件
@@ -251,7 +267,7 @@ comps.modButton.comps.txtLabel.text = "开始";
 ### 滚动列表（Framework/UI/ScrollList/）
 
 - `ScrollList` 挂 Scroll View 上，`BaseListItem` 是 Cell 基类（OnActivate/OnRecycle 抽象）。
-- Cell 预制体挂子类（`XxxItem : BaseListItem`）+ `UIBinder`。
+- 通过 Unity CLI 在 Cell 预制体上挂载子类（`XxxItem : BaseListItem`）和 `UIBinder`。
 
 ```csharp
 comps.listShop.OnItemRender = (index, item) =>
@@ -310,7 +326,7 @@ var all = ConfigHelper.GetAll<CardConfig>(); // 拿全部
 2. **逻辑**放在对应业务目录，继承 `ManagerBase<XxxManager>`。
 3. **工具**：按需加 `Assets/Scripts/Helper/XxxHelper.cs`（static）。
 4. **登记**：纸牌业务在 `CardGameModule` 编排 Init/Dispose，通用框架服务走 `FrameworkEntry`。
-5. **UI**：面板继承 `NormalPanel`/`PopupPanel`，在 `UIConfig` 注册，挂 `UIBinder` 绑定控件。
+5. **UI**用 `NormalPanel` 或 `PopupPanel`，在 `UIConfig` 注册。通过 Unity CLI 设置面板预制体上的 `UIBinder` 绑定。
 
 ---
 

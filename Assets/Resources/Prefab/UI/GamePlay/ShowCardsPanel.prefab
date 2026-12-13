@@ -417,6 +417,24 @@ MonoBehaviour:
   ease: 6
   target: {fileID: 6654887212054194061}
   hoverWhenDisabled: 0
+--- !u!114 &1571256493841004544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950021416528536518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 1
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &1767824909306962847
 GameObject:
   m_ObjectHideFlags: 0
@@ -485,6 +503,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShowCardsPanel
   fadeTarget: {fileID: 0}
+  openClip: {fileID: 8300000, guid: e6990f0dedf30a44399333c81cd60818, type: 3}
 --- !u!114 &5621538257560833814
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1396,21 +1415,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0e7510b4cc943cdb81bee6053c36e29, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackDropDown
---- !u!114 &1571256493841004544
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 950021416528536518}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
-  duration: 0.12
-  ease: 6
-  playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
-  playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}

@@ -1,5 +1,7 @@
 # UIFeedback 预制体修改规范
 
+通过 Unity CLI 创建、编辑和保存预制体。客户端连接、批处理和核对结果的步骤见 [Unity CLI 修改预制体](../../../../docs/Framework.md#使用-unity-cli-修改预制体)。
+
 ## 修改前定位
 
 - 阅读目标预制体及当前 diff，确认输入节点、视觉节点、效果 Target、UIBinder、嵌套实例和外层布局。fileID 从当前文件读取，不复用记忆中的编号。
@@ -20,14 +22,23 @@
 - 移动或删除组件后检查 UIBinder、业务字段和 `.gen.cs`。优先使用项目生成流程；工具不可用而必须手动同步时，遵循现有生成格式并说明，避免修改无关生成器。
 - 脚本和 Sprite GUID 从实际 `.meta` 获取，保留已有资源 GUID。装饰 Sprite 按需求留空时，效果需已有空图隐藏逻辑。
 
-## 直接编辑 Unity YAML
+## 音效绑定
 
-可在理解结构并验证引用的前提下编辑 YAML，不对整批预制体做未经核对的文本替换。
+1. 找到实际接收输入或触发事件的对象，并确认噪声对应悬停、按下、展开、选中、勾选或其它业务事件。已有音效槽时直接配置它。
+2. 普通按钮在 `UIFeedbackButton` 的「可选效果」中勾选「音效」，然后在 `UISoundEffect` 设置 `Hover Clip` 和 `Press Clip`。关闭某一项时，可取消对应的 `Play Hover` 或 `Play Press` 来保留已有音频引用。
+3. 下拉框和 Toggle 在各自组件上配置 `Press Clip` 与 `Soft Press Clip`。前者分别对应选中选项和勾选，后者分别对应展开菜单和取消勾选。下拉选项模板保留 `UIFeedbackDropDownOption`。
+4. 面板打开、获得牌飞行等专用事件使用宿主的序列化 `AudioClip` 槽，在现有事件里通过 `UISoundEffect.PlaySound(clip)` 播放。场景控件在对应场景实例上绑定。空槽静音，新增槽位保持空白直到明确指定音频，播放代码只使用绑定的 `AudioClip`。
+5. 根据目标范围，通过 Unity CLI 修改共享源预制体或单个实例覆盖。让 Unity 加载实际的 `AudioClip` 并写入对应槽位。音频删除后清空失效引用，替换音频时保留其它状态、视觉反馈和业务绑定。
+6. 检查目标动作只触发一次，空槽或关闭的项目静音，并核对哪些实例继承或覆盖该音频。各类槽位和创建菜单见 [UI 交互效果](../../../../docs/UIFeedback.md#交互音效)。
 
-- 新 fileID 在文件内唯一；已有 fileID 可以为负数，不能只识别正整数。
+## 通过 Unity CLI 修改与保存
+
+通过 `unity command` 或 `unity run` 调用 Unity 编辑器完成资产写入。YAML 用于只读定位和核对，资产标识由 Unity 管理。
+
+- 核对组件归属与引用时，应能识别带负号的已有 fileID。
 - 普通组件归属和 GameObject 的组件列表一致；Transform 父子关系两端一致。stripped 对象可能出现 `m_GameObject: {fileID: 0}`，不要套用普通组件的规则误修。
 - 嵌套预制体的父节点可能记录在 `PrefabInstance.m_Modification.m_TransformParent`，实例组件通过源预制体与 stripped 对象关联。
-- 修改实例覆盖时核对源对象 fileID、对应 GUID 和 propertyPath；不要只改源字段名却保留失效的覆盖。
+- 通过 Unity CLI 修改实例覆盖后，核对源对象 fileID、对应 GUID 和 propertyPath。字段改名时也检查原覆盖是否有效。
 - 删除节点/组件时同步清理父子列表、组件列表、Target、UIBinder 和相关实例覆盖。不要用整文件还原来撤销局部变更。
 - 校验内部引用能解析或合法为零；外部引用核对 GUID 和源对象。发现原有无关缺陷时区分报告，避免扩大修改范围。
 

@@ -434,7 +434,7 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &1417813383379911544
 GameObject:
   m_ObjectHideFlags: 0
@@ -1260,7 +1260,7 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: 94bf2dceabcb47a43b0f912c83b2561e, type: 3}
 --- !u!1 &6346293163706009901
 GameObject:
   m_ObjectHideFlags: 0
@@ -1621,10 +1621,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
   duration: 0.12
   ease: 6
-  playHover: 0
+  playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: 94bf2dceabcb47a43b0f912c83b2561e, type: 3}
 --- !u!1 &8090158488395419991
 GameObject:
   m_ObjectHideFlags: 0

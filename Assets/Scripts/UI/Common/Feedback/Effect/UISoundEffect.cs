@@ -6,45 +6,29 @@ using UnityEngine;
 [AddComponentMenu("UI/Feedback/Effects/Sound")]
 public sealed class UISoundEffect : UIFeedbackEffect
 {
-    internal const string DefaultHover = "UI/ButtonHover";
-    internal const string DefaultPress = "UI/ButtonPress";
-    internal const string DefaultSoftPress = "UI/ButtonPressSoft";
-
     [Header("悬停")]
     [SerializeField] private bool playHover = true;
-    [SerializeField, Tooltip("留空时使用 UI/ButtonHover")]
+    [SerializeField, Tooltip("指针移入时播放，留空静音")]
     private AudioClip hoverClip = null;
 
     [Header("按下")]
     [SerializeField] private bool playPress = true;
-    [SerializeField, Tooltip("留空时使用 UI/ButtonPress")]
+    [SerializeField, Tooltip("按下时播放，留空静音")]
     private AudioClip pressClip = null;
-
-#if UNITY_EDITOR
-    private void Reset()
-    {
-        hoverClip = LoadDefaultClip(DefaultHover);
-        pressClip = LoadDefaultClip(DefaultPress);
-    }
-
-    internal static AudioClip LoadDefaultClip(string path) => Resources.Load<AudioClip>($"Audio/Sound/{path}");
-#endif
 
     public override void PlayHover()
     {
-        if (playHover) PlaySound(hoverClip, DefaultHover);
+        if (playHover) PlaySound(hoverClip);
     }
 
     public override void PlayPress()
     {
-        if (playPress) PlaySound(pressClip, DefaultPress);
+        if (playPress) PlaySound(pressClip);
     }
 
-    internal static void PlaySound(AudioClip clip, string defaultPath)
+    internal static void PlaySound(AudioClip clip)
     {
-        if (!Application.isPlaying) return;
-        if (clip != null) SoundManager.Instance.PlayClip(clip);
-        else SoundManager.Instance.Play(defaultPath);
+        if (Application.isPlaying && clip != null) SoundManager.Instance.PlayClip(clip);
     }
 
     public override void CollectBindings(List<UIFeedbackBinding> bindings) { }

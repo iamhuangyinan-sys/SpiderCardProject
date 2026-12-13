@@ -1504,6 +1504,7 @@ GameObject:
   - component: {fileID: 5163771651946403396}
   - component: {fileID: 4155285388988522619}
   - component: {fileID: 2142379390230220566}
+  - component: {fileID: 4806603413703166609}
   m_Layer: 5
   m_Name: btn_Close
   m_TagString: Untagged
@@ -1613,6 +1614,59 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  submitFeedbackDuration: 0.1
+--- !u!114 &4155285388988522619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2989951881388007024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
+  useUnscaledTime: 1
+  attentionOnStart: 0
+--- !u!114 &2142379390230220566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2989951881388007024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
+  duration: 0.1
+  ease: 1
+  target: {fileID: 6954649238540658599}
+  normal: {r: 1, g: 1, b: 1, a: 1}
+  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+--- !u!114 &4806603413703166609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2989951881388007024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 0
+  hoverClip: {fileID: 0}
+  playPress: 0
+  pressClip: {fileID: 0}
 --- !u!1 &3031058823006330113
 GameObject:
   m_ObjectHideFlags: 0
@@ -1931,6 +1985,41 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  submitFeedbackDuration: 0.1
+--- !u!114 &3330545642264039963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3609533088507644561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
+  useUnscaledTime: 1
+  attentionOnStart: 0
+--- !u!114 &4607169531060353445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3609533088507644561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
+  duration: 0.1
+  ease: 1
+  target: {fileID: 2296154188806359883}
+  normal: {r: 1, g: 1, b: 1, a: 1}
+  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
 --- !u!1 &3759425203814551384
 GameObject:
   m_ObjectHideFlags: 0
@@ -3024,6 +3113,41 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  submitFeedbackDuration: 0.1
+--- !u!114 &3674008361490436183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6496753645525157442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
+  useUnscaledTime: 1
+  attentionOnStart: 0
+--- !u!114 &989481320150167096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6496753645525157442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
+  duration: 0.1
+  ease: 1
+  target: {fileID: 5185434724982402325}
+  normal: {r: 1, g: 1, b: 1, a: 1}
+  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
 --- !u!1 &6622123798524648338
 GameObject:
   m_ObjectHideFlags: 0
@@ -3284,6 +3408,41 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  submitFeedbackDuration: 0.1
+--- !u!114 &730555119900651637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7106065836952261200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
+  useUnscaledTime: 1
+  attentionOnStart: 0
+--- !u!114 &3113658446738482040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7106065836952261200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
+  duration: 0.1
+  ease: 1
+  target: {fileID: 2130006972232441801}
+  normal: {r: 1, g: 1, b: 1, a: 1}
+  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
 --- !u!1 &7140629303929050698
 GameObject:
   m_ObjectHideFlags: 0
@@ -3407,6 +3566,41 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+  submitFeedbackDuration: 0.1
+--- !u!114 &1197480689481499494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140629303929050698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
+  useUnscaledTime: 1
+  attentionOnStart: 0
+--- !u!114 &3597091792952472663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7140629303929050698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
+  duration: 0.1
+  ease: 1
+  target: {fileID: 8129176407668111974}
+  normal: {r: 1, g: 1, b: 1, a: 1}
+  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
 --- !u!1 &7833963378083844861
 GameObject:
   m_ObjectHideFlags: 0
@@ -4297,173 +4491,3 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 8271308269586206719, guid: 12fcc42cd0b33fb45a8d7ec02b1ace0f, type: 3}
   m_PrefabInstance: {fileID: 2231154617191290777}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &4155285388988522619
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2989951881388007024}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
-  useUnscaledTime: 1
-  attentionOnStart: 0
---- !u!114 &2142379390230220566
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2989951881388007024}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
-  duration: 0.1
-  ease: 1
-  target: {fileID: 6954649238540658599}
-  normal: {r: 1, g: 1, b: 1, a: 1}
-  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
---- !u!114 &3330545642264039963
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3609533088507644561}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
-  useUnscaledTime: 1
-  attentionOnStart: 0
---- !u!114 &4607169531060353445
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3609533088507644561}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
-  duration: 0.1
-  ease: 1
-  target: {fileID: 2296154188806359883}
-  normal: {r: 1, g: 1, b: 1, a: 1}
-  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
---- !u!114 &3674008361490436183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6496753645525157442}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
-  useUnscaledTime: 1
-  attentionOnStart: 0
---- !u!114 &989481320150167096
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6496753645525157442}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
-  duration: 0.1
-  ease: 1
-  target: {fileID: 5185434724982402325}
-  normal: {r: 1, g: 1, b: 1, a: 1}
-  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
---- !u!114 &730555119900651637
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7106065836952261200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
-  useUnscaledTime: 1
-  attentionOnStart: 0
---- !u!114 &3113658446738482040
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7106065836952261200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
-  duration: 0.1
-  ease: 1
-  target: {fileID: 2130006972232441801}
-  normal: {r: 1, g: 1, b: 1, a: 1}
-  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
---- !u!114 &1197480689481499494
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7140629303929050698}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2cb8928130f8ab44faf80fbb03dae641, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIFeedbackController
-  useUnscaledTime: 1
-  attentionOnStart: 0
---- !u!114 &3597091792952472663
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7140629303929050698}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f92766da8a648474f8b7af1c85374aa2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UIColorEffect
-  duration: 0.1
-  ease: 1
-  target: {fileID: 8129176407668111974}
-  normal: {r: 1, g: 1, b: 1, a: 1}
-  hovered: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  pressed: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
-  focused: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-  disabled: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}

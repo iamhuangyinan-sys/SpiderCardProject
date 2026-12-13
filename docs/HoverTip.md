@@ -40,4 +40,4 @@ HoverTipHelper.Show(this, null, content, target, E_TipDirection.Up);
 
 接到新增或调整悬停描述的需求时，先找宿主已有的悬停入口，再调整传给通用 HoverTip 的参数或多语言数据。禁止为了展示悬停信息在业务预制体里自行增加常驻文字、标题节点、独立提示面板或第二套悬停逻辑。明确要求为现有控件接入固定悬停且缺少入口时，可以在目标上绑定已有的 `LocalizedHoverTip`，范围限于这次接入。
 
-只有用户明确要求改变通用提示的样式或布局时，才调整共享的 [HoverTipPanel 预制体](../Assets/Resources/Prefab/UI/Main/HoverTipPanel.prefab) 和相关条目。验收时检查进入和离开、只显示标题或正文、多语言、可选和锁定状态，以及列表复用或面板关闭后的收起行为。
+在业务预制体上绑定 `LocalizedHoverTip` 或调整共享的 [HoverTipPanel 预制体](../Assets/Resources/Prefab/UI/Main/HoverTipPanel.prefab) 时，都通过 [Unity CLI](Framework.md#使用-unity-cli-修改预制体) 保存。仅在用户明确要求改变通用提示样式或布局时修改共享预制体和相关条目。验收时检查进入和离开、只显示标题或正文、多语言、可选和锁定状态，以及列表复用或面板关闭后的收起行为。

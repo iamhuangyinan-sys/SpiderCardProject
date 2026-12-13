@@ -699,10 +699,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
   duration: 0.12
   ease: 6
-  playHover: 0
+  playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &5442575966076856943
 GameObject:
   m_ObjectHideFlags: 0
@@ -1015,6 +1015,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5727213638400663788}
     m_Modifications:
+    - target: {fileID: 108110676324346171, guid: 78d4c8bb09cae00498cdbcd61ea92780, type: 3}
+      propertyPath: pressClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 94bf2dceabcb47a43b0f912c83b2561e, type: 3}
     - target: {fileID: 362936356065714897, guid: 78d4c8bb09cae00498cdbcd61ea92780, type: 3}
       propertyPath: m_text
       value: "\u8BBE\u7F6E"

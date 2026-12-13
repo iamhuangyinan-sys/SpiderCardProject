@@ -176,7 +176,7 @@ MonoBehaviour:
   playHover: 0
   hoverClip: {fileID: 0}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
+  pressClip: {fileID: 0}
 --- !u!1 &920000000000000002
 GameObject:
   m_ObjectHideFlags: 0
@@ -572,6 +572,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelPanel
   fadeTarget: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 406ad2ea74194615bb8336f86b21517f, type: 3}
   _lineIdleColor: {r: 1, g: 1, b: 1, a: 0.18}
   _lineClearedColor: {r: 1, g: 1, b: 1, a: 1}
   _lineFadeDuration: 0.15
@@ -854,10 +855,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
   duration: 0.12
   ease: 6
-  playHover: 0
+  playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &3850365841810426461
 GameObject:
   m_ObjectHideFlags: 0
@@ -1634,4 +1635,4 @@ MonoBehaviour:
   playHover: 1
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
+  pressClip: {fileID: 0}

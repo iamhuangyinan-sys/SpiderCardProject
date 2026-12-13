@@ -320,6 +320,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AddSuitPanel
   fadeTarget: {fileID: 0}
+  acquireClip: {fileID: 8300000, guid: da40677cc97eb5542a80cff60ebe23cc, type: 3}
 --- !u!114 &4189079841218374583
 MonoBehaviour:
   m_ObjectHideFlags: 0

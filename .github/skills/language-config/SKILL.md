@@ -13,7 +13,7 @@ description: 查询和修改 SpiderCard 的 LanguageConfig.xlsx。用于按 ID �
 
 ## 游戏内接入
 
-- 固定使用同一个多语言 ID、无需运行时参数的文案，直接在预制体的文字节点挂载 `LocalizedText`，配置该 ID。
+- 固定使用同一个多语言 ID、无需运行时参数的文案，通过 [Unity CLI](../../../docs/Framework.md#使用-unity-cli-修改预制体) 在预制体的文字节点挂载 `LocalizedText`，配置该 ID。
 - 随状态切换内容、依赖运行时参数或需要格式化的文案，由界面代码调用 `LanguageHelper.Get(...)` 后直接赋值给文字控件，在数据、状态或语言变化时刷新。这类文字节点不挂 `LocalizedText`。
 
 ## 配表工具

@@ -63,6 +63,7 @@ MonoBehaviour:
   imageOffsetYOnAttribute: -20
   tipDirection: 0
   tipExtraGap: 0
+  clickClip: {fileID: 8300000, guid: 6b25868fb68a8234a9e0ab154f9bf91e, type: 3}
 --- !u!114 &6135273700491965983
 MonoBehaviour:
   m_ObjectHideFlags: 0

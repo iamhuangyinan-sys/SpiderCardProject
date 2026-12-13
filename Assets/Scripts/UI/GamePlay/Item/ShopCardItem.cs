@@ -7,6 +7,9 @@ using UnityEngine;
 /// </summary>
 public partial class ShopCardItem : BaseListItem
 {
+    [SerializeField, Tooltip("获得的牌开始飞向牌组时播放，留空静音")]
+    private AudioClip acquireClip = null;
+
     /// <summary>买牌飞行时长</summary>
     private const float BuyFlyDuration = 0.4f;
 
@@ -226,7 +229,7 @@ public partial class ShopCardItem : BaseListItem
             return;
         }
 
-        tween.SetLink(gameObject).OnStart(CardSoundHelper.PlayGet);
+        tween.SetLink(gameObject).OnStart(() => UISoundEffect.PlaySound(acquireClip));
         tween.OnComplete(() =>
         {
             Destroy(gameObject);

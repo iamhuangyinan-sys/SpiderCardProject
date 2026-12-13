@@ -14,7 +14,7 @@
 
 三个菜单项共用放置和撤销逻辑。选中 UI 容器时在其下创建，否则放到 Canvas 下，缺少 Canvas 时自动创建。场景缺少 EventSystem 时会一起创建，预制体编辑模式下跳过这一步。创建后会选中新控件，一次 Undo 可撤销本次创建。
 
-下拉框和勾选框分别从 `Assets/ArtRes/Prefab/UI/DropDown.prefab` 和 `Assets/ArtRes/Prefab/UI/Toggle.prefab` 复制，保留模板、外观和两个默认音频槽。菜单生成的是独立对象，可以直接调整，也可以拖入 Project 保存为新预制体。UIBinder 按 `btn_`、`drp_` 和 `tog_` 绑定为 `Button`、`TMP_Dropdown` 和 `Toggle`。
+下拉框和勾选框分别从 `Assets/ArtRes/Prefab/UI/DropDown.prefab` 和 `Assets/ArtRes/Prefab/UI/Toggle.prefab` 复制，继承模板、外观和已绑定的音频。菜单生成的是独立对象。需要保存为新预制体或修改源预制体时，通过 [Unity CLI](Framework.md#使用-unity-cli-修改预制体) 写入资产。UIBinder 按 `btn_`、`drp_` 和 `tog_` 绑定为 `Button`、`TMP_Dropdown` 和 `Toggle`。
 
 ## 快速试用按钮效果
 
@@ -83,28 +83,32 @@ feedback.ResetFeedback();
 
 不需要按钮的卡牌格可挂 Controller + 效果，由宿主调用 `SetHovered` / `SetInteractable`。希望零代码响应指针进出时挂 `UIFeedbackHoverInput`。**FeedbackButton、HoverInput、宿主手动驱动三选一**，不要重复输入。
 
-## 按钮音效
+## 交互音效
 
-创建 Feedback Button、勾选「音效」或手动添加 `UISoundEffect` 时，Inspector 会直接填入下表的默认音频资源。`Play Hover` 和 `Play Press` 默认开启，可分别关闭。可以把自定义 `AudioClip` 拖入对应槽位，槽位留空时会回退到默认音效。
+交互音效来自预制体或场景实例上绑定的 `AudioClip`，空槽静音。新建 Feedback Button 或添加 `UISoundEffect` 时，音频槽留空。通过菜单复制下拉框和 Toggle 时，音频槽沿用源预制体的配置。
 
-| 配置 | 默认资源 | 触发时机 |
+| 控件 | 音频槽 | 触发时机 |
 | --- | --- | --- |
-| Hover Clip | `Assets/Resources/Audio/Sound/UI/ButtonHover.wav` | 指针移入可交互按钮时播放一次 |
-| Press Clip | `Assets/Resources/Audio/Sound/UI/ButtonPress.wav` | 左键或触屏按下时立即播放，键盘或手柄确认时也播放一次 |
+| `UISoundEffect` | `Hover Clip` | 指针移入可交互控件 |
+| `UISoundEffect` | `Press Clip` | 按钮按下或键盘、手柄确认 |
+| `UIFeedbackDropDown` | `Soft Press Clip` / `Press Clip` | 展开菜单 / 选中选项 |
+| `UIFeedbackToggle` | `Press Clip` / `Soft Press Clip` | 勾选 / 取消勾选 |
+| `CardModule` | `Click Clip` | 点击可交互牌面 |
+| `LevelPanel` / `ShowCardsPanel` | `Open Clip` | 显示地图 / 打开牌列表 |
+| `ShopCardItem` / `AddSuitPanel` | `Acquire Clip` | 获得的牌或花色开始飞向顶栏 |
+| 发牌堆和弃牌堆的查看入口 | `Press Clip` | 点击查看对应牌堆，在场景组件中绑定 |
 
-音效组件由实际输入驱动。按钮使用 `UIFeedbackButton`。非按钮控件可用 `UIFeedbackHoverInput` 播放悬停声，由宿主在有效的按下事件中请求按下声。禁用、刷新参数、复位和编辑器状态预览均不会额外触发音效。触屏只触发点击或按下音效。
+给按钮添加音效时，在 `UIFeedbackButton` 的「可选效果」中勾选「音效」，再把所需的音频资源拖到对应槽位。`Play Hover` 和 `Play Press` 可分别关闭，关闭后保留已绑定的资源。下拉框、Toggle 和专用业务事件直接在各自的组件中绑定。
 
-`DropDown.prefab` 在根节点使用 `UIFeedbackDropDown`。`Soft Press Clip` 对应展开菜单，默认是 `ButtonPressSoft`。`Press Clip` 对应选中选项，默认是 `ButtonPress`。选项模板上的 `UIFeedbackDropDownOption` 把点击和按键确认交回下拉框。
+音效由实际输入或业务事件驱动。非按钮控件可用 `UIFeedbackHoverInput` 接收悬停，由宿主在有效的按下事件中请求按下声。下拉选项由 `UIFeedbackDropDownOption` 转交点击和按键确认。Toggle 只在用户输入实际改变勾选状态时播放音效。
 
-`Toggle.prefab` 使用 `UIFeedbackToggle`。`Press Clip` 对应勾选，默认是 `ButtonPress`。`Soft Press Clip` 对应取消勾选，默认是 `ButtonPressSoft`。点击或按键确认实际改变勾选状态时才播放。
+需要改预制体音效时，通过 Unity CLI 修改共享源或单个实例覆盖。可以调用 `$ui-feedback`，例如「给设置面板关闭按钮的 `Press Clip` 绑定 `ButtonPressHard`」。编辑与引用核对规则见 [音效绑定规范](../.github/skills/ui-feedback/references/prefab-editing.md#音效绑定)。
 
-两个控件的 `Press Clip` 和 `Soft Press Clip` 都可在各自的 Inspector 上直接替换。可以修改共享源预制体的默认配置，也可以调整场景或面板里的具体控件。留空时按上面的默认资源播放。
+面板专用关闭按钮 `btn_Close` 开启 `Play Hover` 和 `Play Press`，音频槽分别绑定 `ButtonHover` 和 `ButtonPressSoft`。控制台关闭按钮使用相同配置。
 
-面板专用关闭按钮 `btn_Close` 只开启 `Play Press`。控制台的关闭按钮保持静音。
+现有通用按钮和牌组查看、切换、删牌等纸牌界面按钮使用 `UISoundEffect`。顶栏牌组入口通过实例覆盖关闭悬停音效，并在实例上配置按下声。控制台入口和面板内的其他按钮保持静音。
 
-现有通用按钮和牌组查看、切换、删牌等纸牌界面按钮使用 `UISoundEffect`。顶栏牌组入口继承 `IconInfoModule` 的按下音效，通过实例覆盖关闭悬停音效。控制台入口和面板按钮保持静音。复制种子、控制台和测试界面中原来使用普通 Button 的非纸牌按钮已迁移到 `UIFeedbackButton`，沿用原组件标识、点击绑定和颜色过渡参数。
-
-纸牌界面控件和发牌堆、弃牌堆的查看入口关闭悬停音效。商店、小商店、加牌奖励和牌列表中的可点击牌面通过共享 `CardModule` 播放点击声。花色选择和购买加牌选项播放按下声，初始牌组的展示项保留悬停视觉反馈。场上纸牌由牌桌控制器按拿起、放下、翻牌和飞行等动作播放音效。
+纸牌界面的牌面、牌组操作控件以及发牌堆、弃牌堆的查看入口关闭悬停音效。商店、小商店、加牌奖励和牌列表中的可点击牌面通过共享 `CardModule` 播放点击声。花色选择和购买加牌选项播放按下声，初始牌组的展示项保留悬停视觉反馈。场上纸牌由牌桌控制器按拿起、放下、翻牌和飞行等动作播放音效。
 
 ## 扩展与边界
 

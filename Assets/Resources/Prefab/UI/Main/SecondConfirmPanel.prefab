@@ -659,6 +659,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5727213638400663788}
     m_Modifications:
+    - target: {fileID: 108110676324346171, guid: 78d4c8bb09cae00498cdbcd61ea92780, type: 3}
+      propertyPath: pressClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 94bf2dceabcb47a43b0f912c83b2561e, type: 3}
     - target: {fileID: 362936356065714897, guid: 78d4c8bb09cae00498cdbcd61ea92780, type: 3}
       propertyPath: m_text
       value: "\u53D6\u6D88"

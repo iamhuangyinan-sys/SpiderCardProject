@@ -978,7 +978,7 @@ PrefabInstance:
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
-      objectReference: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
+      objectReference: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
     - target: {fileID: 3083820975585334242, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: m_Name
       value: mod_Map
@@ -1294,7 +1294,7 @@ PrefabInstance:
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
-      objectReference: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
+      objectReference: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
     - target: {fileID: 3083820975585334242, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: m_Name
       value: mod_Menu
@@ -1622,7 +1622,7 @@ PrefabInstance:
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: pressClip
       value: 
-      objectReference: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
+      objectReference: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
     - target: {fileID: 3083820975585334242, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: m_Name
       value: mod_CardBuild

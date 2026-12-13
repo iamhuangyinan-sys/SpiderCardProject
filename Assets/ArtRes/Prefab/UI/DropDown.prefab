@@ -140,8 +140,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_AlphaFadeSpeed: 0.15
-  pressClip: {fileID: 8300000, guid: 8562adea2a4fe5048bf454eeab1d9f73, type: 3}
-  softPressClip: {fileID: 8300000, guid: b5f7b04cb76f48239016bf53af9fdea8, type: 3}
+  pressClip: {fileID: 8300000, guid: 94bf2dceabcb47a43b0f912c83b2561e, type: 3}
+  softPressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &2328168220090024428
 GameObject:
   m_ObjectHideFlags: 0
