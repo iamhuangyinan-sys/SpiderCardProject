@@ -14,6 +14,7 @@ public partial class BeginPanel
     public class CompsData : CompsDataBase
     {
         public Image imgLogo;
+        public CardModule modHangingCard;
         public Button btnAbout;
         public Button btnStatistics;
         public Button btnGuide;

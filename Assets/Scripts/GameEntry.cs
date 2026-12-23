@@ -1,4 +1,5 @@
 using Framework;
+using Framework.Audio;
 using Framework.UI;
 using UnityEngine;
 
@@ -10,20 +11,35 @@ using UnityEngine;
 /// </summary>
 public class GameEntry : MonoBehaviour
 {
+    private SceneController _sceneController;
+
     private void Start()
     {
+        _sceneController = SceneController.Instance;
+        _sceneController.OnBeforeLoad += StopBeginBgm;
         InitGame();
     }
+
+    private void OnDestroy()
+    {
+        if (_sceneController != null)
+            _sceneController.OnBeforeLoad -= StopBeginBgm;
+    }
+
+    private void StopBeginBgm() => BgmManager.Instance.Stop();
 
     private void InitGame()
     {
         Debug.Log("[GameEntry] 游戏业务初始化开始...");
 
         // ===== 1. 打开开始界面 =====
-        UIManager.Instance.ShowAsync<BeginPanel>(_ =>
+        UIManager.Instance.ShowAsync<BeginPanel>(panel =>
         {
+            if (panel != null)
+                //BgmManager.Instance.Play("BeginBGM");
+
             // 内容就绪：告知场景控制器可以淡出黑屏遮罩
-            SceneController.Instance.NotifySceneReady();
+            _sceneController.NotifySceneReady();
         });
 
         // ===== 2. 编辑器和测试包：控制台入口 =====

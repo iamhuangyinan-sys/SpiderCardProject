@@ -62,6 +62,9 @@ namespace Framework.Audio
             _currentPath = fullPath;
             ResManager.Instance.LoadAsync<AudioClip>(fullPath, clip =>
             {
+                if (_currentPath != fullPath)
+                    return;
+
                 if (clip == null)
                 {
                     Debug.LogError($"[BgmManager] 音频不存在: Resources/{fullPath}");

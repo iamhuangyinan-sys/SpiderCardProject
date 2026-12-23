@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Framework;
+using Framework.Audio;
 using Framework.Event;
 using Framework.UI;
 using UnityEngine;
@@ -27,12 +28,16 @@ public class CardGameEntry : MonoBehaviour
     private LittleShopPanel littleShopPanel;
     private AddSuitPanel _addSuitPanel;
     private WinPanel _winPanel;
+    private SceneController _sceneController;
+    private bool _normalBgmRequested;
 
     /// <summary>「等选关面板挡住牌桌后再隐藏牌桌物件」的协程句柄（开新局时取消）</summary>
     private Coroutine _hideTableRoutine;
 
     private void Start()
     {
+        _sceneController = SceneController.Instance;
+        _sceneController.OnBeforeLoad += StopNormalBgm;
         CardGameModule.Instance.Init();
         IsInCardScene = true;
 
@@ -64,13 +69,17 @@ public class CardGameEntry : MonoBehaviour
         else
         {
             _beginBuildPanel = UIManager.Instance.Show<BeginBuildPanel>();
-            if (_beginBuildPanel != null) _beginBuildPanel.OnConfirm = OnConfirmBeginBuild;
+            if (_beginBuildPanel != null)
+            {
+                _beginBuildPanel.OnConfirm = OnConfirmBeginBuild;
+                PlayNormalBgm();
+            }
             _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
             SetMapButtonVisible(false);
         }
 
         // 内容就绪：告知场景控制器可以淡出黑屏遮罩
-        SceneController.Instance.NotifySceneReady();
+        _sceneController.NotifySceneReady();
 
         // 编辑器和测试包：控制台入口（面板会被切场景的 DestroyAll 清掉，每个场景入口重新显示）
 #if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
@@ -108,6 +117,7 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>选关开局：关选关面板（顶部 UI 保持显示），显示牌桌场景物件</summary>
     private void OnLevelStart()
     {
+        StopNormalBgm();
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
         SetMapButtonVisible(true);   // 关卡中：可以开地图看路线
@@ -162,6 +172,7 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>显示小商店，保留只读地图入口。</summary>
     private void ShowLittleShop()
     {
+        StopNormalBgm();
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         SetMapButtonVisible(true);
         littleShopPanel = UIManager.Instance.Show<LittleShopPanel>();
@@ -184,6 +195,7 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>选中商店关：关选关面板，开商店面板（顶部 UI 保留）</summary>
     private void OnShopOpen()
     {
+        StopNormalBgm();
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
 
         SetMapButtonVisible(true);   // 商店也算「关卡中」，也能开地图看路线
@@ -200,6 +212,7 @@ public class CardGameEntry : MonoBehaviour
 
     private void OnAddCardOpen()
     {
+        StopNormalBgm();
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         SetMapButtonVisible(true);
         _addCardPanel = UIManager.Instance.Show<AddCardPanel>();
@@ -221,6 +234,7 @@ public class CardGameEntry : MonoBehaviour
         if (_levelPanel == null) return;
 
         _levelPanel.SetViewOnly(false);
+        PlayNormalBgm();
         SetMapButtonVisible(false);
         ShowRelicPanel();
     }
@@ -236,6 +250,7 @@ public class CardGameEntry : MonoBehaviour
 
             _winPanel = UIManager.Instance.Show<WinPanel>(panel => panel.OnReturn = ReturnAfterWin);
             if (_winPanel == null) ShowLevelSelect();
+            else StopNormalBgm();
         });
     }
 
@@ -276,6 +291,22 @@ public class CardGameEntry : MonoBehaviour
         if (_mainTopPanel != null) _mainTopPanel.SetMapButtonVisible(visible);
     }
 
+    private void PlayNormalBgm()
+    {
+        if (_normalBgmRequested) return;
+
+        _normalBgmRequested = true;
+        //BgmManager.Instance.Play("NormalBGM");
+    }
+
+    private void StopNormalBgm()
+    {
+        if (!_normalBgmRequested) return;
+
+        _normalBgmRequested = false;
+        BgmManager.Instance.Stop();
+    }
+
     private void ShowRelicPanel()
     {
         if (!RunManager.Instance.HasStarted) return;
@@ -288,6 +319,8 @@ public class CardGameEntry : MonoBehaviour
     private void OnDestroy()
     {
         IsInCardScene = false;
+        if (_sceneController != null)
+            _sceneController.OnBeforeLoad -= StopNormalBgm;
 
         // 关场景时如果「延迟隐藏牌桌」还没跑完，先掐掉（避免它在模块 Dispose 之后再去访问管理器）
         if (_hideTableRoutine != null)

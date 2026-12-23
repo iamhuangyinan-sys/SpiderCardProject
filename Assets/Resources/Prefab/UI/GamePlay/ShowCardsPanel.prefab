@@ -431,10 +431,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
   duration: 0.12
   ease: 6
-  playHover: 1
+  playHover: 0
   hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
+  pressClip: {fileID: 8300000, guid: 130949bd71c3abc4db261084ecb13970, type: 3}
 --- !u!1 &1767824909306962847
 GameObject:
   m_ObjectHideFlags: 0

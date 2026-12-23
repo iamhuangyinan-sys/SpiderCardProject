@@ -10,6 +10,7 @@ public partial class BeginPanel : NormalPanel
     protected override bool FadeOutOnClose => true;
 
     private const string GameSceneName = "CardGameScene";
+    private const string HangingCardPresetId = "100005";
 
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
 
@@ -21,6 +22,7 @@ public partial class BeginPanel : NormalPanel
         comps.btnQuit.onClick.AddListener(OnClickQuit);
         comps.btnSetting.onClick.AddListener(OnClickSettings);
 
+        RefreshHangingCard();
         RefreshContinueButton();
         RefreshVersion();
     }
@@ -28,6 +30,7 @@ public partial class BeginPanel : NormalPanel
     protected override void OnShow()
     {
         Backdrop.Show(false);
+        RefreshHangingCard();
         RefreshContinueButton();
         RefreshVersion();
     }
@@ -44,6 +47,17 @@ public partial class BeginPanel : NormalPanel
         comps.btnContinue.onClick.RemoveListener(OnClickContinue);
         comps.btnQuit.onClick.RemoveListener(OnClickQuit);
         comps.btnSetting.onClick.RemoveListener(OnClickSettings);
+    }
+
+    private void RefreshHangingCard()
+    {
+        var card = comps.modHangingCard;
+        if (card == null) return;
+
+        if (CardHelper.TryGetDef(HangingCardPresetId, out var def, out _))
+            card.Bind(def);
+        else
+            card.Clear();
     }
 
     private void RefreshVersion()
