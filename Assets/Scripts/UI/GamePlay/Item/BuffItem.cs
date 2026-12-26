@@ -1,7 +1,6 @@
 using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExitHandler
 {
@@ -11,14 +10,13 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
     [SerializeField, Min(0f), Tooltip("提示框额外间距，Canvas 单位")]
     private float tipExtraGap = 0f;
 
-    [SerializeField, Tooltip("Buff 已激活时的图标颜色")]
-    private Color activatedColor = new Color32(255, 111, 26, 255);
+    [SerializeField, Tooltip("Buff 激活后的次数颜色")]
+    private Color activatedColor = new Color32(255, 215, 127, 255);
 
     [SerializeField, Tooltip("Tip 最后一行的激活提示文字颜色")]
     private Color activationHintColor = new Color32(255, 111, 26, 255);
 
-    private Image _icon;
-    private Color _normalColor;
+    private Color _countColor;
     private UIFeedbackController _feedback;
     private BuffConfig _config;
     private E_BuffEnum _id;
@@ -27,12 +25,7 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
 
     public override void OnActivate()
     {
-        if (_icon == null)
-        {
-            _icon = comps.imgIcon;
-            _normalColor = _icon.color;
-        }
-
+        _countColor = comps.txtNum.color;
         comps.btnBuff.onClick.AddListener(ToggleActivation);
         _feedback ??= comps.btnBuff.GetComponent<UIFeedbackController>();
         _feedback?.ResetFeedback();
@@ -44,13 +37,24 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
         _isActivated = state.IsActivated;
         _id = id;
         _config = BuffHelper.GetConfig(id);
-        _icon.sprite = BuffResManager.Instance.GetIcon(id);
-        _icon.enabled = _icon.sprite != null;
-        _icon.color = _isActivated ? activatedColor : _normalColor;
+        var icon = BuffResManager.Instance.GetIcon(id);
+        comps.imgIcon.sprite = comps.imgShadow.sprite = icon;
+        comps.imgIcon.enabled = comps.imgShadow.enabled = icon != null;
+        comps.imgActiveGlow.gameObject.SetActive(_isActivated);
+        comps.imgCheck.gameObject.SetActive(_isActivated);
 
         bool showCount = _config?.IsCount == true;
         comps.imgNum.gameObject.SetActive(showCount);
+        comps.txtNum.color = _isActivated ? activatedColor : _countColor;
         comps.txtNum.text = showCount ? state.Count.ToString() : string.Empty;
+        if (showCount)
+        {
+            // 右边固定，按数字宽度向左伸展，至少容纳一枚圆形底标。
+            var badge = comps.imgNum.rectTransform;
+            float width = Mathf.Ceil(comps.txtNum.preferredWidth) + 12f;
+            badge.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                Mathf.Clamp(width, badge.rect.height, RectTransform.rect.width * .7f));
+        }
 
         if (_isHovered && activationChanged) ShowTip();
     }
@@ -79,7 +83,7 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
         }
 
         HoverTipHelper.Show(this, LanguageHelper.Get(_config.Name), description,
-            _icon.rectTransform, tipDirection, tipExtraGap);
+            comps.imgIcon.rectTransform, tipDirection, tipExtraGap);
     }
 
     public void OnPointerExit(PointerEventData eventData)
@@ -105,8 +109,10 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
         _feedback?.ResetFeedback();
         _config = null;
         _isActivated = false;
-        _icon.sprite = null;
-        _icon.color = _normalColor;
+        comps.imgIcon.sprite = comps.imgShadow.sprite = null;
+        comps.imgActiveGlow.gameObject.SetActive(false);
+        comps.imgCheck.gameObject.SetActive(false);
+        comps.txtNum.color = _countColor;
         comps.txtNum.text = string.Empty;
     }
 }

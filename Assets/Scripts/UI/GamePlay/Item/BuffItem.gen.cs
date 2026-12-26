@@ -14,7 +14,10 @@ public partial class BuffItem
     public class CompsData : CompsDataBase
     {
         public Button btnBuff;
+        public Image imgShadow;
+        public Image imgActiveGlow;
         public Image imgIcon;
+        public Image imgCheck;
         public Image imgNum;
         public TMP_Text txtNum;
     }

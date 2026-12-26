@@ -61,14 +61,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10917, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 0}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -206,9 +206,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 905, y: -45}
-  m_SizeDelta: {x: 110, y: 990}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 935, y: 405}
+  m_SizeDelta: {x: 624, y: 78}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!222 &1135107842070375435
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -232,11 +232,11 @@ MonoBehaviour:
   m_Content: {fileID: 5807455689917696939}
   m_Horizontal: 0
   m_Vertical: 1
-  m_MovementType: 1
+  m_MovementType: 2
   m_Elasticity: 0.1
-  m_Inertia: 1
+  m_Inertia: 0
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 1
+  m_ScrollSensitivity: 76
   m_Viewport: {fileID: 3649877959788146408}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
@@ -262,15 +262,15 @@ MonoBehaviour:
   _scrollRect: {fileID: 9070385385158897136}
   _content: {fileID: 5807455689917696939}
   _cellPrefab: {fileID: 1702028096792137944, guid: d66b509fa64d4b149a297d0d557bf0e9, type: 3}
-  _itemWidth: 70
-  _itemHeight: 70
-  _columnGap: 10
-  _rowGap: 10
-  _columns: 1
-  _paddingTop: 20
-  _paddingBottom: 20
-  _paddingLeft: 20
-  _paddingRight: 20
+  _itemWidth: 94
+  _itemHeight: 66
+  _columnGap: 8
+  _rowGap: 12
+  _columns: 6
+  _paddingTop: 6
+  _paddingBottom: 6
+  _paddingLeft: 6
+  _paddingRight: 6
 --- !u!1 &9167541713286562704
 GameObject:
   m_ObjectHideFlags: 0
