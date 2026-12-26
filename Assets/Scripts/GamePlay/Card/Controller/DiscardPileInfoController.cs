@@ -19,14 +19,23 @@ public class DiscardPileInfoController : MonoBehaviour
         _collider = GetComponent<Collider>();
     }
 
+    // 弃牌堆没有发牌操作，整叠牌都可以打开列表。
+    public bool Contains(Vector2 screenPoint)
+    {
+        if (!_camera || !_collider || !transform.parent) return false;
+        var ray = _camera.ScreenPointToRay(screenPoint);
+        if (Physics.Raycast(ray, out var hit)) return hit.collider == _collider;
+        var pile = transform.parent.GetComponent<SpriteRenderer>();
+        return pile && pile.bounds.IntersectRay(ray);
+    }
+
     private void Update()
     {
         var mouse = Mouse.current;
         if (mouse == null || !mouse.leftButton.wasPressedThisFrame || _camera == null || _collider == null
             || !CardGameModule.Instance.CanCardInput) return;
 
-        var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
-        if (!Physics.Raycast(ray, out var hit) || hit.collider != _collider) return;
+        if (!Contains(mouse.position.ReadValue())) return;
 
         UISoundEffect.PlaySound(pressClip);
 

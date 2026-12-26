@@ -1,31 +1,28 @@
 using System;
 using System.Collections.Generic;
-using Framework.Event;
+using System.Linq;
 using Framework.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 /// <summary>
-/// 展示牌面板 —— 用一批牌定义在列表里铺开显示
+/// 展示牌面板 —— 将连续同款牌叠放，连续滚动展示
 /// 牌组查看、奖励预览等需要展示若干张牌的地方都用它
 /// 也可进「选牌模式」：回调成功后关闭面板（商店删牌等）
-/// 黑底由 PanelBackdrop 独立保存，打开单牌详情时留给详情面板复用
+/// 遮罩由 PanelBackdrop 独立保存，打开单牌详情时留给详情面板复用
 /// 遮挡场景输入（实现 ISceneInputBlockPanel）
 /// </summary>
-public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
+public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
 {
     [SerializeField, Tooltip("打开牌列表时播放，留空静音")]
     private AudioClip openClip = null;
 
-    protected override bool FadeInOnOpen => true;
-    protected override bool FadeOutOnClose => true;
-
-    /// <summary>黑底交给单牌详情复用时，本面板退场不收黑底</summary>
-    private bool _keepBackground;
-
-    private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
-
-    // 排序栏顶部 20 + 高度 60 + 下方间距 40，扣除列表原有的 50 留白。
-    private const float SortHeaderSpace = 70f;
+    // 只合并连续的同款牌。每叠记录首张的列表下标，供列表展示和详情翻页共用。
+    private readonly List<int> _stackStarts = new();
+    private ScrollRect _scroll;
+    private int _detailStack = -1;
+    private Button[] _sortButtons;
 
     private enum SortMethod { Acquisition, Suit, Rank, Special }
 
@@ -88,57 +85,53 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
         panel.SetDefs(defs);
     }
 
-    private void SetInfo(string info)
-    {
-        if (comps.txtInfo != null) comps.txtInfo.text = info;
-    }
+    private void SetInfo(string info) => comps.txtHint.text = info;
 
     protected override void OnOpen()
     {
         comps.btnClose.onClick.AddListener(OnClickClose);
-        RefreshSortOptions();
-        comps.drpSortMethod.onValueChanged.AddListener(OnSortChanged);
-        EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshSortOptions);
-        _keepBackground = false;
+        _scroll = comps.listCard.GetComponent<ScrollRect>();
+        _sortButtons = new[] { comps.btnAcquisition, comps.btnSuit, comps.btnRank, comps.btnSpecial };
+        comps.btnAcquisition.onClick.AddListener(SortByAcquisition);
+        comps.btnSuit.onClick.AddListener(SortBySuit);
+        comps.btnRank.onClick.AddListener(SortByRank);
+        comps.btnSpecial.onClick.AddListener(SortBySpecial);
+        comps.listCard.OnItemRender = RenderStack;
         UISoundEffect.PlaySound(openClip);
-        Backdrop.Show(true);      // 黑底独立淡入（内容走面板淡入）
-        RefreshList();
     }
 
     protected override void OnShow()
     {
-        _keepBackground = false;
-        Backdrop.Show(true);      // 从详情返回时黑底已经在，内部会跳过重复淡入
-        RefreshList();
+        if (_detailStack >= 0)
+        {
+            int row = _detailStack / comps.listCard.Columns;
+            float step = comps.listCard.CellStep.y;
+            float top = _scroll.content.anchoredPosition.y;
+            if (row * step < top || (row + 1) * step > top + _scroll.viewport.rect.height)
+                comps.listCard.ScrollTo(_detailStack);
+            _detailStack = -1;
+        }
     }
 
-    protected override void OnHide() { }
-
-    protected override bool OnPanelClosing()
-    {
-        if (comps.drpSortMethod.IsExpanded) comps.drpSortMethod.Hide();
-        // 交给详情复用时保留黑底，否则和内容一起淡出
-        if (!_keepBackground) Backdrop.Hide(true);
-        return base.OnPanelClosing();
-    }
+    protected override void OnHide() => _scroll.StopMovement();
 
     protected override void OnClose()
     {
+        base.OnClose();
         comps.btnClose.onClick.RemoveListener(OnClickClose);
-        comps.drpSortMethod.onValueChanged.RemoveListener(OnSortChanged);
-        EventManager.Instance.RemoveListener(E_EventEnum.OnLanguageChanged, RefreshSortOptions);
+        comps.btnAcquisition.onClick.RemoveListener(SortByAcquisition);
+        comps.btnSuit.onClick.RemoveListener(SortBySuit);
+        comps.btnRank.onClick.RemoveListener(SortByRank);
+        comps.btnSpecial.onClick.RemoveListener(SortBySpecial);
+        comps.listCard.OnItemRender = null;
+        _stackStarts.Clear();
         _cards.Clear();
         _onPick = null;
-        _keepBackground = false;
     }
-
-    /// <summary>打开单牌详情前调用：本面板隐藏时保留黑底给详情面板用</summary>
-    public void KeepBackground() => _keepBackground = true;
 
     /// <summary>设置要展示的场上牌（带属性）</summary>
     public void SetCards(IReadOnlyList<CardData> cards)
     {
-        SetSortVisible(false);
         _useInGameAttributes = true;
         _cards.Clear();
 
@@ -150,7 +143,7 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
             }
         }
 
-        RefreshList();
+        SetLayout(false);
     }
 
     /// <summary>设置要展示的牌定义及其属性</summary>
@@ -158,7 +151,6 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
 
     private void SetDefs(IReadOnlyList<CardDef> defs, bool showSort)
     {
-        SetSortVisible(showSort);
         _useInGameAttributes = false;
         _cards.Clear();
 
@@ -170,42 +162,36 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
             }
         }
 
-        RefreshList();
+        SetLayout(showSort);
     }
 
-    private void SetSortVisible(bool visible)
+    private void SetLayout(bool showSort)
     {
-        var header = comps.imgSort.gameObject;
-        bool wasVisible = header.activeSelf;
-        header.SetActive(visible);
-        comps.listCard.SetHeaderSpace(visible ? SortHeaderSpace : 0f);
-        if (visible) comps.drpSortMethod.SetValueWithoutNotify((int)SortMethod.Acquisition);
-        if (visible || wasVisible) comps.listCard.ScrollToTop();
+        comps.imgSort.gameObject.SetActive(showSort);
+        if (showSort) SelectSort(SortMethod.Acquisition);
+        RebuildStacks();
     }
 
-    private void RefreshSortOptions()
+    private void SortByAcquisition() => SortBy(SortMethod.Acquisition);
+    private void SortBySuit() => SortBy(SortMethod.Suit);
+    private void SortByRank() => SortBy(SortMethod.Rank);
+    private void SortBySpecial() => SortBy(SortMethod.Special);
+
+    private void SelectSort(SortMethod method)
     {
-        var dropdown = comps.drpSortMethod;
-        int selection = dropdown.value;
-        if (dropdown.IsExpanded) dropdown.Hide();
-        dropdown.ClearOptions();
-        dropdown.AddOptions(new List<string>
-        {
-            LanguageHelper.Get("ui_deck_sort_acquisition"),
-            LanguageHelper.Get("ui_deck_sort_suit"),
-            LanguageHelper.Get("ui_deck_sort_rank"),
-            LanguageHelper.Get("ui_deck_sort_special")
-        });
-        dropdown.SetValueWithoutNotify(selection);
+        for (int i = 0; i < _sortButtons.Length; i++)
+            _sortButtons[i].interactable = i != (int)method;
+
+        var selected = (RectTransform)_sortButtons[(int)method].transform;
+        comps.imgMark.rectTransform.anchoredPosition = new Vector2(selected.anchoredPosition.x, -28);
     }
 
-    private void OnSortChanged(int index)
+    private void SortBy(SortMethod method)
     {
-        if (!IsOpen || !comps.imgSort.gameObject.activeSelf) return;
-        var method = (SortMethod)index;
+        if (!IsOpen || IsTransitioning || !comps.imgSort.gameObject.activeSelf) return;
+        SelectSort(method);
         _cards.Sort((a, b) => CompareCards(a, b, method));
-        comps.listCard.ScrollToTop();
-        RefreshList();
+        RebuildStacks();
     }
 
     private static int CompareCards(CardShow a, CardShow b, SortMethod method)
@@ -265,29 +251,72 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
         return true;
     }
 
-    /// <summary>刷新列表</summary>
-    private void RefreshList()
+    // 仅叠放连续且完全相同的牌，不跨过其它牌，也不吞掉局内附加的属性及其顺序。
+    private void RebuildStacks()
     {
-        comps.listCard.OnItemRender = (index, item) =>
+        _stackStarts.Clear();
+        for (int i = 0; i < _cards.Count; i++)
         {
-            var cell = item as ShowCardItem;
-            if (cell == null) return;
+            if (i == 0 || !_cards[i].def.Equals(_cards[i - 1].def)
+                || !SameAttributes(_cards[i].attributes, _cards[i - 1].attributes))
+                _stackStarts.Add(i);
+        }
+        var list = comps.listCard;
+        int rows = Mathf.Clamp(Mathf.CeilToInt((float)_stackStarts.Count / list.Columns), 1, 3);
+        float height = rows * list.CellStep.y + 12f;
+        ((RectTransform)_scroll.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        comps.imgSort.rectTransform.anchoredPosition = new Vector2(0, height * .5f + 61);
+        comps.txtHint.rectTransform.anchoredPosition = new Vector2(0, -height * .5f - 55);
+        _scroll.StopMovement();
+        _scroll.content.anchoredPosition = Vector2.zero;
+        list.ItemCount = _stackStarts.Count;
+    }
 
-            var card = _cards[index];
+    private static bool SameAttributes(IReadOnlyList<E_CardAttributeEnum> a, IReadOnlyList<E_CardAttributeEnum> b)
+        => a == b || (a != null && b != null && a.SequenceEqual(b));
 
-            Action preview = () => ShowOneCardPanel.OpenFrom(this, index);
-            // 选牌模式左键选中，两种模式都可以用右键看详情。
-            if (_onPick != null)
-            {
-                cell.Bind(card.def, card.attributes, _useInGameAttributes, () => OnPickCard(index), preview);
-            }
-            else
-            {
-                cell.Bind(card.def, card.attributes, _useInGameAttributes, preview, preview);
-            }
-        };
+    // 列表内的滚动由 ScrollRect 自己处理，在外侧留白滚动也能浏览。
+    public void OnScroll(PointerEventData eventData)
+    {
+        if (!IsOpen || IsTransitioning || eventData.pointerPress || eventData.dragging) return;
+        _scroll.OnScroll(eventData);
+    }
 
-        comps.listCard.ItemCount = _cards.Count;
+    private int StackOfCard(int index)
+    {
+        int match = _stackStarts.BinarySearch(index);
+        return match >= 0 ? match : ~match - 1;
+    }
+
+    // 详情和列表共用分叠结果，翻页时只访问相邻叠的首张。
+    internal int AdjacentStackStart(int index, int direction)
+    {
+        if (index < 0 || index >= _cards.Count) return -1;
+        int stack = StackOfCard(index) + direction;
+        return stack >= 0 && stack < _stackStarts.Count ? _stackStarts[stack] : -1;
+    }
+
+    internal void FollowCard(int index) => _detailStack = StackOfCard(index);
+
+    private void RenderStack(int stack, BaseListItem item)
+    {
+        if (item is not ShowCardItem cell) return;
+        var list = comps.listCard;
+        int rowCount = Mathf.Min(list.Columns, list.ItemCount - stack / list.Columns * list.Columns);
+        var rect = cell.RectTransform;
+        float x = (_scroll.content.rect.width - rowCount * list.CellStep.x) * .5f
+            + (list.CellStep.x - rect.rect.width) * .5f + stack % list.Columns * list.CellStep.x;
+        rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+
+        // ScrollList 在每一帧滚动时都更新位置，只在第一次取出或回收后印刷牌面。
+        if (cell.comps.modCard.Def.IsValid) return;
+        int index = _stackStarts[stack];
+        int end = stack + 1 < _stackStarts.Count ? _stackStarts[stack + 1] : _cards.Count;
+        var card = _cards[index];
+        Action preview = () => ShowOneCardPanel.OpenFrom(this, index);
+        Action click = _onPick == null ? preview : () => OnPickCard(index);
+        cell.Bind(card.def, card.attributes, _useInGameAttributes, click, preview);
+        cell.SetCopies(end - index);
     }
 
     /// <summary>选中一张牌，操作成功后关闭面板</summary>
@@ -306,6 +335,7 @@ public partial class ShowCardsPanel : NormalPanel, ISceneInputBlockPanel
 
     private void OnClickClose()
     {
+        if (!IsOpen || IsTransitioning) return;
         CloseSelf();
     }
 }

@@ -44,7 +44,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 130, y: 169}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2774370051837468537
 CanvasRenderer:
@@ -151,12 +151,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a8d9b2c6090ec14d85f0639c274807f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIScaleEffect
-  duration: 0.1
-  ease: 6
+  duration: 0.13
+  ease: 9
   target: {fileID: 960000000000000002}
   hoverWhenDisabled: 0
   normal: 1
-  hovered: 1.3
+  hovered: 1.085
   pressed: 1
   focused: 1
   disabled: 1
@@ -213,6 +213,24 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
     offset: {x: 6, y: -6}
     extraSize: {x: 0, y: 0}
+--- !u!114 &1769212194979321982
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 461409373954284175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
+  duration: 0.12
+  ease: 6
+  playHover: 0
+  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  playPress: 1
+  pressClip: {fileID: 0}
 --- !u!1 &950000000000000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -248,7 +266,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 130}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &950000000000000003
 CanvasRenderer:
@@ -313,7 +331,7 @@ RectTransform:
   m_GameObject: {fileID: 960000000000000001}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.3, y: 1.3, z: 1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 950000000000000002}
@@ -322,8 +340,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -29.25}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &960000000000000003
 GameObject:
@@ -359,8 +377,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 22.5}
-  m_SizeDelta: {x: 100, y: 130}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &960000000000000005
 CanvasRenderer:
@@ -400,21 +418,3 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &1769212194979321982
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 461409373954284175}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
-  duration: 0.12
-  ease: 6
-  playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
-  playPress: 1
-  pressClip: {fileID: 0}

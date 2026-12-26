@@ -12,8 +12,8 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 
 public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
 {
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
+    protected override bool FadeInOnOpen => true;
+    protected override bool FadeOutOnClose => true;
 
     private const string ItemPath = "Prefab/UI/GamePlay/Module/BeginBuildItemModule";
     internal Func<string, string, IReadOnlyList<CardDef>, PreparedMap, string, double, bool> OnConfirm;
@@ -43,6 +43,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
+        comps.btnRelic.onClick.AddListener(ShowRelic);
         comps.btnLeft.onClick.AddListener(OnLeft);
         comps.btnRight.onClick.AddListener(OnRight);
         comps.btnDifLeft.onClick.AddListener(OnDifficultyLeft);
@@ -81,6 +82,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnClose()
     {
+        comps.btnRelic.onClick.RemoveListener(ShowRelic);
         comps.btnLeft.onClick.RemoveListener(OnLeft);
         comps.btnRight.onClick.RemoveListener(OnRight);
         comps.btnDifLeft.onClick.RemoveListener(OnDifficultyLeft);
@@ -196,6 +198,13 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         comps.txtName.text = cfg != null ? LanguageHelper.Get(cfg.Name) : LanguageHelper.Get("ui_beginbuild_no_deck");
     }
 
+    private void ShowRelic()
+    {
+        if (confirming || IsTransitioning || builds.Count == 0) return;
+        if (RelicHelper.TryGetId(builds[selectedIndex].Relic, out var id))
+            ShowOneRelicPanel.ShowOne(id);
+    }
+
     private void RefreshRelicPreview()
     {
         var build = builds.Count > 0 ? builds[selectedIndex] : null;
@@ -204,7 +213,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         var sprite = hasRelic ? RelicResManager.Instance.GetIcon(id) : null;
 
         comps.imgRelic.sprite = sprite;
-        comps.imgRelic.gameObject.SetActive(sprite != null);
+        comps.btnRelic.gameObject.SetActive(sprite != null);
         comps.txtRelicName.text = LanguageHelper.Get(config?.Name);
         comps.txtRelicDesc.text = LanguageHelper.Get(config?.Description);
         comps.txtRelicName.gameObject.SetActive(config != null);

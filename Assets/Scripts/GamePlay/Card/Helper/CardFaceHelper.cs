@@ -16,6 +16,10 @@ using UnityEngine;
 /// </summary>
 public class CardFace
 {
+    // 保留显示顺序及预览的随机槽位。CardDef 只含已确定的值。
+    internal IReadOnlyList<int> DisplaySuits;
+    internal IReadOnlyList<int> DisplayRanks;
+
     /// <summary>图案（推不出来 / 素材不存在 = null）</summary>
     public Sprite Face;
 
@@ -102,7 +106,7 @@ public static class CardFaceHelper
     /// <summary>按显式花色 / 点数列表算（列对齐后的显示用列表也走这里）</summary>
     public static CardFace Build(CardDef def, IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
     {
-        var face = new CardFace();
+        var face = new CardFace { DisplaySuits = suits, DisplayRanks = ranks };
         var res = CardResManager.Instance;
 
         face.Face = res.GetFaceSprite(def, suits, ranks);

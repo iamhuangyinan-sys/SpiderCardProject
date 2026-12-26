@@ -13,10 +13,14 @@ public partial class ShowCardsPanel
     [System.Serializable]
     public class CompsData : CompsDataBase
     {
-        public Image imgSort;
-        public TMP_Dropdown drpSortMethod;
         public ScrollList listCard;
+        public Image imgSort;
+        public Button btnAcquisition;
+        public Button btnSuit;
+        public Button btnRank;
+        public Button btnSpecial;
+        public Image imgMark;
+        public TMP_Text txtHint;
         public Button btnClose;
-        public TMP_Text txtInfo;
     }
 }

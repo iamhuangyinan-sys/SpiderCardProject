@@ -143,9 +143,11 @@ SoundManager.Instance.SetVolume(0.8f);
 
 ### 8. 场景切换（Framework/SceneController.cs）
 
-应用从 `Main` 启动框架并进入 `BeginPanelScene`，由主菜单进出 `CardGameScene`。场景入口在内容就绪时调用 `NotifySceneReady()`，让 `SceneController` 淡出切场遮罩。
+应用从 `Main` 启动框架并进入 `BeginPanelScene`，由主菜单进出 `CardGameScene`。场景入口在内容就绪时调用 `NotifySceneReady()`，让 `SceneController` 揭开切场遮罩。等待上限为 3 秒。
 
-切场遮罩达到全黑后，`SceneController` 同步隐藏常驻 Canvas 上的旧面板，再加载新场景。`OnBeforeLoad` 在全黑时触发，供独立背景等对象收起。`OnAfterLoad` 和 `LoadScene` 的完成回调在遮罩淡出后触发。
+切场遮罩盖住整屏后，`SceneController` 同步隐藏常驻 Canvas 上的旧面板，再加载新场景。`OnBeforeLoad` 在完全遮挡时触发，供独立背景等对象收起。`OnAfterLoad` 和 `LoadScene` 的完成回调在遮罩撤下后触发。
+
+`BeginPanel` 在新游戏和继续游戏时向 `LoadScene` 传入 `curtain`。`UIManager` 在跨场景的遮罩下实例化 [SceneCurtain](../Assets/Resources/FrameworkPrefab/SceneCurtain.prefab)，合幕、换场、开幕期间持续拦截指针、菜单导航和牌桌输入。开幕完成后销毁实例和运行时材质。未指定幕布或设备不支持着色器时沿用黑色遮罩。启动时 `fadeIn: false` 仍直接压黑。
 
 ```csharp
 SceneController.Instance.LoadScene("GameScene");
@@ -155,7 +157,7 @@ SceneController.Instance.LoadScene("GameScene");
 
 - `PlayerSettingData` 定义默认值（中文、全屏开启）；`PlayerSettingStore` 保存数据，业务通过 `PlayerSettingManager` 访问。
 - `FrameworkEntry` 在存档注册后、首个业务界面打开前初始化设置，读取并应用 `Saves/PlayerSetting.json`。新游戏仅删除 `RunData`，保留设置。
-- `SetLanguage()` / `SetFullScreen()` 修改后立即应用并保存。语言下拉框的名称由 `LanguageNames` 字典提供，顺序由 `LanguageOrder` 明确指定。
+- `SetLanguage()` / `SetFullScreen()` 修改后立即应用并保存。设置页按 `LanguageOrder` 从未启用的 `btn_Language` 模板创建并排选项，名称取自 `LanguageNames`。当前项禁用重复点击，`img_Mark` 随选中项移动。
 - `LanguageHelper.Current` 只读；`SetLanguage()` 派发 `E_EventEnum.OnLanguageChanged`，`LocalizedText` 自动响应刷新，动态文案由对应 UI 订阅刷新。
 - `SaveManager.LoadWithDefaults<T>()` 在默认对象上覆盖读档，缺失字段保留字段初始值，损坏文件回退到默认对象。
 - `SettingsPanel` 从主菜单及游戏内菜单打开，使用 `NormalPanel + ISceneInputBlockPanel`；全屏模式仅在独立播放器应用，编辑器仍可修改并保存设置。
@@ -180,7 +182,7 @@ SceneController.Instance.LoadScene("GameScene");
 
 面板不写动画代码，只 override 开关：
 
-- Inspector 的 `Fade Target` 可拖入某个子节点的 `CanvasGroup`；留空时沿用根节点。目标外的节点不参与透明度动画。位移动画沿用原有根节点行为。
+- Inspector 的 `Fade Target` 可指定子节点的 `CanvasGroup`，留空时使用根节点。淡入、淡出和弹入作用于这个目标。整屏飞入和飞出仍移动根节点。打开时只选一种入场方式。
 - `HideSelf(Action)` / `CloseSelf(Action)` 在退场完成后调用回调；普通 `Close` 也等待退场动画，之后执行 `OnClose`、移出缓存并销毁。框架销毁时 `CloseAll` 立即清理。
 - 淡出期间重新 `Show` 会取消旧关闭回调并打断淡出。场景输入锁保持到退场及切换交接完成。
 - `UIManager.Show<T>(configure)` 可在 `OnOpen` / `OnShow` 及入场动画前配置面板。
@@ -188,11 +190,24 @@ SceneController.Instance.LoadScene("GameScene");
 ```csharp
 protected override bool  FlyInOnOpen    => true;   // 从下方飞入（LevelPanel / ShopPanel 用）
 protected override bool  FlyOutOnClose  => true;
+protected override bool  PopInOnOpen    => true;   // Fade Target 从下方弹起并回落，结束时开放点击
 protected override bool  FadeInOnOpen   => true;   // 原地淡入（提示条用）
 protected override bool  FadeOutOnClose => true;
 protected override float FlyOffsetY     => 400f;
 protected override float FadeDuration   => 0.2f;
 ```
+
+### 右上角关闭键
+
+菜单、设置、牌组、单牌详情、遗物详情和控制台共用 [PanelClose](../Assets/ArtRes/Prefab/UI/PanelClose.prefab)。通过 Unity CLI 把它作为嵌套实例放在面板或淡入层下，命名为 `btn_Close`，绑定给 `UIBinder`。[PanelCloseAnchor](../Assets/Scripts/Framework/UI/PanelCloseAnchor.cs) 以根画布右上角为基准，中心向左 80、向下 144 个画布单位，点击区为 80 × 80。避开布局组和滚动裁切区。
+
+地图保留纸面专用的朱红笔绘叉号。它放在 `ChartPaper/PrintWindow` 内，随纸面一起裁切，只有查看模式显示。卷轴展开后才能点击。
+
+### 点击空白关闭
+
+需要此行为的面板可以复用 [CloseOnBlankClick](../Assets/Scripts/Framework/UI/CloseOnBlankClick.cs)。通过 Unity CLI 在面板根节点下创建与遮罩等大的透明 `Image`，命名为 `BlankArea`，打开 `Raycast Target`，放在内容之前。挂上 `CloseOnBlankClick`，将 `Close Button` 绑定到本面板的关闭按钮。让它与内容同进同退，独立保存的 `bg` 继续由 `PanelBackdrop` 管理。
+
+左键在同一片空白处按下、松开时调用关闭按钮的 `onClick`。拖动、右键、过渡期间的点击和禁用的关闭按钮都不会触发关闭。列表、设置项和交互控件保留射线命中，装饰关闭射线。已接入 `MenuPanel`、`SettingsPanel`、`ShowCardsPanel`、`ShowOneCardPanel` 和 `ShowOneRelicPanel`，需要玩家明确选择的二次确认框不接入。
 
 ### 场景输入
 

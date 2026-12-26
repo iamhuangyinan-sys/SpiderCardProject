@@ -13,6 +13,10 @@
 
 ## 代码位置
 
+牌桌使用 [CardTableLayout](../Assets/Scripts/GamePlay/Card/View/Table/CardTableLayout.cs) 统一计算相机下的列宽、列中心、发牌堆、弃牌堆和暂存槽。场景保留 13 个列锚点，按本关实际列数显示。牌包命中使用缩放后的矩形。发牌堆牌背发牌，右上角按钮查看余牌。弃牌堆整叠均可点开。
+
+[TablePresentation](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 负责牌面、悬停与拖动状态，持有的材质和纹理跟随牌桌销毁。[CardPrints](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 和列布局共用 `CardHeaderLayout` 的印刷尺寸。列内逐张计算点数、花色、技能书签和局内可见印章的占用高度。`CardColumnLayout` 保存各行累计偏移，摆位、实际露出高度和拖牌投影跨度均由这份偏移计算。翻牌或复制可能改变整列的压缩比例，从第一个位置变化的行开始更新。对比图与参数见[牌桌美术](TableStudy.md)。
+
 下表路径相对于 [`Assets/Scripts/`](../Assets/Scripts/)。
 
 | 职责 | 入口 |

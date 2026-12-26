@@ -120,7 +120,7 @@ public static class CardAnimationHelper
         if (view.ShadowRenderer != null)
         {
             Vector2 baseSize = view.ShadowBaseSize;
-            view.ShadowRenderer.size = new Vector2(baseSize.x, baseSize.y + span);
+            view.ShadowRenderer.size = new Vector2(baseSize.x, baseSize.y + span / view.transform.lossyScale.y);
         }
     }
 
@@ -197,6 +197,8 @@ public static class CardAnimationHelper
     /// <summary>放下：隐藏发光投影 + 影子恢复动画</summary>
     public static void DropCard(CardView view)
     {
+        view.IsHeld = false;
+        view.Tilt = 0;
         HideGlowShadow(view);
         SetShadowLocalOffset(view, Vector3.zero);
     }

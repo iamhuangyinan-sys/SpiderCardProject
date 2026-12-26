@@ -12,12 +12,12 @@ using UnityEngine.UI;
 /// 关卡选择面板 —— 生成关卡按钮网格（x=层，y=层内关），选关进入游戏
 ///
 /// 两种模式（同一个面板实例，因为 UIManager 按预制体路径缓存）：
-///   选关模式：可点关，箭头指向最后通关的关
-///   查看模式：关卡中打开地图，只读，箭头指向当前关卡，多一个关闭按钮
+///   选关模式：可点关，朱圈指向最后通关的关
+///   查看模式：关卡中打开地图，只读，朱圈指向当前关卡，多一个关闭按钮
 ///
 /// 连线颜色表示走过的路线：
-///   灰 = 还没走过，白 = 已走过（由 LevelStore.chosenLevelIds 的相邻两项还原）
-/// 选关时若这一步是配表里的连线，会先把那条线刷白、停留一小段再进入关卡。
+///   褐墨 = 还没走过，朱墨 = 已走过（由 LevelStore.chosenLevelIds 的相邻两项还原）
+/// 选关时若这一步是配表里的连线，会先把那条线高亮、停留一小段再进入关卡。
 ///
 /// 打开期间一律遮挡场景输入（实现 ISceneInputBlockPanel）：
 /// 地图模式下牌桌还在显示，而牌桌走的是 Physics.Raycast 场景拾取，uGUI 遮罩挡不住。
@@ -26,11 +26,13 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 {
     [SerializeField, Tooltip("显示地图面板时播放，留空静音")]
     private AudioClip openClip = null;
+    [SerializeField, Tooltip("两侧纸卷向内收回")]
+    private AudioClip closeClip;
+    [SerializeField, Tooltip("确认可选关卡后，笔尖在纸面画圈")]
+    private AudioClip markClip;
 
-    /// <summary>打开飞入 / 关闭飞出</summary>
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
-    internal bool IsFlyingIn => IsPlayingOpenAnimation;
+    [SerializeField] private MapScroll scroll;
+    internal bool IsUnrolling => IsOpen && IsTransitioning;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     internal double LastMapBuildMs { get; private set; }
 #endif
@@ -38,26 +40,25 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>关卡按钮模组预制体路径</summary>
     private const string ModulePrefabPath = "Prefab/UI/GamePlay/Module/LevelBtnModule";
 
-    /// <summary>按钮间距</summary>
-    private const float Spacing = 250f;
+    // 当前大关最多七列、三行。边缘留给纸卷、罗盘和页脚。
+    private const float ColumnSpacing = 228f;
+    private const float RowSpacing = 222f;
+    private const float RouteInset = 84f;
+    private const float RouteHeight = 40f;
 
-    /// <summary>路径连线粗细</summary>
-    private const float LineThickness = 10f;
+    [SerializeField] private Material routeInk;
 
-    /// <summary>路径连线两头收缩比例</summary>
-    private const float LineShrinkRatio = 0.3f;
+    /// <summary>未走过的连线颜色（褐墨）</summary>
+    [SerializeField] private Color _lineIdleColor = new Color32(68, 40, 22, 211);
 
-    /// <summary>未走过的连线颜色（灰）</summary>
-    [SerializeField] private Color _lineIdleColor = new Color(1f, 1f, 1f, 0.18f);
+    /// <summary>已走过的连线颜色（朱墨）</summary>
+    [SerializeField] private Color _lineClearedColor = new Color32(182, 38, 17, 255);
 
-    /// <summary>已走过的连线颜色（白）</summary>
-    [SerializeField] private Color _lineClearedColor = Color.white;
-
-    /// <summary>连线刷白的渐变时长</summary>
+    /// <summary>连线高亮的渐变时长</summary>
     [SerializeField] private float _lineFadeDuration = 0.15f;
 
-    /// <summary>选关后停留多久再进关卡（让玩家看清路线刷白）</summary>
-    [SerializeField] private float _enterDelay = 0.2f;
+    /// <summary>选关后停留多久再进关卡（让玩家看清路线高亮）</summary>
+    [SerializeField] private float _enterDelay = 0.27f;
 
     private readonly List<LevelBtnModule> _modules = new();
 
@@ -70,7 +71,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>已生成的路径连线（销毁用）</summary>
     private readonly List<GameObject> _lines = new();
 
-    /// <summary>是否正在「刷白 → 延迟进入」流程中（期间屏蔽点击）</summary>
+    /// <summary>是否正在「高亮 → 延迟进入」流程中（期间屏蔽点击）</summary>
     private bool _entering;
 
 #if UNITY_EDITOR
@@ -81,8 +82,8 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     private Coroutine _enterRoutine;
 
     /// <summary>
-    /// 点击后、真正进关前的「箭头预览位置」：
-    /// 停留期间箭头先挪到目标关（此时存档还没写，数据还是旧值），玩家能看到自己从哪走到哪
+    /// 点击后、真正进关前的「朱圈预览位置」：
+    /// 停留期间朱圈先挪到目标关（此时存档还没写，数据还是旧值），玩家能看到自己从哪走到哪
     /// </summary>
     private string _previewPlayerId;
 
@@ -99,7 +100,6 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
-        UISoundEffect.PlaySound(openClip);
         LevelStore.Instance.OnDataChanged += RefreshLevels;
         comps.btnCopySeed.onClick.AddListener(OnClickCopySeed);
         comps.btnContinue.onClick.AddListener(OnClickWinContinue);
@@ -113,15 +113,20 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
         RefreshLevels();
     }
 
-    /// <summary>重新显示时按最新存档刷新（通关后回选关 → 走过的线自动变白）</summary>
+    /// <summary>重新显示时按最新存档刷新（通关后回选关 → 走过的线自动提亮）</summary>
     protected override void OnShow()
     {
-        UISoundEffect.PlaySound(openClip);
         _previewPlayerId = null;   // 重新打开时以真实存档为准
         RefreshLevels();
     }
 
     protected override void OnHide() { }
+
+    protected override void OnPanelOpened()
+    {
+        IsTransitioning = true;
+        scroll.Play(true, openClip, () => IsTransitioning = false);
+    }
 
     protected override bool OnPanelClosing()
     {
@@ -130,7 +135,9 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
             if (module != null) module.HideTip();
         }
 
-        return base.OnPanelClosing();
+        IsTransitioning = true;
+        scroll.Play(false, closeClip, CompleteHide);
+        return true;
     }
 
     protected override void OnClose()
@@ -156,6 +163,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     private void OnClickCopySeed()
     {
+        if (!IsOpen || IsTransitioning) return;
         int? seed = LevelManager.Instance.GetMapSeed();
         if (!seed.HasValue) return;
         GUIUtility.systemCopyBuffer = seed.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -232,8 +240,12 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
                 var key = MakeEdgeKey(cfg.Id, nextId);
                 if (_lineImages.ContainsKey(key)) continue;   // 同一对关卡只画一条
 
-                var line = DrawLineHelper.Draw(parent, start, end, LineThickness, LineShrinkRatio, _lineIdleColor);
+                float distance = Vector2.Distance(start, end);
+                if (distance <= 2f * RouteInset) continue;
+                var line = DrawLineHelper.Draw(parent, start, end, RouteHeight,
+                    RouteInset / distance, _lineIdleColor);
                 if (line == null) continue;
+                line.material = routeInk;
 
                 _lineImages[key] = line;
                 _lines.Add(line.gameObject);
@@ -259,12 +271,12 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     /// <summary>网格坐标：x=层（左→右），y=层内关（按该层关卡数上下关于 y=0 对称）</summary>
     private static Vector2 CalcPosition(int layer, int index, int count, int minLayer, int maxLayer)
     {
-        float x = (layer - (minLayer + maxLayer) / 2f) * Spacing;
-        float y = LevelGenerationHelper.GetRowOffset(index, count) * Spacing;
+        float x = (layer - (minLayer + maxLayer) / 2f) * ColumnSpacing;
+        float y = LevelGenerationHelper.GetRowOffset(index, count) * RowSpacing;
         return new Vector2(x, y);
     }
 
-    /// <summary>刷新所有按钮状态 + 连线颜色 + 「玩家在这里」箭头</summary>
+    /// <summary>刷新所有按钮状态 + 连线颜色 + 「玩家在这里」朱圈</summary>
     private void RefreshLevels()
     {
         var chapter = LevelStore.Instance.CurrentChapterMap;
@@ -300,7 +312,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     private void OnClickWinContinue()
     {
-        if (IsOpen && CanContinueToWin) OnWinContinue?.Invoke();
+        if (IsOpen && !IsTransitioning && CanContinueToWin) OnWinContinue?.Invoke();
     }
 
     /// <summary>
@@ -321,21 +333,21 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
     }
 
     /// <summary>
-    /// 只刷新「玩家在这里」箭头。
-    /// 单独拆出来是因为选关前的预览只该动箭头 —— 不能走 RefreshLineColors，
-    /// 否则数据还是旧的，会把刚播出去的刷白渐变又按灰色盖回去
+    /// 只刷新「玩家在这里」朱圈。
+    /// 单独拆出来是因为选关前的预览只该动朱圈 —— 不能走 RefreshLineColors，
+    /// 否则数据还是旧的，会把刚播出去的高亮渐变又按初始颜色盖回去
     /// </summary>
-    private void RefreshPlayerArrow()
+    private void RefreshPlayerArrow(bool drawMark = false)
     {
         string playerId = _previewPlayerId ?? LevelManager.Instance.GetPlayerLevelId();
 
         foreach (var m in _modules)
         {
-            if (m != null) m.SetPlayerHere(m.LevelId == playerId);
+            if (m != null) m.SetPlayerHere(m.LevelId == playerId, drawMark ? _enterDelay : 0f);
         }
     }
 
-    /// <summary>按「走过的路线」刷新连线颜色：没走过 = 灰，走过 = 白</summary>
+    /// <summary>按「走过的路线」刷新连线颜色：没走过 = 褐墨，走过 = 朱墨</summary>
     private void RefreshLineColors()
     {
         if (_lineImages.Count == 0) return;
@@ -349,7 +361,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
                 ? _lineClearedColor
                 : _lineIdleColor;
 
-            // 已经是目标色就不动：避免打断点击时正在播的刷白渐变
+            // 已经是目标色就不动：避免打断点击时正在播的高亮渐变
             if (img.color != target) img.color = target;
         }
     }
@@ -377,29 +389,31 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
     // ==================== 选关 ====================
 
-    /// <summary>按钮点击 → 箭头挪过去 + 走过的线刷白 → 停留一小段 → 进入关卡</summary>
+    /// <summary>按钮点击 → 朱圈挪过去 + 走过的线高亮 → 停留一小段 → 进入关卡</summary>
     private void OnClickModule(RunLevelData cfg)
     {
-        if (cfg == null || _entering || _viewOnly) return;
+        if (!IsOpen || IsTransitioning || cfg == null || _entering || _viewOnly) return;
+        if (!LevelStore.Instance.IsUnlocked(cfg.Id)) return;
 
         // 上一步是「最后完成的关卡」→「本次选的关卡」这条线，说明玩家正沿路线往前走
         string fromId = LevelStore.Instance.LastClearedLevelId;
         bool traversing = LevelManager.Instance.IsNextLevel(fromId, cfg.Id);
 
         _entering = true;
+        UISoundEffect.PlaySound(markClip);
 
         if (traversing) HighlightLine(fromId, cfg.Id);
 
-        // 箭头先挪到目标关（存档要到 SelectLevel 才写，所以这里用预览值）
+        // 朱圈先挪到目标关（存档要到 SelectLevel 才写，所以这里用预览值）
         _previewPlayerId = cfg.Id;
-        RefreshPlayerArrow();
+        RefreshPlayerArrow(drawMark: true);
 
         ApplyModuleClickState();      // 停留期间不许再点（下次 OnShow 会按解锁状态重设）
         _enterRoutine = MonoManager.Instance.StartCoroutine(EnterLevelRoutine(cfg.Id));
     }
 
     /// <summary>
-    /// 把一条线刷白（纯显示）。
+    /// 把一条线高亮（纯显示）。
     /// 存档要到 SelectLevel 里才写，这里先手动亮给玩家看，配合下面的停留时间
     /// </summary>
     private void HighlightLine(string fromId, string toId)
@@ -410,7 +424,7 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
         img.DOColor(_lineClearedColor, _lineFadeDuration).SetUpdate(true);
     }
 
-    /// <summary>停留一小段时间让玩家看清「箭头挪位 + 路线刷白」，再真正进入关卡</summary>
+    /// <summary>停留一小段时间让玩家看清「朱圈挪位 + 路线高亮」，再真正进入关卡</summary>
     private IEnumerator EnterLevelRoutine(string levelId)
     {
         if (_enterDelay > 0f)
@@ -422,11 +436,18 @@ public partial class LevelPanel : NormalPanel, ISceneInputBlockPanel
 
         LevelManager.Instance.SelectLevel(levelId);
 
+        // 选关事件会在本帧打开同层的商店或加牌面板。等纸卷收完再露出新面板。
+        if (!IsOpen && IsTransitioning) transform.SetAsLastSibling();
+
         // SelectLevel 内部会刷数据 → RefreshLevels，所以 _entering 要等它之后再清，
-        // 免得面板飞出的这段时间里按钮又变回可点
+        // 免得地图收起的这段时间里按钮又变回可点
         _entering = false;
 
         // 没真的进关（比如非打牌关直接 return）→ 恢复点击，避免面板卡死
-        if (IsOpen) ApplyModuleClickState();
+        if (IsOpen)
+        {
+            _previewPlayerId = null;
+            RefreshLevels();
+        }
     }
 }

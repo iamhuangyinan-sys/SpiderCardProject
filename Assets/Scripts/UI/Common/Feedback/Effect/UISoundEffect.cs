@@ -31,6 +31,16 @@ public sealed class UISoundEffect : UIFeedbackEffect
         if (Application.isPlaying && clip != null) SoundManager.Instance.PlayClip(clip);
     }
 
+    /// <summary>需要中途反向的动作由宿主持有播放器，音量仍走全局音效设置。</summary>
+    internal static void PlaySound(AudioClip clip, AudioSource source, float offsetSeconds)
+    {
+        if (!Application.isPlaying || clip == null || offsetSeconds >= clip.length) return;
+        source.clip = clip;
+        source.volume = SoundManager.Instance.GetVolume();
+        source.timeSamples = Mathf.Clamp(Mathf.RoundToInt(offsetSeconds * clip.frequency), 0, clip.samples - 1);
+        source.Play();
+    }
+
     public override void CollectBindings(List<UIFeedbackBinding> bindings) { }
     protected override bool Capture() => true;
     protected override void ApplyState(UIFeedbackContext context, bool immediate) { }

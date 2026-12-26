@@ -40,7 +40,7 @@ public partial class AddCardItemModule : BaseModule, IPointerDownHandler, IPoint
 
         var type = ConfigHelper.Get<AddCardTypeConfig>(offer.typeId);
         _tipContentId = type?.Name;
-        string path = type == null ? null : $"GamePlay/CardBuild/{type.Image}";
+        string path = type == null ? null : $"GamePlay/CardBuild/Illustrated/{type.Image}";
         if (_imagePath != path)
         {
             comps.imgCard.sprite = null;

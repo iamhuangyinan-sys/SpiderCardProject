@@ -13,7 +13,6 @@ public partial class BeginBuildPanel
     [System.Serializable]
     public class CompsData : CompsDataBase
     {
-        public TMP_InputField iptSeed;
         public Image imgLayout;
         public Button btnLeft;
         public Button btnRight;
@@ -23,9 +22,11 @@ public partial class BeginBuildPanel
         public Button btnDifRight;
         public TMP_Text txtDif;
         public TMP_Text txtDifDesc;
+        public Button btnRelic;
         public Image imgRelic;
         public TMP_Text txtRelicName;
         public TMP_Text txtRelicDesc;
         public Button btnContinue;
+        public TMP_InputField iptSeed;
     }
 }

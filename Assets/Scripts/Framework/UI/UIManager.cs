@@ -38,6 +38,8 @@ namespace Framework.UI
 
         /// <summary> 场景切换遮罩（独立 Canvas，跨场景常驻） </summary>
         private CanvasGroup _sceneMask;
+        private UnityEngine.UI.Image _maskImage;
+        private SceneCurtain _activeCurtain;
 
         /// <summary> 场景遮罩的 sortingOrder（压过所有常规 UI） </summary>
         private const int SceneMaskSortingOrder = 32000;
@@ -128,9 +130,9 @@ namespace Framework.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            var img = go.AddComponent<UnityEngine.UI.Image>();
-            img.color = Color.black;
-            img.raycastTarget = true;      // 配合 GraphicRaycaster，过渡期间挡住所有点击
+            _maskImage = go.AddComponent<UnityEngine.UI.Image>();
+            _maskImage.color = Color.black;
+            _maskImage.raycastTarget = true;      // 配合 GraphicRaycaster，过渡期间挡住所有点击
 
             _sceneMask = go.AddComponent<CanvasGroup>();
             _sceneMask.alpha = 0f;
@@ -141,13 +143,24 @@ namespace Framework.UI
 
         // ==================== 场景切换遮罩 ====================
 
-        /// <summary>遮罩淡入到全黑（协程，供 SceneController 等待完成）</summary>
-        public IEnumerator FadeInSceneMask(float duration = 0.25f)
+        /// <summary>遮罩覆盖全屏（协程，供 SceneController 等待完成）</summary>
+        public IEnumerator FadeInSceneMask(float duration = 0.25f, SceneCurtain curtain = null)
         {
             if (_sceneMask == null) yield break;
 
             _sceneMask.gameObject.SetActive(true);
             _sceneMask.blocksRaycasts = true;   // 过渡期间不许点
+
+            if (curtain != null && curtain.CanPlay)
+            {
+                // 透明底仍拦截整屏点击。合幕后才压黑，切场期间一直保留幕布。
+                _maskImage.color = Color.clear;
+                _sceneMask.alpha = 1f;
+                _activeCurtain = Object.Instantiate(curtain, _sceneMask.transform, false);
+                yield return _activeCurtain.Play(true);
+                _maskImage.color = Color.black;
+                yield break;
+            }
 
             yield return AnimationHelper.FadeRoutine(_sceneMask, 1f, duration);
         }
@@ -167,7 +180,19 @@ namespace Framework.UI
         {
             if (_sceneMask == null) yield break;
 
-            yield return AnimationHelper.FadeRoutine(_sceneMask, 0f, duration);
+            if (_activeCurtain != null)
+            {
+                _maskImage.color = Color.clear;
+                yield return _activeCurtain.Play(false);
+                _sceneMask.alpha = 0f;
+                _maskImage.color = Color.black;
+                Object.Destroy(_activeCurtain.gameObject);
+                _activeCurtain = null;
+            }
+            else
+            {
+                yield return AnimationHelper.FadeRoutine(_sceneMask, 0f, duration);
+            }
 
             _sceneMask.blocksRaycasts = false;
             _sceneMask.gameObject.SetActive(false);

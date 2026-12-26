@@ -14,6 +14,7 @@ public partial class RelicItemModule
     public class CompsData : CompsDataBase
     {
         public Button btnRelic;
+        public Image imgShadow;
         public Image imgIcon;
         public Image imgNum;
         public TMP_Text txtNum;

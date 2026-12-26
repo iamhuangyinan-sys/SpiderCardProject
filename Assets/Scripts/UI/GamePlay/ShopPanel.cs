@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// 商店面板 —— 展示随机刷新的商品，购买后点继续进入下一层
 /// </summary>
-public partial class ShopPanel : NormalPanel
+public partial class ShopPanel : CardTrayPanel
 {
     /// <summary>列表里各格对应 ShopStore.goods 的下标（已售出的不进列表）</summary>
     private readonly List<int> _visibleGoods = new();
@@ -17,10 +17,6 @@ public partial class ShopPanel : NormalPanel
 
     /// <summary>提示用的颜色（不够钱 / 次数到上限）—— 和商品价格的红色保持一致</summary>
     private static readonly Color WarnColor = new Color(1f, 0.4f, 0.4f);
-
-    /// <summary>打开飞入 / 关闭飞出</summary>
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
 
     protected override void OnOpen()
     {

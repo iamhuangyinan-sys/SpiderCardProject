@@ -10,11 +10,12 @@ namespace Framework.UI
     /// 打开 / 关闭动画默认不开，需要动画的面板自行 override 开关（不用写动画代码）：
     ///   protected override bool FlyInOnOpen    => true;   // 打开（含 Hide 后重新 Show）时从下方飞入
     ///   protected override bool FlyOutOnClose  => true;   // 隐藏时向下方飞出，播完才真正隐藏
+    ///   protected override bool PopInOnOpen    => true;   // 打开时内容从下方弹起，停稳后接受点击
     ///   protected override bool FadeInOnOpen   => true;   // 打开时原地淡入（提示条 / Toast）
     ///   protected override bool FadeOutOnClose => true;   // 隐藏时原地淡出，播完才真正隐藏
     ///   protected override float FlyOffsetY    => 400f;   // 改位移距离
     ///   protected override float FadeDuration  => 0.2f;   // 改淡入淡出时长
-    /// 注：飞入自带淡入，与纯淡入二选一（飞入优先）
+    /// 入场只选一种，依次优先使用飞入、弹入、淡入。
     /// </summary>
     public abstract class NormalPanel : BasePanel
     {
@@ -33,6 +34,9 @@ namespace Framework.UI
 
         /// <summary>隐藏时是否播放「向下方飞出」动画（默认关，子类开启）</summary>
         protected virtual bool FlyOutOnClose => false;
+
+        /// <summary>仅让 FadeTarget 从下方弹入，独立背景留在原位。</summary>
+        protected virtual bool PopInOnOpen => false;
 
         /// <summary>打开时是否播放「原地淡入」动画（默认关，子类开启）</summary>
         protected virtual bool FadeInOnOpen => false;
@@ -59,6 +63,13 @@ namespace Framework.UI
             if (FlyInOnOpen)
             {
                 _transition = AnimationHelper.FlyInFromBottom(RectTransform, CanvasGroup, _baseAnchoredPos, FlyOffsetY);
+                return;
+            }
+
+            if (PopInOnOpen)
+            {
+                IsTransitioning = true;
+                _transition = AnimationHelper.PopInFromBelow(FadeTarget, () => IsTransitioning = false);
                 return;
             }
 

@@ -26,6 +26,7 @@ public partial class ShowCardItem : BaseListItem
         comps.modCard.OnHoverChanged = null;
         _feedback?.ResetFeedback();
         comps.modCard.Clear();
+        SetCopies(1);
     }
 
     /// <summary>牌面悬停变化 → 整个格子缩放</summary>
@@ -41,6 +42,14 @@ public partial class ShowCardItem : BaseListItem
     {
         comps.modCard.Bind(def, attributes, useInGameAttributes, face);
         comps.modCard.SetClickable(onClick, onRightClick);
+    }
+
+    /// <summary>列表只给重复牌显示纸边和张数，单张详情保持原样。</summary>
+    public void SetCopies(int count)
+    {
+        comps.imgEdge.gameObject.SetActive(count > 1);
+        comps.imgCopies.gameObject.SetActive(count > 1);
+        if (count > 1) comps.txtCopies.text = $"×{count}";
     }
 
     /// <summary>设置点击回调；传 null 表示不可点击（删牌选牌等场合用）</summary>

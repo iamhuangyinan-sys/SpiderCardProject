@@ -4,13 +4,13 @@ using Framework.Event;
 using Framework.Res;
 using Framework.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
-public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
+public partial class AddCardPanel : CardTrayPanel
 {
     private const string ItemPath = "Prefab/UI/GamePlay/Module/AddCardItemModule";
     private const string RewardItemPath = "Prefab/UI/GamePlay/Item/ShopCardItem";
-    private const float RewardItemScale = 1.15f;
-    private const float CardTransitionOffset = 96f;
+    private const float CardTransitionOffset = 24f;
     private const float OfferExitDuration = 0.12f;
     private const float RewardEnterDuration = 0.16f;
     private readonly List<AddCardItemModule> _items = new();
@@ -22,9 +22,6 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
     private Vector2 _cardListPosition;
     private Tween _cardTransition;
     private bool _claimAnimating;
-
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
 
     protected override void OnOpen()
     {
@@ -45,10 +42,13 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
         ShowState();
     }
 
-    protected override void OnHide()
+    protected override void OnHide() { }
+
+    protected override void OnDisable()
     {
         StopCardTransition();
         ClearRewardItems();
+        base.OnDisable();
     }
 
     protected override bool OnPanelClosing()
@@ -76,6 +76,9 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
     {
         ClearRewardItems();
         var selection = AddCardLevelManager.Instance.Selection;
+        // 购买前固定三类，购买后最多四张候选。保留空槽，领取时不改变其它牌的间距。
+        int count = selection?.candidates.Count ?? AddCardLevelManager.Instance.Offers.Count;
+        comps.imgLayout.GetComponent<HorizontalLayoutGroup>().spacing = count >= 4 ? 58f : 102f;
         RefreshTip();
         if (selection == null)
         {
@@ -169,7 +172,7 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
     private void ShowRewards(AddCardRewardSelection selection)
     {
         if (_rewardPrefab == null) return;
-        var slotSize = ((RectTransform)_rewardPrefab.transform).sizeDelta * RewardItemScale;
+        var slotSize = ((RectTransform)_rewardPrefab.transform).sizeDelta;
         for (int i = 0; i < selection.candidates.Count; i++)
         {
             int index = i;
@@ -185,7 +188,6 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
             var rect = item.RectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
-            rect.localScale = new Vector3(RewardItemScale, RewardItemScale, 1f);
             item.OnActivate();
             item.BindReward(selection.candidates[i], () => Claim(index), FinishRewardFlight);
             _rewardItems.Add(item);
@@ -234,7 +236,10 @@ public partial class AddCardPanel : NormalPanel, ISceneInputBlockPanel
         _rewardSlots.Clear();
     }
 
-    private void Skip() => AddCardLevelManager.Instance.Skip();
+    private void Skip()
+    {
+        if (!_claimAnimating && _cardTransition == null) AddCardLevelManager.Instance.Skip();
+    }
 
     private void RefreshPrices()
     {

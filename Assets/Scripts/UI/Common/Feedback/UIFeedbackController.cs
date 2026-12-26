@@ -90,7 +90,8 @@ public sealed class UIFeedbackController : MonoBehaviour
 
     private void ApplyEffects(bool immediate)
     {
-        if (!Application.isPlaying || !isActiveAndEnabled) return;
+        // 播放期间编辑器也能加载预制体。预览场景里的对象必须保留资产材质。
+        if (!isActiveAndEnabled || !Application.IsPlaying(gameObject)) return;
         if (effects == null) effects = GetComponents<UIFeedbackEffect>();
         var context = Context;
         foreach (var effect in effects)

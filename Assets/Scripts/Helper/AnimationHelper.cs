@@ -105,6 +105,36 @@ public static class AnimationHelper
         return seq;
     }
 
+    /// <summary>内容从下方弹入，停稳后开放点击。中途切场景也复原位置和比例。</summary>
+    public static Tween PopInFromBelow(CanvasGroup group, TweenCallback onComplete)
+    {
+        const float duration = .36f;
+        var rect = (RectTransform)group.transform;
+        var rest = rect.anchoredPosition;
+        var scale = rect.localScale;
+        rect.anchoredPosition = rest + Vector2.down * 320f;
+        rect.localScale = scale * .91f;
+        group.alpha = 0f;
+        group.interactable = true;
+        group.blocksRaycasts = false;
+
+        return DOTween.Sequence().SetUpdate(true)
+            .Join(rect.DOAnchorPos(rest, duration).SetEase(Ease.OutBack, 1.1f))
+            .Join(rect.DOScale(scale, duration).SetEase(Ease.OutBack, 1.7f))
+            .Join(group.DOFade(1f, .15f).SetEase(Ease.OutQuad))
+            .OnComplete(() =>
+            {
+                group.blocksRaycasts = true;
+                onComplete?.Invoke();
+            })
+            .OnKill(() =>
+            {
+                if (!rect) return;
+                rect.anchoredPosition = rest;
+                rect.localScale = scale;
+            });
+    }
+
     /// <summary>
     /// UI 面板向下方飞出：从 basePos 下滑到 basePos 下方 offsetY + 淡出，动画结束后回调。
     /// 结束时会把位置复位到 basePos，所以下次飞入的基准始终一致。

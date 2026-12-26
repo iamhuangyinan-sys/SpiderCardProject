@@ -8,13 +8,15 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
 
     private RelicConfig _config;
     private bool _isHovered;
+    private E_RelicEnum _id;
 
     public void Render(RelicState state)
     {
+        _id = state.Id;
         _config = RelicHelper.GetConfig(state.Id);
         var sprite = RelicResManager.Instance.GetIcon(state.Id);
-        comps.imgIcon.sprite = sprite;
-        comps.imgIcon.enabled = sprite != null;
+        comps.imgIcon.sprite = comps.imgShadow.sprite = sprite;
+        comps.imgIcon.enabled = comps.imgShadow.enabled = sprite != null;
 
         bool showCount = _config?.IsCount == true;
         comps.imgNum.gameObject.SetActive(showCount);
@@ -38,9 +40,19 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
             comps.imgIcon.rectTransform, tipDirection);
     }
 
-    protected override void OnBind() { }
+    private void ShowDetail()
+    {
+        HideTip();
+        ShowOneRelicPanel.ShowOwned(_id);
+    }
 
-    protected override void OnUnBind() => HideTip();
+    protected override void OnBind() => comps.btnRelic.onClick.AddListener(ShowDetail);
+
+    protected override void OnUnBind()
+    {
+        if (comps.btnRelic != null) comps.btnRelic.onClick.RemoveListener(ShowDetail);
+        HideTip();
+    }
 
     private void OnDisable() => HideTip();
 

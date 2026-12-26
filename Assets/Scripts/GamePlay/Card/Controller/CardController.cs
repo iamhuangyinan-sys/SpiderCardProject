@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SpiderCard.Table;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,9 +11,23 @@ public class CardController : MonoBehaviour
 {
     /// <summary>当前正在拖拽的 Controller（全局互斥，同一时刻只拖一串）</summary>
     private static CardController _activeDrag;
+    internal static bool Dragging => _activeDrag && _activeDrag._dragging;
+    internal static Transform Target { get; private set; }
+    internal static bool Accepts { get; private set; }
+    private static readonly RaycastHit[] Hits = new RaycastHit[128];
+    private static int _hitFrame = -1;
+    private static CardView _top;
+    private Vector3 _previousMouse;
+    private float _tilt;
+    private Vector3[] _releasePositions;
 
-    /// <summary>拖拽时临时抬高的层级偏移</summary>
-    private const int DragSortingOffset = 10000;
+    private void OnApplicationFocus(bool focus)
+    {
+        if (!focus && _activeDrag == this) CancelDrag();
+    }
+
+    /// <summary>手上新抓的牌始终在上一串回弹的牌之上。</summary>
+    private const int DragSortingOffset = 2 * CardAnimationHelper.FlySortingOffset;
 
     private CardView _view;
     private Camera _camera;
@@ -46,7 +61,11 @@ public class CardController : MonoBehaviour
 
     private void Update()
     {
-        if (Mouse.current == null || _view == null || _camera == null) return;
+        if (Mouse.current == null || _view == null || _camera == null)
+        {
+            if (_activeDrag == this) CancelDrag();
+            return;
+        }
 
         // 输入被锁（全屏面板遮挡 / 结算中 / 动画中）：正在拖的牌立即回弹，避免卡在半空
         if (!CardGameModule.Instance.CanCardInput)
@@ -88,29 +107,25 @@ public class CardController : MonoBehaviour
     }
 
     /// <summary>鼠标是否点中本牌，且本牌是所有命中牌里渲染最靠前的</summary>
-    private bool IsTopmostHit()
+    private bool IsTopmostHit() => Topmost(_camera) == _view;
+
+    internal static CardView Topmost(Camera camera)
     {
-        var ray = _camera.ScreenPointToRay(Mouse.current.position.ReadValue());
-        var hits = Physics.RaycastAll(ray);
-
-        CardView top = null;
-        int maxOrder = int.MinValue;
-
-        foreach (var hit in hits)
+        if (!camera || Mouse.current == null) return null;
+        if (_hitFrame == Time.frameCount) return _top;
+        _hitFrame = Time.frameCount;
+        _top = null;
+        int order = int.MinValue;
+        var ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        int count = Physics.RaycastNonAlloc(ray, Hits);
+        for (int i = 0; i < count; i++)
         {
-            var view = hit.collider.GetComponentInParent<CardView>();
-            if (view == null) continue;
-
-            // 牌的渲染序以 Bg 为基准（根节点上没有 SpriteRenderer）
-            int order = view.CurrentSortingOrder;
-            if (order > maxOrder)
-            {
-                maxOrder = order;
-                top = view;
-            }
+            var view = Hits[i].collider.GetComponentInParent<CardView>();
+            if (!view || view.CurrentSortingOrder <= order) continue;
+            order = view.CurrentSortingOrder;
+            _top = view;
         }
-
-        return top == _view;
+        return _top;
     }
 
     /// <summary>开始拖拽：牌包牌拖单张，列牌由 CardRuleManager 判定合法牌串</summary>
@@ -147,6 +162,7 @@ public class CardController : MonoBehaviour
             return;
         }
 
+        _releasePositions = new Vector3[_draggedCards.Count];
         _dragStartPositions = new Vector3[_draggedCards.Count];
         _dragStartSortingOrders = new int[_draggedCards.Count];
         for (int i = 0; i < _draggedCards.Count; i++)
@@ -154,6 +170,10 @@ public class CardController : MonoBehaviour
             var view = GetDragView(i);
             if (view == null) continue;
 
+            view.IsHeld = true;
+            view.LandingTime = 0;
+            view.ShowLandingEffect = false;
+            view.LandingOffset = Vector3.zero;
             _dragStartPositions[i] = view.transform.position;
 
             // 记录原始排序，并临时抬到高层（避免拖拽时被其他牌遮挡）
@@ -163,6 +183,8 @@ public class CardController : MonoBehaviour
         }
 
         Vector3 mouseWorld = ScreenToWorldPlane(Mouse.current.position.ReadValue());
+        _previousMouse = mouseWorld;
+        _tilt = 0;
         _dragOffset = transform.position - mouseWorld;
 
         // 拖起编排：锚点牌发光+投影+影子偏移，其余牌只发光
@@ -184,15 +206,38 @@ public class CardController : MonoBehaviour
     private void UpdateDrag()
     {
         Vector3 mouseWorld = ScreenToWorldPlane(Mouse.current.position.ReadValue());
-        Vector3 anchorTarget = mouseWorld + _dragOffset + CardAnimationHelper.LiftOffset;
-
+        float dt = Mathf.Max(.001f,Time.unscaledDeltaTime);
+        float speed = (mouseWorld.x-_previousMouse.x)/dt;
+        _previousMouse = mouseWorld;
+        _tilt = CardSurfaceMotion.Tilt(_tilt,speed,dt);
+        // 绕实际按下点转动整串，长串限制摆幅。
+        float roll = _tilt / (1 + .08f*(_draggedCards.Count-1));
+        var turn = Quaternion.AngleAxis(roll*Mathf.Rad2Deg,Vector3.forward);
         for (int i = 0; i < _draggedCards.Count; i++)
         {
             var view = GetDragView(i);
-            if (view == null) continue;
+            if (!view) continue;
+            view.Tilt = roll;
+            var rel = _dragStartPositions[i] - _dragStartPositions[0];
+            view.SetPosition(mouseWorld + turn*(_dragOffset+rel));
+        }
 
-            Vector3 rel = _dragStartPositions[i] - _dragStartPositions[0];
-            view.SetPosition(anchorTarget + rel);
+        var table = CardViewManager.Instance;
+        int pocket = table.GetPocketIndexAt(mouseWorld);
+        int column = table.GetColumnIndexAt(mouseWorld);
+        var rules = CardRuleManager.Instance;
+        Target = null;
+        if (pocket >= 0 && (!_dragFromPocket || pocket != _dragPocketIndex))
+        {
+            Accepts = _dragFromPocket ? rules.CanMoveBetweenPockets(_dragPocketIndex,pocket)
+                : _draggedCards.Count == 1 && rules.CanMoveToPocket(_draggedCards[0],pocket);
+            Target = table.DropTarget(pocket,-1);
+        }
+        else if (column >= 0 && (_dragFromPocket || column != _view.columnIndex))
+        {
+            // 包中手牌也是同一组单张数据，直接复用，避免悬停每帧创建 List。
+            Accepts = rules.CanMove(_draggedCards,column,out _);
+            if (Accepts) Target = table.DropTarget(-1,column);
         }
     }
 
@@ -209,7 +254,9 @@ public class CardController : MonoBehaviour
         for (int i = 0; i < _draggedCards.Count; i++)
         {
             var view = GetDragView(i);
-            if (view != null) CardAnimationHelper.DropCard(view);
+            if (!view) continue;
+            _releasePositions[i] = view.transform.position;
+            CardAnimationHelper.DropCard(view);
         }
 
         Vector3 mouseWorld = ScreenToWorldPlane(Mouse.current.position.ReadValue());
@@ -259,7 +306,7 @@ public class CardController : MonoBehaviour
 
         if (!moved)
         {
-            // 回弹：恢复原始排序与位置（影子由 DropCard 恢复）
+            // 立即恢复命中位置与排序，牌面由 TablePresentation 在回弹结束后降回原层。
             for (int i = 0; i < _draggedCards.Count; i++)
             {
                 var view = GetDragView(i);
@@ -269,6 +316,16 @@ public class CardController : MonoBehaviour
             }
         }
 
+        // 移牌可能回收整列，落牌位置须按原数据找到新 View，避免把回弹留给下一张牌。
+        for (int i=0; i<_draggedCards.Count; i++)
+        {
+            var view = CardViewManager.Instance.FindOnTable(_draggedCards[i]);
+            if (!view) continue;
+            // 回弹也要用松手时间插值归位，只有移牌成功才触发落地特效。
+            view.LandingTime = Time.unscaledTime;
+            view.ShowLandingEffect = moved;
+            view.LandingOffset = _releasePositions[i]-view.transform.position;
+        }
         ResetDragState();
     }
 
@@ -300,6 +357,9 @@ public class CardController : MonoBehaviour
     {
         _dragging = false;
         _usedFreeDrag = false;
+        Target = null;
+        Accepts = false;
+        _releasePositions = null;
         _draggedCards = null;
         _dragStartPositions = null;
         _dragStartSortingOrders = null;

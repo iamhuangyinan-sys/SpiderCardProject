@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// 关卡资源管理器 —— 读 LevelTypeConfig 记录图标路径并预热，按类型 id 提供 Icon
-/// 图标缓存/引用计数由 ResManager 负责，这里只维护「类型 id → 资源路径」的配表映射
+/// 优先从地图版画图集中按配表的图标名取图，新类型没有对应切片时仍加载独立图标。
 ///
 /// 使用方式：
 ///   var sprite = LevelResManager.Instance.GetIcon(E_LevelTypeEnum.Shop);
@@ -17,6 +17,7 @@ public class LevelResManager : ManagerBase<LevelResManager>
 
     /// <summary>类型 id → 完整资源路径</summary>
     private readonly Dictionary<int, string> _iconPaths = new();
+    private readonly Dictionary<int, Sprite> _tokens = new();
 
     protected override void OnInit()
     {
@@ -27,11 +28,13 @@ public class LevelResManager : ManagerBase<LevelResManager>
     {
         // 图标为关卡常驻资源，统一交给 ResManager.ClearAll / UnloadUnusedAssets 释放
         _iconPaths.Clear();
+        _tokens.Clear();
     }
 
     /// <summary>读 LevelTypeConfig，同步预热全部关卡类型图标。</summary>
     private void PreloadIcons()
     {
+        var atlas = Resources.LoadAll<Sprite>("GamePlay/Level/Engravings");
         foreach (var cfg in ConfigHelper.GetAll<LevelTypeConfig>())
         {
             if (cfg == null) continue;
@@ -39,15 +42,25 @@ public class LevelResManager : ManagerBase<LevelResManager>
 
             if (!string.IsNullOrWhiteSpace(cfg.IconImage))
             {
-                string path = IconRoot + cfg.IconImage.Trim();
+                string name = cfg.IconImage.Trim();
+                var token = System.Array.Find(atlas, s => s.name == name);
+                if (token)
+                {
+                    _tokens[type] = token;
+                    continue;
+                }
+                string path = IconRoot + name;
                 _iconPaths[type] = path;
                 ResManager.Instance.Load<Sprite>(path);
             }
         }
     }
 
-    /// <summary>取类型图标（走 ResManager 缓存，加载中会自动转同步）</summary>
+    public bool IsEngraving(int levelType) => _tokens.ContainsKey(levelType);
+
+    /// <summary>按类型取地图版画或单独配置的图标。</summary>
     public Sprite GetIcon(int levelType) =>
+        _tokens.TryGetValue(levelType, out var token) ? token :
         _iconPaths.TryGetValue(levelType, out var path) ? ResManager.Instance.Load<Sprite>(path) : null;
 
     /// <summary>取类型图标（枚举版本）</summary>

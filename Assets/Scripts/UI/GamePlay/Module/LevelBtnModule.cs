@@ -1,13 +1,14 @@
 using System;
 using System.Collections;
 using System.Text;
+using DG.Tweening;
 using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// 关卡选择按钮模组 —— 显示关卡图标和锁定状态，悬停时显示关卡名称和信息。
+/// 关卡选择按钮模组 —— 显示关卡版画、可选墨圈和位置标记，悬停时显示关卡名称和信息。
 ///
 /// btn_Level 的 Feedback 负责交互缩放和呼吸；业务只设置是否需要提醒。
 /// 提示单独接收指针进出，使不可点击的锁定/已走过关卡仍能查看信息。
@@ -21,7 +22,7 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
     /// <summary>
     /// 点击回调 —— 由 LevelPanel 赋值。
-    /// 选关流程包含「刷白路线 + 停留一小段再进关」，统一交给面板处理
+    /// 选关流程包含「点亮路线 + 停留一小段再进关」，统一交给面板处理
     /// </summary>
     public Action<RunLevelData> OnClickLevel;
     internal LevelPanel MapPanel { private get; set; }
@@ -29,14 +30,18 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     private RunLevelData _cfg;
     private Image _imgIcon;
     private Coroutine _pendingTip;
+    private Tween _stroke;
 
-    [SerializeField, Tooltip("未解锁或地图查看时的图标颜色乘数；与是否可点击分开控制")]
+    [SerializeField, Tooltip("未解锁或地图查看时的墨色；与是否可点击分开控制")]
     private Color lockedColor = new Color(0.78431374f, 0.78431374f, 0.78431374f, 0.5019608f);
 
+    [SerializeField] private Color visitedColor = new Color32(165, 37, 17, 255);
+    [SerializeField] private Material printInk;
     private Color _normalIconColor;
 
     /// <summary>进关停留期间屏蔽点击（只挡点击，外观仍按解锁 / 走过的状态）</summary>
     private bool _clickBlocked;
+    private bool _available;
 
     /// <summary>屏蔽期间是否把「可选但没走过」的关卡一并置灰（地图查看模式用）</summary>
     private bool _greyOutWhenBlocked;
@@ -54,7 +59,7 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
     protected override void OnUnBind()
     {
-        comps.btnLevel.onClick.RemoveListener(OnClick);
+        if (comps.btnLevel) comps.btnLevel.onClick.RemoveListener(OnClick);
 
         OnClickLevel = null;      // 模组会进对象池复用，回调必须清掉
 
@@ -87,10 +92,9 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
     private void RefreshIcon()
     {
         var sprite = _cfg != null ? LevelResManager.Instance.GetIcon(_cfg.LevelType) : null;
-        if (_imgIcon != null)
-            _imgIcon.sprite = sprite;
-        if (comps.imgShadow != null)
-            comps.imgShadow.sprite = sprite;
+        if (_imgIcon == null) return;
+        _imgIcon.sprite = sprite;
+        _imgIcon.material = sprite && LevelResManager.Instance.IsEngraving(_cfg.LevelType) ? printInk : null;
     }
 
     /// <summary>当前绑定的关卡 id（未绑定时为 null）</summary>
@@ -130,24 +134,35 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
         // 被屏蔽 + 要求置灰（地图查看）时，可选但没走过的关卡也当灰的
         bool dimmed = _clickBlocked && _greyOutWhenBlocked;
-        bool bright = visited || (clickable && !dimmed);
+        _available = clickable && !dimmed && !visited;
 
         comps.btnLevel.interactable = clickable && !_clickBlocked;
         // 池化重绑会清空 Feedback；即使按钮的 interactable 没有变化，也同步有效禁用状态。
         _feedback?.SetInteractable(comps.btnLevel.IsInteractable());
 
-        // 亮/灰属于地图业务状态：已走过的关卡不可点击，但仍保持明亮。
-        // 不再使用 Button.colors，也不挂 UIColorEffect，避免两个入口同时改图标颜色。
-        if (_imgIcon != null) _imgIcon.color = bright ? _normalIconColor : _normalIconColor * lockedColor;
+        // 朱墨记录足迹，未走过且可以选择的节点另加一圈手绘标记。
+        if (_imgIcon != null)
+            _imgIcon.color = visited ? visitedColor : _available ? _normalIconColor : lockedColor;
+        comps.imgShadow.enabled = _available && !comps.imgArrow.gameObject.activeSelf;
 
         // 只有真正可点的关卡才呼吸；进关停留期间停掉
         _feedback?.SetAttention(clickable && !_clickBlocked);
     }
 
     /// <summary>标注「玩家在这里」（具体定位由面板统一刷新）</summary>
-    public void SetPlayerHere(bool value)
+    public void SetPlayerHere(bool value, float drawDuration = 0f)
     {
-        if (comps.imgArrow != null) comps.imgArrow.gameObject.SetActive(value);
+        _stroke?.Kill();
+        _stroke = null;
+        comps.imgArrow.gameObject.SetActive(value);
+        // 只在玩家确认关卡时跟随笔声画圈。读档、查看和池化重绑直接显示成品。
+        if (value && drawDuration > 0f)
+        {
+            comps.imgArrow.fillAmount = 0;
+            _stroke = comps.imgArrow.DOFillAmount(1f, drawDuration).SetEase(Ease.InOutSine).SetUpdate(true);
+        }
+        else comps.imgArrow.fillAmount = 1f;
+        comps.imgShadow.enabled = _available && !value;
     }
 
     private static string GetTypeName(int levelType)
@@ -160,9 +175,9 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (MapPanel != null && MapPanel.IsFlyingIn)
+        if (MapPanel != null && MapPanel.IsUnrolling)
         {
-            _pendingTip ??= StartCoroutine(ShowTipAfterFlyIn());
+            _pendingTip ??= StartCoroutine(ShowTipAfterUnroll());
             return;
         }
 
@@ -171,7 +186,12 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
 
     public void OnPointerExit(PointerEventData eventData) => HideTip();
 
-    private void OnDisable() => HideTip();
+    private void OnDisable()
+    {
+        _stroke?.Kill();
+        _stroke = null;
+        HideTip();
+    }
 
     internal void HideTip()
     {
@@ -184,9 +204,9 @@ public partial class LevelBtnModule : BaseModule, IPointerEnterHandler, IPointer
         HoverTipHelper.Hide(this);
     }
 
-    private IEnumerator ShowTipAfterFlyIn()
+    private IEnumerator ShowTipAfterUnroll()
     {
-        while (MapPanel != null && MapPanel.IsFlyingIn)
+        while (MapPanel != null && MapPanel.IsUnrolling)
             yield return null;
 
         _pendingTip = null;

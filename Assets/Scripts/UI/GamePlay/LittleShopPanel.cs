@@ -5,16 +5,13 @@ using Framework.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-public partial class LittleShopPanel : NormalPanel, ISceneInputBlockPanel
+public partial class LittleShopPanel : CardTrayPanel
 {
     private const string ItemPath = "Prefab/UI/GamePlay/Item/ShopCardItem";
-    private const float ItemScale = 1.15f;
     private readonly List<ShopCardItem> items = new();
     private GameObject itemPrefab;
     private bool choosing;
     public Action OnFinished;
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
 
     protected override void OnOpen()
     {
@@ -48,11 +45,10 @@ public partial class LittleShopPanel : NormalPanel, ISceneInputBlockPanel
         for (int i = 0; i < goods.Count; i++)
         {
             int index = i;
-            var item = Instantiate(itemPrefab, comps.imgLayout.transform).GetComponent<ShopCardItem>();
+            var item = Instantiate(itemPrefab, comps.imgLayout.transform, false).GetComponent<ShopCardItem>();
             var rect = item.RectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.localScale = new Vector3(ItemScale, ItemScale, 1f);
-            float spacing = rect.sizeDelta.x * ItemScale + (layout != null ? layout.spacing : 80f);
+            float spacing = rect.sizeDelta.x + (layout != null ? layout.spacing : 80f);
             rect.anchoredPosition = new Vector2((i - (goods.Count - 1) * 0.5f) * spacing, 0f);
             item.OnActivate();
             item.Bind(i, goods[i], () => Buy(index), () => OnFinished?.Invoke());

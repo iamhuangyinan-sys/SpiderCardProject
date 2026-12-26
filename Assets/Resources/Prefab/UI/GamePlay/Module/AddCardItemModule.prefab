@@ -35,7 +35,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 150, y: 195}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &929000000000000007
 CanvasRenderer:
@@ -117,7 +117,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 150, y: 300}
+  m_SizeDelta: {x: 154, y: 314}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &618980218265223707
 MonoBehaviour:
@@ -131,7 +131,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 46c60c9393cbf3140aaad7d0dea6072b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AddCardItemModule
-  unaffordableColor: {r: 1, g: 0.4, b: 0.4, a: 1}
+  unaffordableColor: {r: 1, g: 0.6, b: 0.5137255, a: 1}
 --- !u!114 &4545835423077645721
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -199,12 +199,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a8d9b2c6090ec14d85f0639c274807f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIScaleEffect
-  duration: 0.1
-  ease: 6
+  duration: 0.13
+  ease: 9
   target: {fileID: 1599880735354118259}
   hoverWhenDisabled: 0
   normal: 1
-  hovered: 1.3
+  hovered: 1.075
   pressed: 1
   focused: 1
   disabled: 1
@@ -329,9 +329,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d1a46d00ae5b55e41ba77b142c623aeb, type: 3}
+  m_Sprite: {fileID: 1165392592, guid: ed574abb10e9d4b458eea048e7c09de1, type: 3}
   m_Type: 0
-  m_PreserveAspect: 1
+  m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -396,7 +396,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 150, y: 300}
+  m_SizeDelta: {x: 154, y: 314}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1033070545027542627
 MonoBehaviour:
@@ -500,7 +500,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 0.85882354, b: 0.5803922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -611,7 +611,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 150, y: 195}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1152952213823533220
 CanvasRenderer:
@@ -706,11 +706,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
     m_Left: 0
-    m_Right: 10
+    m_Right: 0
     m_Top: 0
     m_Bottom: 0
   m_ChildAlignment: 4
-  m_Spacing: 0
+  m_Spacing: 5
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
@@ -753,7 +753,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -845,7 +845,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColor: {r: 1, g: 0.85882354, b: 0.5803922, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -942,7 +942,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 52.5}
-  m_SizeDelta: {x: 150, y: 195}
+  m_SizeDelta: {x: 154, y: 209}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7672505369073378289
 CanvasRenderer:
@@ -1016,6 +1016,6 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -150}
-  m_SizeDelta: {x: 150, y: 300}
+  m_AnchoredPosition: {x: 0, y: -157}
+  m_SizeDelta: {x: 154, y: 314}
   m_Pivot: {x: 0.5, y: 0.5}

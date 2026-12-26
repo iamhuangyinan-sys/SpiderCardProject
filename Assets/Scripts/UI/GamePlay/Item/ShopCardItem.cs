@@ -32,16 +32,6 @@ public partial class ShopCardItem : BaseListItem
     /// <summary>买不起时价格文字的颜色</summary>
     [SerializeField] private Color unaffordableColor = new Color(1f, 0.4f, 0.4f);
 
-    /// <summary>点数列表达到这个数量时，打折角标要下移避让</summary>
-    private const int DiscountShiftRankCount = 4;
-
-    /// <summary>打折角标下移的距离（像素，正数 = 往下移）</summary>
-    [SerializeField] private float discountShiftY = 30f;
-
-    /// <summary>打折角标的初始位置（预制体上的值，只记一次）</summary>
-    private Vector2 _discountBasePos;
-    private bool _discountPosCaptured;
-
     private UIFeedbackController _feedback;
     private bool _flying;
 
@@ -55,12 +45,6 @@ public partial class ShopCardItem : BaseListItem
         {
             _coinDefaultColor = comps.txtCoin.color;
             _coinColorCaptured = true;
-        }
-
-        if (!_discountPosCaptured)
-        {
-            _discountBasePos = comps.imgDiscount.rectTransform.anchoredPosition;
-            _discountPosCaptured = true;
         }
 
         comps.modCard.OnHoverChanged = OnCardHover;
@@ -135,25 +119,9 @@ public partial class ShopCardItem : BaseListItem
 
         comps.txtCoin.text = price.ToString();
         comps.imgDiscount.gameObject.SetActive(goods.discount);
-        ApplyDiscountPos(goods);
 
         if (!RunManager.Instance.IsEnough(price)) comps.txtCoin.color = unaffordableColor;
         else comps.txtCoin.color = goods.discount ? discountColor : _coinDefaultColor;
-    }
-
-    /// <summary>
-    /// 打折角标位置：点数列表长（≥4 个）时会和角标重叠，角标往下让一截；否则回原位
-    /// </summary>
-    private void ApplyDiscountPos(ShopGoods goods)
-    {
-        if (!_discountPosCaptured) return;
-
-        bool needShift = goods.discount
-            && goods.def.ranks != null
-            && goods.def.ranks.Count >= DiscountShiftRankCount;
-
-        comps.imgDiscount.rectTransform.anchoredPosition =
-            needShift ? _discountBasePos + new Vector2(0f, -discountShiftY) : _discountBasePos;
     }
 
     private void PreviewCard()

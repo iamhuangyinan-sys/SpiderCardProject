@@ -115,7 +115,8 @@ namespace Framework.Pool
             if (_pools.TryGetValue(prefabPath, out var pool) && pool.available.Count > 0)
             {
                 var obj = pool.available.Pop();
-                pool.inUse.Add(obj);
+                // 预生成的实例直接进入闲置栈，首次取用时也要登记所属池。
+                MarkInUse(prefabPath, obj);
                 return obj;
             }
             return null;
@@ -169,6 +170,7 @@ namespace Framework.Pool
             while (pool.available.Count > 0)
             {
                 var obj = pool.available.Pop();
+                _instanceToPath.Remove(obj);
                 if (obj != null) Object.DestroyImmediate(obj);
             }
 

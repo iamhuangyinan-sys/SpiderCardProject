@@ -21,11 +21,30 @@ using UnityEngine;
 /// </summary>
 public class CardView : MonoBehaviour
 {
+    // 正常牌与临时动画牌都按当前实际显示的正反面更新。无效定义表示牌背。
+    internal static event System.Action<CardView, CardDef, IReadOnlyList<E_CardAttributeEnum>> FaceChanged;
+    internal bool IsHeld;
+    internal float Tilt;
+    internal Vector3 LandingOffset;
+    internal float LandingTime;
+    internal bool ShowLandingEffect;
+
     /// <summary>绑定的卡牌数据（单向引用）</summary>
     public CardData data { get; private set; }
 
     /// <summary>所在列索引（-1 = 未分配）</summary>
     public int columnIndex { get; set; } = -1;
+
+    /// <summary>叠牌时真实露出的印刷高度，独立牌和列尾保留整张。</summary>
+    internal float ExposedHeight { get; private set; } = CardHeaderLayout.Full;
+    internal float HoverRoom { get; private set; } = float.PositiveInfinity;
+
+    internal void SetExposure(float height = CardHeaderLayout.Full, float above = 0)
+    {
+        ExposedHeight = height;
+        // 给上一张明牌保留印刷边距，尤其是紧贴牌边的花色和第二枚印章。
+        HoverRoom = above > 0 ? CardHeaderLayout.HoverClearance(above)*.01f : float.PositiveInfinity;
+    }
 
     // ===== 牌面 =====
     private SpriteRenderer _bgRenderer;
@@ -146,6 +165,7 @@ public class CardView : MonoBehaviour
     private void CacheSortingOffsets()
     {
         int baseOrder = _bgRenderer != null ? _bgRenderer.sortingOrder : 0;
+        CurrentSortingOrder = baseOrder;
 
         _sortingTargets.Clear();
         AddSortingTarget(_bgRenderer, baseOrder);
@@ -225,8 +245,14 @@ public class CardView : MonoBehaviour
     /// <summary>解绑数据（回收前调用，避免持有脏数据）</summary>
     public void Unbind()
     {
+        IsHeld = false;
+        Tilt = 0;
+        LandingTime = 0;
+        ShowLandingEffect = false;
+        LandingOffset = Vector3.zero;
         data = null;
         columnIndex = -1;
+        SetExposure();
     }
 
     /// <summary>设置世界坐标</summary>
@@ -238,14 +264,15 @@ public class CardView : MonoBehaviour
     /// <summary>设置渲染排序（整张牌所有层一起平移，相对层级由预制体决定）</summary>
     public void SetSortingOrder(int order)
     {
+        CurrentSortingOrder = order;
         foreach (var (renderer, offset) in _sortingTargets)
         {
             if (renderer != null) renderer.sortingOrder = order + offset;
         }
     }
 
-    /// <summary>当前渲染排序（以 Bg 为基准）</summary>
-    public int CurrentSortingOrder => _bgRenderer != null ? _bgRenderer.sortingOrder : 0;
+    /// <summary>命中和重新抓牌使用的排序，不含印刷牌面回弹期间的临时抬升。</summary>
+    public int CurrentSortingOrder { get; private set; }
 
     // ==================== 刷新表现 ====================
 
@@ -308,6 +335,7 @@ public class CardView : MonoBehaviour
         SetImageY(_attributeSprites.Count > 0
             ? AttributeImageY
             : (face.HasMultiSuit ? MultiSuitImageY : 0f));
+        FaceChanged?.Invoke(this, def, attributes);
     }
 
     /// <summary>画反面：只显示牌背，其余全部隐藏</summary>
@@ -321,6 +349,7 @@ public class CardView : MonoBehaviour
         if (_multiSuitGo != null) _multiSuitGo.SetActive(false);
         if (_multiRankGo != null) _multiRankGo.SetActive(false);
         if (_attributeGo != null) _attributeGo.SetActive(false);
+        FaceChanged?.Invoke(this, default, null);
     }
 
     /// <summary>只改图案节点的 y（x / z 保持预制体上设的）</summary>

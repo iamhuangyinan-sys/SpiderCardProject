@@ -1,7 +1,8 @@
 using System;
 using Framework.UI;
+using TMPro;
 
-public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel
+public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel, ITextPreprocessor
 {
     private string _tipId;
     private bool _useOwnBackdrop;
@@ -10,7 +11,7 @@ public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel
     private Action _onCancel;
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
 
-    protected override bool FadeInOnOpen => true;
+    protected override bool PopInOnOpen => true;
     protected override bool FadeOutOnClose => true;
 
     internal void Configure(string tipId, bool useOwnBackdrop, bool closeBeforeConfirm, Action onConfirm, Action onCancel)
@@ -24,6 +25,7 @@ public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
+        comps.txtTip.textPreprocessor = this;
         comps.btnConfirm.onClick.AddListener(OnClickConfirm);
         comps.btnCancel.onClick.AddListener(OnClickCancel);
         RefreshContent();
@@ -46,6 +48,14 @@ public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel
     {
         comps.btnConfirm.onClick.RemoveListener(OnClickConfirm);
         comps.btnCancel.onClick.RemoveListener(OnClickCancel);
+    }
+
+    // 将问题和操作后果分行，保留本地化原文及已有的手动换行。
+    string ITextPreprocessor.PreprocessText(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Contains('\n')) return text;
+        int pause = text.LastIndexOf('，');
+        return pause > 0 && pause < text.Length - 1 ? text.Insert(pause + 1, "\n") : text;
     }
 
     private void RefreshContent()

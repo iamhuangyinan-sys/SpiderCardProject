@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>按相机可见范围排版。参考高度 1080，所有物理命中和拖动使用同一份世界坐标。</summary>
+internal readonly struct CardTableLayout
+{
+    internal const float Width = 1.4f, Height = 1.9f;
+    internal readonly Vector3 First, Stock, Waste;
+    internal readonly float Pitch, Scale, SideScale;
+    private readonly float _pocketPitch;
+    internal readonly int Columns, Pockets;
+    internal readonly Vector2 Viewport;
+
+    internal CardTableLayout(Camera camera, int columns, int pockets)
+    {
+        Columns = Mathf.Max(1,columns);
+        Pockets = pockets;
+        Viewport = new Vector2(camera.pixelWidth,camera.pixelHeight);
+        var depth = -camera.transform.position.z;
+        Vector3 upper = camera.ViewportToWorldPoint(new Vector3(0,1,depth));
+        Vector3 lower = camera.ViewportToWorldPoint(new Vector3(1,0,depth));
+        float px = (upper.y-lower.y)/1080;
+        float width = lower.x-upper.x;
+        float side = Mathf.Min(117*px,width*.072f);
+        SideScale = side/Width;
+        float top = upper.y-177*px;
+        float bottom = lower.y+42*px;
+        float sideX = upper.x+40*px+side*.5f;
+        Stock = new Vector3(sideX,top-Height*SideScale*.5f,0);
+        Waste = new Vector3(sideX,bottom+Height*SideScale*.5f,0);
+        // 从发牌堆下方依次放置，剩余空间留在弃牌堆上方。只有空间不足时才收窄间距。
+        _pocketPitch = Mathf.Min(Height*SideScale+14*px,(Stock.y-Waste.y)/(Pockets+1));
+
+        float left = sideX+side*.5f+29*px;
+        float available = lower.x-36*px-left;
+        float gap = Mathf.Min(9*px,available*.064f/Columns);
+        float card = Mathf.Min(154*px,(available-(Columns-1)*gap)/Columns);
+        Scale = card/Width;
+        Pitch = card + gap;
+        float pad = (available-card-(Columns-1)*Pitch)*.5f;
+        First = new Vector3(left+pad+card*.5f,top-Height*Scale*.5f,0);
+    }
+
+    internal Vector3 Pocket(int index) => Stock + Vector3.down * (_pocketPitch*(index+1));
+
+    internal bool InPocket(Vector3 point, int index)
+    {
+        var offset = point-Pocket(index);
+        return Mathf.Abs(offset.x) <= Width*SideScale*.55f && Mathf.Abs(offset.y) <= Height*SideScale*.54f;
+    }
+}
+
+/// <summary>牌头和叠放共用 140 × 190 的印刷坐标。右边每张书签占一格，双层回收书签仍为一格。</summary>
+internal readonly struct CardHeaderLayout
+{
+    internal const float Full = 190;
+    internal const float RankY = 19, SuitY = 45, SealY = 19, SealPitch = 28;
+    internal const float SealWidth = 25, RibbonHeight = 32, Padding = 4;
+    internal readonly float Height;
+    internal readonly int BadgeRows;
+    internal readonly bool FitsLine;
+    private readonly float _extraDrop;
+    internal readonly float LeftScale;
+
+    internal CardHeaderLayout(int ranks, int suits, int ribbons, int stamps, bool doubled)
+    {
+        this = default;
+        ranks = Mathf.Max(1,ranks); // 无点数仍要给占位印记留出一格。
+        int badges = ribbons + stamps;
+        // 先占右上两格，第三枚起向左换列。宽牌头最多排两列，避免盖住副点数。
+        int columns = Mathf.Max(ranks,suits) >= 3 ? 2 : 3;
+        BadgeRows = badges <= 2 ? Mathf.Max(1,badges) : Mathf.Max(2,(badges+columns-1)/columns);
+        _extraDrop = (ribbons > 1 ? 6 : 0) + (doubled ? 4 : 0);
+        float indexEnd = Mathf.Max(34+18*(ranks-1),32+19*(suits-1));
+        float indexSpace = 120 - 27*((Mathf.Max(1,badges)-1)/BadgeRows) - SealWidth*.5f - 1.5f;
+        LeftScale = Mathf.Min(1,indexSpace/indexEnd);
+        float left = suits == 0 ? 44 : SuitY + 10;
+        float right = 0;
+        for (int i=0; i<badges; i++)
+        {
+            float edge = BadgeY(i,i<ribbons) + (i<ribbons ? RibbonHeight : SealWidth)*.5f;
+            if (i == 0 && doubled) edge += 4;
+            right = Mathf.Max(right,edge);
+        }
+        Height = Mathf.Max(left,right) + Padding;
+
+        // 一行时，点数、分隔线、花色在左，技能和属性从右侧向内排。
+        float lineWidth = 28 + 17*(ranks-1) + 8 + 18 + 15*Mathf.Max(0,suits-1);
+        FitsLine = lineWidth + 23*badges <= 128;
+    }
+
+    internal float BadgeY(int index, bool ribbon)
+    {
+        int row = index % BadgeRows;
+        return SealY + row*SealPitch - (ribbon ? 2 : 0) + (row > 0 ? _extraDrop : 0);
+    }
+    internal bool SingleLine(float exposed) => FitsLine && exposed < Mathf.Min(54,Height*.9f);
+    internal float Minimum => FitsLine ? 30 : Height*.76f;
+    internal static float HoverClearance(float above) => Mathf.Min(Padding*.5f,above*.03f);
+}
+
+/// <summary>每列复用一份排版结果。偏移、可读区域和拖牌跨度都从这里取。</summary>
+internal sealed class CardColumnLayout
+{
+    private const float FaceGap = 5f;
+
+    private struct Row
+    {
+        public float Natural, Minimum, Offset;
+    }
+
+    private Row[] _rows = System.Array.Empty<Row>();
+    private int _count;
+    internal float Offset(int row) => _rows[row].Offset;
+    internal float Exposed(int row) => row+1 < _count ? Offset(row+1)-Offset(row) : CardHeaderLayout.Full;
+
+    // 先压缩可换行的明牌，再收紧牌背。极端长列按最小可读高度同比缩放，末张始终完整。
+    internal int Arrange(List<CardData> column, float available, bool printed)
+    {
+        int oldCount = _count;
+        _count = column.Count;
+        if (_rows.Length < _count) System.Array.Resize(ref _rows,Mathf.NextPowerOfTwo(_count));
+        float natural = 0, minimum = 0, backs = 0;
+        int faceRows = 0;
+        for (int i=0; i<_count-1; i++)
+        {
+            var card = column[i];
+            ref Row row = ref _rows[i];
+            if (!card.isFaceUp)
+            {
+                row.Natural = 30;
+                row.Minimum = 16;
+                backs += row.Natural-row.Minimum;
+            }
+            else
+            {
+                faceRows++;
+                int stamps = 0;
+                if (card.attributes != null)
+                    foreach (var attr in card.attributes)
+                        if (CardFaceHelper.IsAttributeVisibleInGame(attr)) stamps++;
+                int ribbons = (card.def.HasSkill ? 1 : 0) + (card.flipSkill != E_FlipSkillEnum.None ? 1 : 0);
+                if (printed && card.def.IsValid && SpiderCard.Table.TablePainter.CanPrint(card.def,card.suits,card.ranks))
+                {
+                    var header = new CardHeaderLayout(card.ranks.Count,card.suits.Count,ribbons,stamps,
+                        card.placeSkill == E_PlaceSkillEnum.SuperRecycle);
+                    row.Natural = header.Height;
+                    row.Minimum = header.Minimum;
+                }
+                else
+                {
+                    // 沿用精灵的牌（如变换牌）仍有独立的第三行图标。
+                    row.Natural = row.Minimum = ribbons + stamps > 0 ? 90 : 65;
+                }
+            }
+            natural += row.Natural;
+            minimum += row.Minimum;
+        }
+
+        // 只用空余高度给明牌角标下方留白，列满时先收回留白，保持原有牌头尺寸。
+        float gap = faceRows > 0 ? Mathf.Clamp((available-natural)/faceRows,0,FaceGap) : 0;
+        float spare = Mathf.Max(0,available-minimum);
+        float backSpace = backs > 0 ? Mathf.Min(1,spare/backs) : 1;
+        float faces = natural-minimum-backs;
+        float faceSpace = faces > 0 ? Mathf.Clamp01((spare-backs)/faces) : 1;
+        float scale = minimum > available ? available/minimum : 1;
+        int firstMoved = _count;
+        float offset = 0;
+        for (int i=0; i<_count; i++)
+        {
+            ref Row row = ref _rows[i];
+            if (i < oldCount && !Mathf.Approximately(row.Offset,offset)) firstMoved = Mathf.Min(firstMoved,i);
+            row.Offset = offset;
+            if (i+1 < _count)
+            {
+                bool faceUp = column[i].isFaceUp;
+                offset += scale*Mathf.Lerp(row.Minimum,row.Natural,faceUp ? faceSpace : backSpace);
+                if (faceUp) offset += gap;
+            }
+        }
+        return firstMoved;
+    }
+}

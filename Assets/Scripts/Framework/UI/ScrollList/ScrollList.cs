@@ -48,6 +48,10 @@ namespace Framework.UI
 
         // ==================== 公开 API ====================
 
+        /// <summary>自定义格子排布时沿用预制体的列数和间距。</summary>
+        public int Columns => _columns;
+        public Vector2 CellStep => new(_itemWidth + _columnGap, _itemHeight + _rowGap);
+
         /// <summary> 数据总数，设值即刷新 </summary>
         public int ItemCount
         {

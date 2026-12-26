@@ -17,7 +17,7 @@ public partial class AddSuitItemModule : BaseModule, IPointerDownHandler, IPoint
     {
         Suit = suit;
         _onChoose = onChoose;
-        _imagePath = $"GamePlay/CardBuild/cardBuild{suit}";
+        _imagePath = $"GamePlay/CardBuild/Illustrated/cardBuild{suit}";
         comps.imgCardVisual.sprite = ResManager.Instance.Load<Sprite>(_imagePath);
         SetSelectable(true);
     }

@@ -1,7 +1,7 @@
 /// <summary>集中调参入口</summary>
 public static class LevelGenerationSettings
 {
-    public const int Version = 20;
+    public const int Version = 21;
     public const int ReferenceDeckCount = 52;
     public const int ChapterCount = 3;
     public const int LayerCount = 7;
@@ -16,7 +16,7 @@ public static class LevelGenerationSettings
     public const int Difficulty3ExtraDealCards = 6;
     public const int FirstScoreLimit = 80;
     public const int MinimumColumns = 10;
-    public const int MaximumColumns = 13;
+    public const int MaximumColumns = 12;
     public const int MinimumPockets = 1;
     public const int MaximumPockets = 3;
     public static readonly (int Minimum, int Maximum)[] ChapterStraightGoals = { (2, 5), (4, 7), (7, 10) };

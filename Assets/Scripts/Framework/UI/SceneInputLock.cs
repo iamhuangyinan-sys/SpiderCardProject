@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Framework.UI
 {
     /// <summary>
-    /// 场景输入锁 —— 只要有任意「遮挡型面板」（实现 ISceneInputBlockPanel）开着，
+    /// 场景输入锁 —— 切场期间或有任意「遮挡型面板」（实现 ISceneInputBlockPanel）开着，
     /// IsLocked 就是 true，业务层据此忽略场景输入（牌桌拖拽等）
     ///
     /// 存面板引用列表而不是计数：
@@ -23,7 +23,7 @@ namespace Framework.UI
             get
             {
                 Prune();
-                return _owners.Count > 0;
+                return _owners.Count > 0 || SceneController.Instance.IsLoading;
             }
         }
 

@@ -13,7 +13,7 @@ public partial class BeginBuildItemModule : BaseModule
         comps.imgCardVisual.sprite = null;
         ReleaseImage();
         if (string.IsNullOrEmpty(imageName)) return;
-        string path = $"GamePlay/CardBuild/{imageName}";
+        string path = $"GamePlay/CardBuild/Illustrated/{imageName}";
         comps.imgCardVisual.sprite = ResManager.Instance.Load<Sprite>(path);
         if (comps.imgCardVisual.sprite != null) imagePath = path;
     }

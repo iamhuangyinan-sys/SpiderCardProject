@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Framework.UI;
+using SpiderCard.Table;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Attr = E_CardAttributeEnum;
 
 /// <summary>
 /// 纸牌展示模组 —— 牌面渲染 + 牌 id 记录 + 悬停提示
@@ -12,8 +14,9 @@ using UnityEngine.UI;
 ///   可点击的（商店格）：Bind(id) 后调 SetClickable(回调)
 ///   不可点击的（展示牌）：只调 Bind(id)，按钮组件会被关掉
 ///
-/// 牌面结构和 3D 牌一致（规则也共用 CardFaceHelper，只是这边画到 uGUI Image 上）：
-///   btn_Card          牌底（保持预制体里的图，代码不动它）
+/// 正常展示复用牌桌印刷，保留 btn_Card 作为点击与提示的命中区域。
+/// 未覆盖的牌定义、关闭牌桌印刷时沿用原精灵布局：
+///   btn_Card          牌底
 ///   img_Img           图案
 ///   img_Suit / img_Rank             主花色 / 主点数
 ///   img_Suit1~3 / img_Rank1~4       多重花色 / 多重点数的图标槽位
@@ -65,9 +68,42 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     /// <summary>属性图标的临时列表（避免每次刷新都 new）</summary>
     private readonly List<Sprite> _attributeSprites = new();
 
+    private static TablePainter _painter;
+    private static int _activePrints;
+    private static bool _unavailable;
+    private readonly List<Attr> _printedAttributes = new();
+    private CardFace _displayFace;
+    private Color _paperColor;
+    private RawImage _print;
+    private Image _noDelete;
+    private RenderTexture _paper;
+    private bool _animateEdges;
+    private float _nextEdgeFrame;
+    private IReadOnlyList<int> _printedSuits, _printedRanks;
+
+    // 交互展示牌可复用当前印刷层和牌面顺序，无需在拖动时重新绑定数据。
+    internal RawImage PrintedFace => _paper && _print && _print.enabled ? _print : null;
+
+    internal void RelightPrint(Vector2 viewport, float lift)
+    {
+        _painter.DrawLive(_paper,viewport,Def,_printedSuits,_printedRanks,_printedAttributes,lift,CardHeaderLayout.Full);
+    }
+
+    // 与牌桌使用同一套时间和粒子。只重绘带火星或毒泡的可见牌，复用已分配的纹理。
+    private void LateUpdate()
+    {
+        if (!_animateEdges || !_paper || Time.unscaledTime < _nextEdgeFrame || _print.canvasRenderer.cull) return;
+        RelightPrint(new Vector2(.5f,.5f), _hovering ? 1f : 0f);
+        _nextEdgeFrame = Time.unscaledTime + 1f / 30f;
+    }
+
     protected override void OnBind()
     {
-        if (comps.btnCard != null) _rightClick = comps.btnCard.GetComponent<CardRightClick>();
+        if (comps.btnCard != null)
+        {
+            _rightClick = comps.btnCard.GetComponent<CardRightClick>();
+            if (comps.btnCard.image != null) _paperColor = comps.btnCard.image.color;
+        }
         SetClickable(null);   // 默认不可点击，需要点击的宿主自己开启
 
         if (comps.imgImg != null)
@@ -94,6 +130,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         bool useInGameAttributes = false, CardFace face = null)
     {
         Def = def;
+        _displayFace = face;
 
         _attributes.Clear();
         AddAttributes(def.attributes, useInGameAttributes);
@@ -106,6 +143,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     public void Clear()
     {
         Def = default;
+        _displayFace = null;
         _attributes.Clear();
         SetClickable(null);
         RefreshFace();
@@ -155,8 +193,15 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     /// <summary>被失活（列表回收 / 面板关闭）时收起提示，避免提示残留在屏幕上</summary>
     private void OnDisable()
     {
+        ReleasePrint();
         NotifyHover(false);   // 失活时补一次“离开”，宿主正好把缩放收掉
         HideTip();
+    }
+
+    private void OnEnable()
+    {
+        // 从单牌详情返回时，来源列表可能只被隐藏过，没有重新 Bind。
+        if (Def.IsValid) RefreshFace(_displayFace);
     }
 
     /// <summary>广播悬停状态（只在变化时发）</summary>
@@ -185,12 +230,13 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     /// <summary>
     /// 按当前牌定义 / 属性刷新牌面（没有牌时全部清空）。
-    /// 内容和 3D 牌同一套计算（CardFaceHelper），只是画到 uGUI Image 上；
-    /// 底板 btn_Card 保持预制体里的牌底，代码不碰
+    /// 印刷成功时清空原图层，避免池中复用不同类型的牌时旧角标残留。
     /// </summary>
     private void RefreshFace(CardFace face = null)
     {
-        face ??= Def.IsValid ? CardFaceHelper.Build(Def) : null;
+        bool printed = TryPrint(face);
+        if (!printed) ReleasePrint();
+        face = printed ? null : face ?? (Def.IsValid ? CardFaceHelper.Build(Def) : null);
         var rankColor = face?.RankColor ?? Color.white;
 
         SetImage(comps.imgImg, face?.Face);
@@ -202,8 +248,9 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
             comps.imgRank1, comps.imgRank2, comps.imgRank3, comps.imgRank4);
 
         // 属性图标行（技能优先，槽位固定 5 个）
-        CardFaceHelper.FillAttributeSprites(Def, _attributes, _attributeSprites,
-            useInGameAttributes: false, maxIcons: AttributeSlotCount);
+        if (printed) _attributeSprites.Clear();
+        else CardFaceHelper.FillAttributeSprites(Def, _attributes, _attributeSprites,
+                useInGameAttributes: false, maxIcons: AttributeSlotCount);
         SetSlots(_attributeSprites, comps.imgAttribute1, comps.imgAttribute2,
                  comps.imgAttribute3, comps.imgAttribute4, comps.imgAttribute5);
 
@@ -214,6 +261,112 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         if (comps.imgImg != null)
         {
             comps.imgImg.color = HasAttribute(E_CardAttributeEnum.Sunk) ? SunkColor : Color.white;
+        }
+    }
+
+    private bool TryPrint(CardFace face)
+    {
+        if (!Def.IsValid || !isActiveAndEnabled || !TablePresentation.Enabled || _unavailable ||
+            !comps.btnCard || !comps.btnCard.image) return false;
+
+        var suits = face?.DisplaySuits ?? Def.suits;
+        var ranks = face?.DisplayRanks ?? Def.ranks;
+        if (!TablePainter.CanPrint(Def,suits,ranks)) return false;
+        _printedAttributes.Clear();
+        foreach (var attr in _attributes)
+        {
+            // 不可删除只在局外显示，不能让印刷器把它解释为销毁。
+            if (attr != Attr.CannotDelete) _printedAttributes.Add(attr);
+        }
+
+        if (!_print)
+        {
+            var node = new GameObject("CardPrint",typeof(RectTransform),typeof(RawImage));
+            _print = node.GetComponent<RawImage>();
+            _print.raycastTarget = false;
+            var rect = _print.rectTransform;
+            rect.SetParent(comps.btnCard.transform,false);
+            rect.sizeDelta = rect.anchoredPosition = Vector2.zero;
+        }
+
+        // 只为粒子展开纹理的透明外沿。显示范围和 UV 同步扩展，牌面、点击区和列表遮罩不变。
+        _animateEdges = HasAttribute(Attr.Destroy) || HasAttribute(Attr.Poison);
+        float extent = _animateEdges ? TablePainter.Extent : 1f;
+        float width = CardTableLayout.Width / CardTableLayout.Height * 1.3f;
+        var half = new Vector2(width,1f) * (.5f * extent);
+        _print.rectTransform.anchorMin = Vector2.one * .5f - half;
+        _print.rectTransform.anchorMax = Vector2.one * .5f + half;
+        float uvSize = extent / TablePainter.Extent;
+        float inset = (1f - uvSize) * .5f;
+        _print.uvRect = new Rect(inset,inset,uvSize,uvSize);
+
+        try
+        {
+            if (!_paper)
+            {
+                // 列表和商店使用小图，只给放大的详情分配高分辨率纹理。
+                float density = GetComponentInParent<ShowOneCardPanel>() ? 3f : 1.5f;
+                _paper = RenderTexture.GetTemporary(Mathf.RoundToInt(140*TablePainter.Extent*density),
+                    Mathf.RoundToInt(190*TablePainter.Extent*density),0,RenderTextureFormat.ARGB32);
+                _activePrints++;
+                _paper.filterMode = FilterMode.Bilinear;
+                _paper.wrapMode = TextureWrapMode.Clamp;
+            }
+            _painter ??= new TablePainter { Sheet = 1 };
+            _printedSuits = suits;
+            _printedRanks = ranks;
+            RelightPrint(new Vector2(.5f,.5f),0);
+            _nextEdgeFrame = Time.unscaledTime + 1f / 30f;
+        }
+        catch (Exception e)
+        {
+            _unavailable = true;
+            Debug.LogWarning($"[CardModule] {e.Message}",this);
+            return false;
+        }
+
+        comps.btnCard.image.color = Color.clear;
+        _print.texture = _paper;
+        _print.enabled = true;
+        bool noDelete = HasAttribute(Attr.CannotDelete);
+        if (noDelete && !_noDelete)
+        {
+            var icon = new GameObject("CannotDelete",typeof(RectTransform),typeof(Image));
+            _noDelete = icon.GetComponent<Image>();
+            _noDelete.raycastTarget = false;
+            var rect = _noDelete.rectTransform;
+            rect.SetParent(_print.transform,false);
+            rect.anchoredPosition = new Vector2(13,14);
+            rect.sizeDelta = new Vector2(16,16);
+        }
+        if (_noDelete)
+        {
+            var corner = _noDelete.rectTransform;
+            corner.anchorMin = corner.anchorMax = Vector2.one * (.5f - .5f / extent);
+            _noDelete.sprite = noDelete ? CardResManager.Instance.GetAttributeSprite((int)Attr.CannotDelete) : null;
+            _noDelete.enabled = _noDelete.sprite != null;
+        }
+        return true;
+    }
+
+    private void ReleasePrint()
+    {
+        _animateEdges = false;
+        if (_print)
+        {
+            _print.enabled = false;
+            _print.texture = null;
+            if (_noDelete) _noDelete.enabled = false;
+            if (comps.btnCard && comps.btnCard.image) comps.btnCard.image.color = _paperColor;
+        }
+        _printedSuits = _printedRanks = null;
+        if (!_paper) return;
+        RenderTexture.ReleaseTemporary(_paper);
+        _paper = null;
+        if (--_activePrints == 0)
+        {
+            _painter?.Dispose();
+            _painter = null;
         }
     }
 

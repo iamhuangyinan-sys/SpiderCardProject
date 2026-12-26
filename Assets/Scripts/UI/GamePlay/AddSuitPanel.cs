@@ -6,13 +6,12 @@ using Framework.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
-public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
+public partial class AddSuitPanel : CardTrayPanel
 {
     [SerializeField, Tooltip("选中的花色开始飞向牌组时播放，留空静音")]
     private AudioClip acquireClip = null;
 
     private const string ItemPath = "Prefab/UI/GamePlay/Module/AddSuitItemModule";
-    private const float ItemScale = 1.15f;
     private readonly List<AddSuitItemModule> _items = new();
     private GameObject _itemPrefab;
     private Tween _fly;
@@ -20,9 +19,6 @@ public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
 
     public Func<E_CardSuitEnum, bool> OnChoose;
     public Action OnFinished;
-
-    protected override bool FlyInOnOpen => true;
-    protected override bool FlyOutOnClose => true;
 
     protected override void OnOpen()
     {
@@ -32,7 +28,13 @@ public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnShow() => BuildItems();
 
-    protected override void OnHide() => ClearItems();
+    protected override void OnHide() { }
+
+    protected override void OnDisable()
+    {
+        ClearItems();
+        base.OnDisable();
+    }
 
     protected override void OnClose()
     {
@@ -51,8 +53,7 @@ public partial class AddSuitPanel : NormalPanel, ISceneInputBlockPanel
 
         foreach (var suit in RunManager.Instance.GetAvailableMainSuits())
         {
-            var item = Instantiate(_itemPrefab, comps.imgLayout.transform).GetComponent<AddSuitItemModule>();
-            item.transform.localScale = new Vector3(ItemScale, ItemScale, 1f);
+            var item = Instantiate(_itemPrefab, comps.imgLayout.transform, false).GetComponent<AddSuitItemModule>();
             item.Bind(suit, Choose);
             _items.Add(item);
         }

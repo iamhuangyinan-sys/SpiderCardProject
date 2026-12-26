@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using Framework;
 using Framework.Audio;
@@ -30,9 +29,6 @@ public class CardGameEntry : MonoBehaviour
     private WinPanel _winPanel;
     private SceneController _sceneController;
     private bool _normalBgmRequested;
-
-    /// <summary>「等选关面板挡住牌桌后再隐藏牌桌物件」的协程句柄（开新局时取消）</summary>
-    private Coroutine _hideTableRoutine;
 
     private void Start()
     {
@@ -122,26 +118,19 @@ public class CardGameEntry : MonoBehaviour
         _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
         SetMapButtonVisible(true);   // 关卡中：可以开地图看路线
 
-        // 上一局残留的「延迟隐藏」（玩家在选关面板飞入途中又开了新局）
-        if (_hideTableRoutine != null)
-        {
-            MonoManager.Instance.StopCoroutine(_hideTableRoutine);
-            _hideTableRoutine = null;
-        }
-
         CardViewManager.Instance.SetTableVisible(true);
         _buffPanel = UIManager.Instance.Show<BuffPanel>();
         ShowRelicPanel();
     }
 
-    /// <summary>收牌结束（关卡结束）：弹选关面板，等它飞入挡住牌桌后再隐藏牌桌物件</summary>
+    /// <summary>收牌完成时清走牌堆和空槽，保留原桌布供托盘和地图使用。</summary>
     private void OnLevelEnd()
     {
         if (_buffPanel != null) UIManager.Instance.Hide(_buffPanel);
+        CardViewManager.Instance.SetTableVisible(false);
         if (LevelManager.Instance.IsWaitingForMainSuit) ShowAddSuit();
         else if (LittleShopManager.Instance.IsPending) ShowLittleShop();
         else ShowLevelSelect();
-        _hideTableRoutine = MonoManager.Instance.StartCoroutine(HideTableRoutine());
     }
 
     private void ShowAddSuit()
@@ -182,14 +171,6 @@ public class CardGameEntry : MonoBehaviour
             ShowLevelSelect();
         };
         ShowRelicPanel();
-    }
-
-    private IEnumerator HideTableRoutine()
-    {
-        yield return new WaitForSeconds(AnimationHelper.PanelFlyInDuration);
-
-        _hideTableRoutine = null;
-        CardViewManager.Instance.SetTableVisible(false);
     }
 
     /// <summary>选中商店关：关选关面板，开商店面板（顶部 UI 保留）</summary>
@@ -321,13 +302,6 @@ public class CardGameEntry : MonoBehaviour
         IsInCardScene = false;
         if (_sceneController != null)
             _sceneController.OnBeforeLoad -= StopNormalBgm;
-
-        // 关场景时如果「延迟隐藏牌桌」还没跑完，先掐掉（避免它在模块 Dispose 之后再去访问管理器）
-        if (_hideTableRoutine != null)
-        {
-            MonoManager.Instance.StopCoroutine(_hideTableRoutine);
-            _hideTableRoutine = null;
-        }
 
         EventManager.Instance.RemoveListener(E_EventEnum.OnLevelStart, OnLevelStart);
         EventManager.Instance.RemoveListener(E_EventEnum.OnCardsCollected, OnLevelEnd);

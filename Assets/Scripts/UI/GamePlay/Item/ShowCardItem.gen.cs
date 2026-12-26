@@ -13,6 +13,9 @@ public partial class ShowCardItem
     [System.Serializable]
     public class CompsData : CompsDataBase
     {
+        public Image imgEdge;
         public CardModule modCard;
+        public Image imgCopies;
+        public TMP_Text txtCopies;
     }
 }

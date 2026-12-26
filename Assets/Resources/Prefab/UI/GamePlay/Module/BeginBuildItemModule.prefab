@@ -44,7 +44,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 150, y: 195}
+  m_SizeDelta: {x: 208, y: 282}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2774370051837468537
 CanvasRenderer:
@@ -151,12 +151,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a8d9b2c6090ec14d85f0639c274807f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIScaleEffect
-  duration: 0.1
-  ease: 6
+  duration: 0.13
+  ease: 9
   target: {fileID: 960000000000000002}
   hoverWhenDisabled: 0
   normal: 1
-  hovered: 1.2
+  hovered: 1.08
   pressed: 1
   focused: 1
   disabled: 1
@@ -194,13 +194,13 @@ MonoBehaviour:
   referenceTarget: {fileID: 960000000000000004}
   hoverWhenDisabled: 0
   normal:
-    color: {r: 0, g: 0, b: 0, a: 0}
-    offset: {x: 6, y: -6}
-    extraSize: {x: 0, y: 0}
+    color: {r: 0.012, g: 0.009, b: 0.003, a: 0.34}
+    offset: {x: 2, y: -4}
+    extraSize: {x: 2, y: 2}
   hovered:
-    color: {r: 0, g: 0, b: 0, a: 0.5}
-    offset: {x: 7, y: -8}
-    extraSize: {x: 0, y: 0}
+    color: {r: 0.012, g: 0.009, b: 0.003, a: 0.46}
+    offset: {x: 4, y: -8}
+    extraSize: {x: 4, y: 4}
   pressed:
     color: {r: 0, g: 0, b: 0, a: 0}
     offset: {x: 6, y: -6}
@@ -223,7 +223,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b63c35a3359458ba0f87143b0e36fc5, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UISoundEffect
   duration: 0.12
   ease: 6

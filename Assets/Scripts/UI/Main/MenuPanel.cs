@@ -5,21 +5,13 @@ using Framework.UI;
 /// 游戏菜单面板 —— 保存并回主菜单 / 放弃本局 / 保存并退出
 /// 遮挡场景输入（实现 ISceneInputBlockPanel）
 /// </summary>
-public partial class MenuPanel : NormalPanel, ISceneInputBlockPanel
+public partial class MenuPanel : TableOverlayPanel
 {
-    protected override bool FadeInOnOpen => true;
-    protected override bool FadeOutOnClose => true;
-    private bool keepBackground;
-    private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
     private bool CanLeave => IsOpen && !IsTransitioning && !SceneController.Instance.IsLoading;
     private bool HasUnfinishedCardLevel => CardsManager.Instance.IsPlaying && !CardsManager.Instance.IsSettling;
 
-    internal void KeepBackground() => keepBackground = true;
-
     protected override void OnOpen()
     {
-        keepBackground = false;
-        Backdrop.Show(true);
         comps.btnClose.onClick.AddListener(CloseSelf);
         comps.btnSettings.onClick.AddListener(OnClickSettings);
         comps.btnSaveReturn.onClick.AddListener(OnClickSaveReturn);
@@ -27,22 +19,13 @@ public partial class MenuPanel : NormalPanel, ISceneInputBlockPanel
         comps.btnSaveQuit.onClick.AddListener(OnClickSaveQuit);
     }
 
-    protected override void OnShow()
-    {
-        keepBackground = false;
-        Backdrop.Show(true);
-    }
+    protected override void OnShow() { }
 
     protected override void OnHide() { }
 
-    protected override bool OnPanelClosing()
-    {
-        if (!keepBackground) Backdrop.Hide(true);
-        return base.OnPanelClosing();
-    }
-
     protected override void OnClose()
     {
+        base.OnClose();
         comps.btnClose.onClick.RemoveListener(CloseSelf);
         comps.btnSettings.onClick.RemoveListener(OnClickSettings);
         comps.btnSaveReturn.onClick.RemoveListener(OnClickSaveReturn);

@@ -12,6 +12,8 @@ public partial class BeginPanel : NormalPanel
     private const string GameSceneName = "CardGameScene";
     private const string HangingCardPresetId = "100005";
 
+    [SerializeField] private SceneCurtain sceneCurtain;
+
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
 
     protected override void OnOpen()
@@ -96,7 +98,7 @@ public partial class BeginPanel : NormalPanel
         }
 
         CardGameEntry.RequestNewRun = true;
-        scene.LoadScene(GameSceneName, CloseSelf);
+        scene.LoadScene(GameSceneName, CloseSelf, curtain: sceneCurtain);
         return true;
     }
 
@@ -105,7 +107,7 @@ public partial class BeginPanel : NormalPanel
     {
         if (SceneController.Instance.IsLoading) return;
         CardGameEntry.RequestNewRun = false;
-        SceneController.Instance.LoadScene(GameSceneName, CloseSelf);
+        SceneController.Instance.LoadScene(GameSceneName, CloseSelf, curtain: sceneCurtain);
     }
 
     private void OnClickSettings() => SettingsPanel.OpenFrom(this);

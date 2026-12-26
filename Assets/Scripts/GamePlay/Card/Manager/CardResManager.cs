@@ -23,6 +23,8 @@ public class CardResManager : ManagerBase<CardResManager>
 
     /// <summary>sprite 缓存：完整资源路径 → sprite</summary>
     private readonly Dictionary<string, Sprite> _spriteCache = new();
+    // 提示图集中的切片用配表 Id 命名。独立于牌面使用的单色字模和技能印章。
+    private readonly Dictionary<string, Sprite> _tipSeals = new();
 
     private Sprite _backSprite;
     private Sprite _emptySprite;
@@ -30,7 +32,13 @@ public class CardResManager : ManagerBase<CardResManager>
     protected override void OnInit()
     {
         Preload();
+        foreach (var sprite in Resources.LoadAll<Sprite>(CARD_DIR + "Table/TipSeals"))
+            _tipSeals[sprite.name] = sprite;
     }
+
+    protected override void OnDispose() => _tipSeals.Clear();
+
+    public Sprite GetTipIcon(string id) => _tipSeals.TryGetValue(id, out var sprite) ? sprite : null;
 
     /// <summary>预加载两种牌底</summary>
     public void Preload()

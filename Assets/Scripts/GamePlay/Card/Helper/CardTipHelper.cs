@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 /// <summary>
 /// 卡牌悬停提示的组装 —— 由牌的「数据属性」推出该显示哪些条 tip。
@@ -11,9 +10,7 @@ using UnityEngine;
 ///
 /// 顺序（与配表 Id 分段一致）：
 ///   点数（1xx）→ 花色（2xx）→ 落牌技能 → 属性
-/// 其中「任意放下 / 蜘蛛 / 无点数 / 无花色」四条带图标，图标直接复用牌面上画的那个
-/// （都走 CardResManager，不另外配图）
-/// 落牌技能和属性也复用属性栏的图标。
+/// 标题使用与条目 Id 对应的书签和印章，保留材质原色。多重点数和多重花色只显示文字。
 /// </summary>
 public static class CardTipHelper
 {
@@ -41,26 +38,24 @@ public static class CardTipHelper
         // -1：万能放下
         if (HasRank(ranks, CardRankConst.Wild))
         {
-            AddTip(tips, E_CardTipEnum.RankWild, res.GetWildRankSprite());
+            AddTip(tips, E_CardTipEnum.RankWild);
         }
 
         // -2：无视点数（蜘蛛），连接时只看花色
         if (HasRank(ranks, CardRankConst.Ignore))
         {
-            AddTip(tips, E_CardTipEnum.RankIgnore, res.GetRankSprite(CardRankConst.Ignore),
-                CardFaceHelper.GetRankColor(suits));
+            AddTip(tips, E_CardTipEnum.RankIgnore);
         }
 
         if (HasRank(ranks, CardRankConst.Transform))
         {
-            AddTip(tips, E_CardTipEnum.RankTransform, res.GetRankSprite(CardRankConst.Transform),
-                CardFaceHelper.GetRankColor(suits));
+            AddTip(tips, E_CardTipEnum.RankTransform);
         }
 
         // 没有点数
         if (ranks == null || ranks.Count == 0)
         {
-            AddTip(tips, E_CardTipEnum.NoRank, res.GetNoRankSprite());
+            AddTip(tips, E_CardTipEnum.NoRank);
         }
 
         // ===== 2. 花色（配表 2xx）=====
@@ -71,7 +66,7 @@ public static class CardTipHelper
         // 没有花色（跟谁都不是同花，不参与花色判断）
         if (suits == null || suits.Count == 0)
         {
-            AddTip(tips, E_CardTipEnum.NoSuit, res.GetNoSuitSprite());
+            AddTip(tips, E_CardTipEnum.NoSuit);
         }
 
         // ===== 3. 落牌技能（带技能的牌 = 以前的特殊牌，文案读 PlaceSkillConfig）=====
@@ -87,7 +82,7 @@ public static class CardTipHelper
             if (cfg != null)
             {
                 tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description),
-                    res.GetFlipSkillIcon(def.flipSkill)));
+                    res.GetTipIcon(cfg.Id) ?? res.GetFlipSkillIcon(def.flipSkill)));
                 AddRelatedBuffTips(tips, cfg.RelatedBuff, repeatedBuffIds);
                 if (cfg.RelatedCard != null && cfg.RelatedCard.Count > 0)
                 {
@@ -115,19 +110,20 @@ public static class CardTipHelper
             var cfg = ConfigHelper.Get<CardAttributeConfig>(attribute.ToString());
             if (cfg == null) continue;
 
-            // 图标读表和加载都在 CardResManager 里（有缓存），拿不到就显示空图标
-            var icon = CardResManager.Instance.GetAttributeSprite(attribute);
+            var res = CardResManager.Instance;
+            var icon = res.GetTipIcon(cfg.Id) ?? res.GetAttributeSprite(attribute);
             tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description), icon));
         }
     }
 
-    /// <summary>按 tip 类型查属性描述表（Id = 枚举值）；查不到就跳过。icon 可空（只有四条牌面 tip 带图标）</summary>
-    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type, Sprite icon = null, Color? iconColor = null)
+    /// <summary>按点数或花色提示的 Id 取文案和可选图标。</summary>
+    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type)
     {
         var cfg = ConfigHelper.Get<CardTipConfig>(((int)type).ToString());
         if (cfg != null)
         {
-            tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description), icon, iconColor));
+            tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description),
+                CardResManager.Instance.GetTipIcon(cfg.Id)));
         }
     }
 
@@ -138,7 +134,8 @@ public static class CardTipHelper
         var cfg = ConfigHelper.Get<PlaceSkillConfig>(((int)placeSkill).ToString());
         if (cfg == null) return null;
 
-        var icon = CardResManager.Instance.GetPlaceSkillIcon(placeSkill);
+        var res = CardResManager.Instance;
+        var icon = res.GetTipIcon(cfg.Id) ?? res.GetPlaceSkillIcon(placeSkill);
         tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description), icon));
         AddRelatedBuffTips(tips, cfg.RelatedBuff, repeatedBuffIds);
         return cfg.RelatedCard != null && cfg.RelatedCard.Count > 0 ? new List<string>(cfg.RelatedCard) : null;

@@ -13,42 +13,16 @@ public class CardViewManager : ManagerBase<CardViewManager>
 {
     // ============ 布局参数 ============
 
-    /// <summary>初始生成点</summary>
-    private readonly Vector3 _startPos = new Vector3(0f, 0f, 0f);
+    private CardTableLayout _layout;
+    private Vector3 _startPos => _layout.First;
+    private Camera _camera;
+    private SpiderCard.Table.TablePresentation _presentation;
+    private bool _tableVisible;
+    private readonly List<CardColumnLayout> _columns = new();
+    private bool _printed;
 
-    /// <summary>列间隔（向右 +X）</summary>
-    private const float ColumnSpacing = 1.6f;
-
-    /// <summary>
-    /// 正面牌（翻开）的「自然」向下间隔 —— 未被压缩时用这个值
-    /// 列太长会按列压缩（下限 = FaceDownSpacing），实际值看 _columnFaceUpSpacing
-    /// </summary>
-    public const float FaceUpSpacing = 0.65f;
-
-    /// <summary>
-    /// 带属性的正面牌额外多让出的间隔（0.25 → 自然值 0.9）。
-    /// 属性图标行在牌面下半部，不多让一点会被下面那张牌盖住
-    /// </summary>
-    public const float FaceUpAttributeExtraSpacing = 0.25f;
-
-    /// <summary>反面牌（牌背）的向下间隔（不参与压缩）</summary>
-    private const float FaceDownSpacing = 0.3f;
-
-    /// <summary>牌的世界高度（与美术的牌尺寸一致：1.4 × 1.9）—— 算列尾是否出屏用</summary>
-    private const float CardHeight = 1.9f;
-
-    /// <summary>列底离屏幕底边的留白（世界单位）</summary>
+    private float CardHeight => CardTableLayout.Height * _layout.Scale;
     private const float BottomMargin = 0.5f;
-
-    // ============ 列内自适应间距 ============
-
-    /// <summary>
-    /// 每列当前实际用的「正面牌间距」（下标 = 列索引）—— 这是普通正面牌的基准值，
-    /// 带属性的牌在此基础上再加 FaceUpAttributeExtraSpacing。
-    /// 列的自然高度超出可用高度时只压它（反面间距不动），压到 FaceDownSpacing 为止；
-    /// 还放不下就让它超出屏幕。
-    /// </summary>
-    private float[] _columnFaceUpSpacing = new float[0];
 
     // ============ View 管理 ============
 
@@ -63,9 +37,6 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     /// <summary>弃牌堆数量文本</summary>
     private TMP_Text _discardPileCountText;
-
-    /// <summary>牌包命中半径</summary>
-    private const float PocketHitRadius = 1f;
 
     /// <summary>牌包牌的渲染排序</summary>
     private const int PocketSortingOrder = 500;
@@ -122,6 +93,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
         FindDrawPile();
         FindDiscardPile();
         FindCardSpawnPos();
+        _camera = Camera.main;
+        _presentation = new SpiderCard.Table.TablePresentation(_camera, _drawPileTrans, _discardPileTrans, _emptySlots, _pocketSlots);
+        Framework.MonoManager.Instance.OnLateUpdate += CheckLayout;
     }
 
     protected override void OnDispose()
@@ -142,8 +116,13 @@ public class CardViewManager : ManagerBase<CardViewManager>
         EventManager.Instance.RemoveListener<int>(E_EventEnum.OnDiscardPileChanged, OnDiscardPileChanged);
         EventManager.Instance.RemoveListener<int>(E_EventEnum.OnPocketChanged, OnPocketChanged);
 
+        var mono = Framework.MonoManager.InstanceOrNull;
+        if (mono != null) mono.OnLateUpdate -= CheckLayout;
+        _presentation?.Dispose();
+        _presentation = null;
         ClearAllViews();
         _emptySlots.Clear();
+        _tableObjects.Clear();
 
         _animatingCount = 0;
         IsAnimating = false;
@@ -157,6 +136,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// </summary>
     public void SetTableVisible(bool visible)
     {
+        _tableVisible = visible;
         foreach (var go in _tableObjects)
         {
             if (go != null) go.SetActive(visible);
@@ -165,9 +145,67 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     // ============ 事件回调 ============
 
-    /// <summary>整桌刷新：回收旧 View，按当前数据重建</summary>
+    private CardView RentCard()
+    {
+        var view = CardPoolManager.Instance.GetCard();
+        if (view != null) view.transform.localScale = Vector3.one * _layout.Scale;
+        return view;
+    }
+
+    private void ApplyLayout()
+    {
+        var store = CardsStore.Instance;
+        _printed = _presentation.UsesPrintedCards;
+        _layout = new CardTableLayout(_camera,store.columns.Count,store.pockets.Count);
+        Place(_drawPileTrans,_layout.Stock,_layout.SideScale);
+        Place(_discardPileTrans,_layout.Waste,_layout.SideScale);
+        for (int i=0; i<_emptySlots.Count; i++)
+            Place(_emptySlots[i].transform,_layout.First+Vector3.right*(_layout.Pitch*i),_layout.Scale);
+        for (int i=0; i<_pocketSlots.Count; i++)
+        {
+            _pocketPositions[i] = _layout.Pocket(i);
+            Place(_pocketSlots[i].transform,_pocketPositions[i],_layout.SideScale);
+        }
+        static void Place(Transform node, Vector3 position, float scale)
+        {
+            if (!node) return;
+            node.position = position;
+            node.localScale = Vector3.one*scale;
+        }
+    }
+
+    private void CheckLayout()
+    {
+        if (!_camera || !_tableVisible || IsAnimating || CardController.Dragging ||
+            (_printed == _presentation.UsesPrintedCards && _camera.pixelWidth == _layout.Viewport.x && _camera.pixelHeight == _layout.Viewport.y)) return;
+        ApplyLayout();
+        var columns = CardsStore.Instance.columns;
+        for (int i=0; i<columns.Count; i++)
+        {
+            RefreshColumnSpacing(i,columns[i]);
+            for (int j=0; j<columns[i].Count; j++)
+            {
+                var view = GetView(columns[i][j]);
+                if (view)
+                {
+                    view.transform.localScale = Vector3.one*_layout.Scale;
+                    SetExposure(view,i,columns[i],j);
+                    view.SetPosition(GetCardPosition(i,j));
+                }
+            }
+        }
+        for (int i=0; i<_pocketViews.Count; i++)
+            if (_pocketViews[i])
+            {
+                _pocketViews[i].transform.localScale = Vector3.one*_layout.SideScale;
+                _pocketViews[i].SetPosition(_pocketPositions[i]);
+            }
+    }
+
+    /// <summary>整桌刷新，按相机和实际列数重建。</summary>
     private void OnTableChanged()
     {
+        ApplyLayout();
         ClearAllViews();
         RebuildAll();
     }
@@ -216,8 +254,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     /// <summary>
     /// 单张牌的内容 / 朝向变了之后：重算本列间距 → 受影响的牌归位 → 整列重解析显示值。
-    /// 牌背 → 正面会改变间距构成（列会变高），所以间距要重算；
-    /// 只有它下面的牌会移位（它自己的位置只取决于上面的间隔）
+    /// 长列重新分配空间时，变化牌上方的间隔也可能改变。
     /// </summary>
     private void RefreshColumnAfterCardChanged(CardView view, CardData cardData)
     {
@@ -227,13 +264,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (view.columnIndex >= store.columns.Count) return;
 
         var column = store.columns[view.columnIndex];
-        int row = column.IndexOf(cardData);
-        if (row < 0) return;
-
-        if (RefreshColumnSpacing(view.columnIndex, column))
-        {
-            MoveColumnCards(view.columnIndex, column, row + 1);
-        }
+        if (!column.Contains(cardData)) return;
+        int firstMoved = RefreshColumnSpacing(view.columnIndex, column);
+        MoveColumnCards(view.columnIndex, column, firstMoved);
 
         // 这张牌翻开了 / 换牌了 → 它自己以及它下面所有牌的实际值都可能变，整列重解析一遍
         RefreshDisplay(view.columnIndex);
@@ -259,7 +292,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         else
         {
             // 新生成的牌没有场上 View，从生成点直接飞入弃牌堆。
-            view = CardPoolManager.Instance.GetCard();
+            view = RentCard();
             if (view == null) return;
             view.ShowFace(cardData);
             view.transform.position = GetCardSpawnPosition();
@@ -286,7 +319,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     private void ShowCardAndFlyToPile(CardData cardData, Vector3 target)
     {
-        var view = CardPoolManager.Instance.GetCard();
+        var view = RentCard();
         if (view == null)
         {
             Debug.LogWarning("[洗入] 取牌失败：对象池返回 null");
@@ -371,7 +404,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>播放弃牌堆飞回发牌堆的动画和起飞音效</summary>
     private void PlayCardBackToDrawPile(System.Action playSound)
     {
-        var view = CardPoolManager.Instance.GetCard();
+        var view = RentCard();
         if (view == null) return;
 
         view.ShowBack();
@@ -419,12 +452,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
             for (int row = 0; row < column.Count; row++)
             {
                 var cardData = column[row];
-                var view = CardPoolManager.Instance.GetCard();
+                var view = RentCard();
                 if (view == null) continue;
 
                 view.Bind(cardData);
                 view.columnIndex = col;
-                view.SetPosition(GetCardPosition(col, column, row));
+                view.SetPosition(GetCardPosition(col, row));
                 view.SetSortingOrder(GetSortingOrder(col, row));
                 _viewDict[cardData] = view;
             }
@@ -527,6 +560,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
         {
             var card = column[row];
 
+            var view = GetView(card);
+            if (view) SetExposure(view,columnIndex,column,row);
+
             // 牌背：看不到，也不参与对齐（它下面的牌不受它约束）
             if (!card.isFaceUp)
             {
@@ -556,7 +592,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
             {
                 card.displaySuits = suits;
                 card.displayRanks = ranks;
-                GetView(card)?.Refresh();
+                view?.Refresh();
             }
 
             // 容器承接的第一张牌沿用当前牌面，后面的牌继续按各自相邻牌对齐。
@@ -604,12 +640,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
         for (int row = 0; row < column.Count; row++)
         {
             var cardData = column[row];
-            var view = CardPoolManager.Instance.GetCard();
+            var view = RentCard();
             if (view == null) continue;
 
             view.Bind(cardData);
             view.columnIndex = columnIndex;
-            view.SetPosition(GetCardPosition(columnIndex, column, row));
+            view.SetPosition(GetCardPosition(columnIndex, row));
             view.SetSortingOrder(GetSortingOrder(columnIndex, row));
             _viewDict[cardData] = view;
         }
@@ -632,12 +668,10 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (_viewDict.ContainsKey(cardData)) return;
 
         // 新牌到位前先定下本列间距：变长了可能要压缩，压缩了已有的牌要一起让位
-        if (RefreshColumnSpacing(columnIndex, column))
-        {
-            MoveColumnCards(columnIndex, column, 0);
-        }
+        int firstMoved = RefreshColumnSpacing(columnIndex, column);
+        MoveColumnCards(columnIndex, column, firstMoved);
 
-        var view = CardPoolManager.Instance.GetCard();
+        var view = RentCard();
         if (view == null) return;
 
         view.Bind(cardData);
@@ -645,7 +679,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
         // 发牌动画：从发牌堆飞到该列顶部，飞行期间锁定输入，落地恢复层级并解锁
         int finalOrder = GetSortingOrder(columnIndex, row);
-        Vector3 target = GetCardPosition(columnIndex, column, row);
+        Vector3 target = GetCardPosition(columnIndex, row);
         view.SetSortingOrder(finalOrder);
         CardSoundHelper.PlayFly();
         var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
@@ -687,7 +721,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         RefreshColumnSpacing(columnIndex, column);
         MoveColumnCards(columnIndex, column, 1);
 
-        var view = CardPoolManager.Instance.GetCard();
+        var view = RentCard();
         if (view == null) return;
 
         view.Bind(cardData);
@@ -695,7 +729,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
         // 沉底牌飞入堆底（数据为背面朝上，View 会自动刷成牌背）
         int finalOrder = GetSortingOrder(columnIndex, 0);
-        Vector3 target = GetCardPosition(columnIndex, column, 0);
+        Vector3 target = GetCardPosition(columnIndex, 0);
         view.SetSortingOrder(finalOrder);
         CardSoundHelper.PlayFly();
         var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
@@ -856,22 +890,31 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
     }
 
-    /// <summary>根据世界坐标判定最近的牌包索引（命中半径内），否则 -1</summary>
+    /// <summary>按实际矩形命中牌包，包含四角，避免误落到相邻槽位。</summary>
     public int GetPocketIndexAt(Vector3 worldPos)
     {
-        int count = CardsStore.Instance.pockets.Count;
-        int nearest = -1;
-        float minDist = PocketHitRadius;
-        for (int i = 0; i < count && i < _pocketPositions.Count; i++)
-        {
-            float d = Vector2.Distance(worldPos, _pocketPositions[i]);
-            if (d < minDist)
-            {
-                minDist = d;
-                nearest = i;
-            }
-        }
-        return nearest;
+        for (int i=0; i<_layout.Pockets && i<_pocketPositions.Count; i++)
+            if (_layout.InPocket(worldPos,i)) return i;
+        return -1;
+    }
+
+    internal Transform DropTarget(int pocket, int column)
+    {
+        if (pocket >= 0 && pocket < _pocketSlots.Count)
+            return _pocketViews[pocket] ? _pocketViews[pocket].transform : _pocketSlots[pocket].transform;
+        if (column < 0 || column >= _emptySlots.Count) return null;
+        var cards = CardsStore.Instance.columns[column];
+        var view = cards.Count == 0 ? null : GetView(cards[^1]);
+        return view ? view.transform : _emptySlots[column].transform;
+    }
+
+    internal CardView FindOnTable(CardData card)
+    {
+        var view = GetView(card);
+        if (view) return view;
+        foreach (var pocket in _pocketViews)
+            if (pocket && pocket.data == card) return pocket;
+        return null;
     }
 
     /// <summary>刷新某个牌包的牌显示（有牌建 View 盖住空槽，无牌清空）</summary>
@@ -897,13 +940,15 @@ public class CardViewManager : ManagerBase<CardViewManager>
         var view = TakeViewOf(card);
         if (view == null)
         {
-            view = CardPoolManager.Instance.GetCard();
+            view = RentCard();
             if (view == null) return;
 
             view.Bind(card);
         }
 
         view.columnIndex = -1;
+        view.SetExposure();
+        view.transform.localScale = Vector3.one*_layout.SideScale;
         view.SetPosition(GetPocketPosition(pocketIndex));
         view.SetSortingOrder(PocketSortingOrder);
         _pocketViews[pocketIndex] = view;
@@ -925,128 +970,28 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>根据世界坐标判定落点列索引（越界返回 -1）</summary>
     public int GetColumnIndexAt(Vector3 worldPos)
     {
-        int col = Mathf.RoundToInt((worldPos.x - _startPos.x) / ColumnSpacing);
+        int col = Mathf.RoundToInt((worldPos.x - _startPos.x) / _layout.Pitch);
         if (col < 0 || col >= CardsStore.Instance.columnCount) return -1;
         return col;
     }
 
-    /// <summary>计算卡牌世界坐标：向右为列，向下为行；列内间隔取决于上面那张牌（正面用本列压缩后的间距、牌背固定）</summary>
-    private Vector3 GetCardPosition(int columnIndex, List<CardData> column, int rowIndex)
+    private float PaperUnit => _layout.Scale * .01f;
+
+    private void SetExposure(CardView view, int col, List<CardData> column, int row)
     {
-        float x = _startPos.x + columnIndex * ColumnSpacing;
-        float faceUpSpacing = GetFaceUpSpacing(columnIndex);
-
-        // 从列顶往下累加：间隔取决于上面那张牌是翻开还是牌背
-        float y = _startPos.y;
-        for (int i = 1; i <= rowIndex; i++)
-        {
-            y -= GetCardSpacing(column[i - 1], faceUpSpacing);
-        }
-
-        return new Vector3(x, y, _startPos.z);
+        var plan = _columns[col];
+        view.SetExposure(plan.Exposed(row),row > 0 && column[row-1].isFaceUp ? plan.Exposed(row-1) : 0);
     }
 
-    /// <summary>
-    /// 一张牌下面该留多少间距（取决于这张牌自己）：
-    ///   牌背 → 固定 FaceDownSpacing；
-    ///   普通正面牌 → 本列压缩后的 faceUpSpacing；
-    ///   有属性图标行的正面牌 → 再多让 FaceUpAttributeExtraSpacing（把图标行露出来）
-    /// </summary>
-    private static float GetCardSpacing(CardData card, float faceUpSpacing)
+    private Vector3 GetCardPosition(int columnIndex, int rowIndex) =>
+        _startPos + new Vector3(columnIndex * _layout.Pitch, -_columns[columnIndex].Offset(rowIndex)*PaperUnit, 0);
+
+    /// <summary>返回第一个需要移动的旧行。末张露出整面，不参与分配。</summary>
+    private int RefreshColumnSpacing(int columnIndex, List<CardData> column)
     {
-        if (!card.isFaceUp) return FaceDownSpacing;
-
-        return HasAttributeRow(card) ? faceUpSpacing + FaceUpAttributeExtraSpacing : faceUpSpacing;
-    }
-
-    /// <summary>有技能图标或可见属性时为图标行预留列间距</summary>
-    private static bool HasAttributeRow(CardData card)
-    {
-        var res = CardResManager.Instance;
-        if (card.def.IsValid && (res.GetPlaceSkillIcon(card.placeSkill) != null ||
-            res.GetFlipSkillIcon(card.flipSkill) != null)) return true;
-        if (card.attributes == null) return false;
-
-        foreach (var attribute in card.attributes)
-        {
-            if (CardFaceHelper.IsAttributeVisibleInGame(attribute)) return true;
-        }
-
-        return false;
-    }
-
-    // ============ 列内自适应间距（防出屏） ============
-
-    /// <summary>取某列当前实际用的正面牌间距（越界则返回自然间距）</summary>
-    public float GetFaceUpSpacing(int columnIndex)
-    {
-        return columnIndex >= 0 && columnIndex < _columnFaceUpSpacing.Length
-            ? _columnFaceUpSpacing[columnIndex]
-            : FaceUpSpacing;
-    }
-
-    /// <summary>
-    /// 按当前列数据重算该列的正面牌间距，返回是否发生变化。
-    ///
-    /// 算法（闭式解，不用迭代）：
-    ///   列高 H(s) = 正面间隔数 × s + 牌背间隔数 × FaceDownSpacing
-    ///   令 H(s) ≤ 可用高度 → s ≤ (可用高度 − 牌背部分) / 正面间隔数
-    ///   然后把 s 夹到 [FaceDownSpacing, FaceUpSpacing] 里：
-    ///     列短 → 夹回 FaceUpSpacing（不变）
-    ///     列长 → 压缩，最多压到和牌背一样紧（再紧就不好认牌了）
-    ///     压到底还不够 → 就用下限，让它超出屏幕
-    /// </summary>
-    private bool RefreshColumnSpacing(int columnIndex, List<CardData> column)
-    {
-        if (column == null) return false;
-
-        EnsureSpacingArray(columnIndex + 1);
-
-        float target = CalcFaceUpSpacing(column, GetAvailableColumnHeight());
-        if (Mathf.Approximately(_columnFaceUpSpacing[columnIndex], target)) return false;
-
-        _columnFaceUpSpacing[columnIndex] = target;
-        return true;
-    }
-
-    /// <summary>
-    /// 算出这一列应该用的正面牌间距（下限 = FaceDownSpacing）。
-    /// 带属性的正面牌固定多让 FaceUpAttributeExtraSpacing，压缩时这部分高度也要算进去：
-    ///   列高 H(s) = 普通正面间隔数 × s + 属性正面间隔数 × (s + extra) + 牌背部分
-    /// </summary>
-    private static float CalcFaceUpSpacing(List<CardData> column, float available)
-    {
-        // 最后一张牌下面没有牌，不参与高度累加
-        int faceUpGaps = 0;
-        int attributeGaps = 0;
-        float faceDownHeight = 0f;
-
-        for (int i = 0; i < column.Count - 1; i++)
-        {
-            var card = column[i];
-
-            if (!card.isFaceUp) faceDownHeight += FaceDownSpacing;
-            else if (HasAttributeRow(card)) attributeGaps++;
-            else faceUpGaps++;
-        }
-
-        int totalFaceUpGaps = faceUpGaps + attributeGaps;
-        if (totalFaceUpGaps == 0) return FaceUpSpacing;   // 全是牌背：压不压都一样
-
-        float extraHeight = attributeGaps * FaceUpAttributeExtraSpacing;
-        float spacing = (available - faceDownHeight - extraHeight) / totalFaceUpGaps;
-
-        return Mathf.Clamp(spacing, FaceDownSpacing, FaceUpSpacing);
-    }
-
-    /// <summary>保证间距数组够长（不够就扩容；列数变少时旧值会在下一次布局被重算）</summary>
-    private void EnsureSpacingArray(int count)
-    {
-        if (_columnFaceUpSpacing.Length >= count) return;
-
-        var old = _columnFaceUpSpacing;
-        _columnFaceUpSpacing = new float[count];
-        for (int i = 0; i < old.Length; i++) _columnFaceUpSpacing[i] = old[i];
+        while (_columns.Count <= columnIndex) _columns.Add(new CardColumnLayout());
+        float available = GetAvailableColumnHeight() / Mathf.Max(.00001f,PaperUnit);
+        return _columns[columnIndex].Arrange(column,available,_printed);
     }
 
     /// <summary>
@@ -1086,7 +1031,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
             if (!_viewDict.TryGetValue(column[row], out var view) || view == null) continue;
 
             view.SetSortingOrder(GetSortingOrder(columnIndex, row));
-            AnimationHelper.MoveTo(view.transform, GetCardPosition(columnIndex, column, row),
+            AnimationHelper.MoveTo(view.transform, GetCardPosition(columnIndex, row),
                 CardAnimationHelper.FlyDuration);
         }
     }
@@ -1107,16 +1052,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
         int startRow = column.IndexOf(anchorView.data);
         if (startRow < 0) return 0f;
 
-        float faceUpSpacing = GetFaceUpSpacing(anchorView.columnIndex);
         int endRow = Mathf.Min(startRow + cardCount - 1, column.Count - 1);
-
-        float span = 0f;
-        for (int i = startRow; i < endRow; i++)
-        {
-            span += GetCardSpacing(column[i], faceUpSpacing);
-        }
-
-        return span;
+        var plan = _columns[anchorView.columnIndex];
+        return (plan.Offset(endRow) - plan.Offset(startRow)) * PaperUnit;
     }
 
     /// <summary>计算渲染排序：同列内越靠上的牌排序值越大，渲染越靠前</summary>

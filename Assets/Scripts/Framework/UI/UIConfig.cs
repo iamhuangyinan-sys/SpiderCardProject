@@ -46,17 +46,18 @@ namespace Framework.UI
             // ===== 通用提示（置顶层，避免被面板遮挡）=====
             Register<TipPanel>("Main/TipPanel", E_UILayerEnum.Top);
             Register<HoverTipPanel>("Main/HoverTipPanel", E_UILayerEnum.Top);
-            // ===== 关卡 =====
-            Register<LevelPanel>("GamePlay/LevelPanel", E_UILayerEnum.Normal);
-            Register<BeginBuildPanel>("GamePlay/BeginBuildPanel", E_UILayerEnum.Normal);
-            Register<LittleShopPanel>("GamePlay/LittleShopPanel", E_UILayerEnum.Normal);
-            Register<AddSuitPanel>("GamePlay/AddSuitPanel", E_UILayerEnum.Normal);
-            Register<ShopPanel>("GamePlay/ShopPanel", E_UILayerEnum.Normal);
-            Register<AddCardPanel>("GamePlay/AddCardPanel", E_UILayerEnum.Normal);
+            // 铺满桌面的关卡和局内挂件共用底层，保持相互遮挡顺序。顶栏、牌组详情和菜单在上层。
+            Register<LevelPanel>("GamePlay/LevelPanel", E_UILayerEnum.Bottom);
+            Register<BeginBuildPanel>("GamePlay/BeginBuildPanel", E_UILayerEnum.Bottom);
+            Register<LittleShopPanel>("GamePlay/LittleShopPanel", E_UILayerEnum.Bottom);
+            Register<AddSuitPanel>("GamePlay/AddSuitPanel", E_UILayerEnum.Bottom);
+            Register<ShopPanel>("GamePlay/ShopPanel", E_UILayerEnum.Bottom);
+            Register<AddCardPanel>("GamePlay/AddCardPanel", E_UILayerEnum.Bottom);
             Register<ShowCardsPanel>("GamePlay/ShowCardsPanel", E_UILayerEnum.Normal);
             Register<ShowOneCardPanel>("GamePlay/ShowOneCardPanel", E_UILayerEnum.Normal);
-            Register<BuffPanel>("GamePlay/BuffPanel", E_UILayerEnum.Normal);
-            Register<RelicPanel>("GamePlay/RelicPanel", E_UILayerEnum.Normal);
+            Register<ShowOneRelicPanel>("GamePlay/ShowOneRelicPanel", E_UILayerEnum.Normal);
+            Register<BuffPanel>("GamePlay/BuffPanel", E_UILayerEnum.Bottom);
+            Register<RelicPanel>("GamePlay/RelicPanel", E_UILayerEnum.Bottom);
 #if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
             // ===== 控制台（调试工具，置顶层避免被遮挡）=====
             Register<ConsoleEntryPanel>("Console/ConsoleEntryPanel", E_UILayerEnum.Top);

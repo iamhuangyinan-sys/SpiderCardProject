@@ -48,6 +48,8 @@ public class HoverColliderBehaviour : MonoBehaviour
     /// <summary>当前是否悬停中（其它系统要联动可以读这个）</summary>
     public bool IsHovering => _hovering;
 
+    // 在牌桌上仅报告悬停。由材质做位移，根节点和 Collider 都不跟着移动。
+    public bool VisualOnly { get; set; }
     private Camera _camera;
     private Transform _scaleNode;
     private Vector3 _baseScale;
@@ -87,7 +89,7 @@ public class HoverColliderBehaviour : MonoBehaviour
         _scaleTween?.Kill();
         _scaleTween = null;
 
-        if (_scaleNode != null) _scaleNode.localScale = _baseScale;
+        if (_scaleNode != null && !VisualOnly) _scaleNode.localScale = _baseScale;
 
         if (glowRenderer != null)
         {
@@ -106,7 +108,7 @@ public class HoverColliderBehaviour : MonoBehaviour
     private void Update()
     {
         // 输入被锁（面板遮挡 / 收牌结算 / 发牌动画）→ 一律当作未悬停
-        bool canHover = CardGameModule.Instance != null && CardGameModule.Instance.CanCardInput;
+        bool canHover = !CardController.Dragging && CardGameModule.Instance != null && CardGameModule.Instance.CanCardInput;
         if (!canHover)
         {
             if (_hovering) SetHovering(false);
@@ -149,6 +151,7 @@ public class HoverColliderBehaviour : MonoBehaviour
     {
         _hovering = on;
 
+        if (VisualOnly) return;
         ApplyScale(on);
         ApplyGlow(on);
     }

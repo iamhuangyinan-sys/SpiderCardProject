@@ -23,10 +23,10 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
 
     private const string ItemPath = "Prefab/UI/GamePlay/Item/ShowCardItem";
 
-    /// <summary>放大倍数（列表里的牌是 1 倍，这里 2.1 倍）</summary>
-    private const float ItemScale = 2.1f;
+    /// <summary>列表的牌面高 209，单牌详情保持约 328 的阅读高度。</summary>
+    private const float ItemScale = 328f / 209f;
 
-    /// <summary>悬停倍率（列表里是 1.4，这里是 1.2，避免放大后叠加过大）</summary>
+    /// <summary>详情单独保留放大查看的悬停倍率。</summary>
     private const float HoverScale = 1.2f;
 
     private GameObject _itemPrefab;
@@ -185,7 +185,7 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
         rect.anchoredPosition = Vector2.zero;
         rect.localScale = new Vector3(ItemScale, ItemScale, 1f);
 
-        // 悬停倍率只改这一份实例，列表里的牌仍然是预制体的 1.4
+        // 只覆盖这一份实例，列表继续使用预制体的悬停倍率。
         var scaleEffect = _item.GetComponent<UIScaleEffect>();
         if (scaleEffect != null) scaleEffect.SetHoveredScale(HoverScale);
 
@@ -226,31 +226,30 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
         RefreshNavButtons();
     }
 
-    /// <summary>左右切换按钮：只有来源列表才有；第一张没左、最后一张没右</summary>
+    /// <summary>只有相邻牌叠存在时才显示对应方向的箭头。</summary>
     private void RefreshNavButtons()
     {
-        int count = _source != null ? _source.CardCount : 0;
-
         if (comps.btnLeft != null)
-            comps.btnLeft.gameObject.SetActive(_source != null && _index > 0);
+            comps.btnLeft.gameObject.SetActive(_source != null && _source.AdjacentStackStart(_index, -1) >= 0);
 
         if (comps.btnRight != null)
-            comps.btnRight.gameObject.SetActive(_source != null && _index < count - 1);
+            comps.btnRight.gameObject.SetActive(_source != null && _source.AdjacentStackStart(_index, 1) >= 0);
     }
 
     private void OnClickLeft() => SwitchCard(-1);
 
     private void OnClickRight() => SwitchCard(1);
 
-    /// <summary>左右翻看同一列表里的上一张 / 下一张</summary>
+    /// <summary>按来源列表当前顺序翻到上一叠或下一叠</summary>
     private void SwitchCard(int direction)
     {
         if (_source == null || !IsOpen || IsTransitioning) return;
 
-        int index = _index + direction;
-        if (index < 0 || index >= _source.CardCount) return;
+        int index = _source.AdjacentStackStart(_index, direction);
+        if (index < 0) return;
 
         _index = index;
+        _source.FollowCard(index);
 
         // 换牌了，旧的悬停提示作废（鼠标没移出时不会自动刷新）
         _item?.comps.modCard.HideTip();

@@ -4,16 +4,18 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
+using TMPro;
 
 public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
 {
     protected override bool FadeInOnOpen => true;
     protected override bool FadeOutOnClose => true;
 
-    [SerializeField, Tooltip("开始界面进入时使用的黑底；菜单进入时使用菜单保留的黑底。")]
+    [SerializeField, Tooltip("从开始界面进入时压暗桌布，从菜单进入时沿用原有背景。")]
     private GameObject background;
 
-    private ScrollRect settingsList;
+    private readonly List<(Button button, UnityAction select)> languageButtons = new();
     private Action returnToSource;
 
     /// <summary>打开设置并隐藏来源面板，返回时恢复同一个面板实例。</summary>
@@ -50,31 +52,36 @@ public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnOpen()
     {
-        settingsList = GetComponentInChildren<ScrollRect>();
-        var labels = new List<string>();
+        // 从未启用的模板复制，避免把上一个按钮的悬停色或选中色当成初始色。
+        var template = comps.btnLanguage;
         foreach (var language in PlayerSettingManager.LanguageOrder)
-            labels.Add(PlayerSettingManager.LanguageNames[language]);
-        comps.drpLanguage.ClearOptions();
-        comps.drpLanguage.AddOptions(labels);
-        RefreshSettings();
+        {
+            var button = Instantiate(template, template.transform.parent);
+            button.GetComponentInChildren<TMP_Text>(true).text = PlayerSettingManager.LanguageNames[language];
+            UnityAction select = () =>
+            {
+                PlayerSettingManager.Instance.SetLanguage(language);
+                RefreshSettings();
+            };
+            button.onClick.AddListener(select);
+            languageButtons.Add((button, select));
+            button.gameObject.SetActive(true);
+        }
 
-        comps.drpLanguage.onValueChanged.AddListener(OnLanguageChanged);
+        RefreshSettings();
         comps.togFullScreen.onValueChanged.AddListener(OnFullScreenChanged);
         comps.btnClose.onClick.AddListener(OnClickClose);
     }
 
     protected override void OnShow() => RefreshSettings();
 
-    protected override void OnHide()
-    {
-        comps.drpLanguage.Hide();
-        returnToSource = null;
-    }
+    protected override void OnHide() => returnToSource = null;
 
     protected override void OnClose()
     {
-        comps.drpLanguage.Hide();
-        comps.drpLanguage.onValueChanged.RemoveListener(OnLanguageChanged);
+        foreach (var (button, select) in languageButtons)
+            button.onClick.RemoveListener(select);
+        languageButtons.Clear();
         comps.togFullScreen.onValueChanged.RemoveListener(OnFullScreenChanged);
         comps.btnClose.onClick.RemoveListener(OnClickClose);
         returnToSource = null;
@@ -91,26 +98,14 @@ public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
     private void RefreshSettings()
     {
         var manager = PlayerSettingManager.Instance;
-        for (int i = 0; i < PlayerSettingManager.LanguageOrder.Count; i++)
+        for (int i = 0; i < languageButtons.Count; i++)
         {
-            if (PlayerSettingManager.LanguageOrder[i] == manager.Language)
-            {
-                comps.drpLanguage.SetValueWithoutNotify(i);
-                break;
-            }
+            var button = languageButtons[i].button;
+            bool selected = PlayerSettingManager.LanguageOrder[i] == manager.Language;
+            button.interactable = !selected;
+            if (selected) comps.imgMark.rectTransform.SetParent(button.transform, false);
         }
-        comps.drpLanguage.RefreshShownValue();
         comps.togFullScreen.SetIsOnWithoutNotify(manager.IsFullScreen);
-
-        // 首次显示前完成嵌套布局，避免使用预制体尚未计算的分组尺寸。
-        LayoutRebuilder.ForceRebuildLayoutImmediate(settingsList.content);
-        settingsList.verticalNormalizedPosition = 1f;
-    }
-
-    private void OnLanguageChanged(int index)
-    {
-        if (index < 0 || index >= PlayerSettingManager.LanguageOrder.Count) return;
-        PlayerSettingManager.Instance.SetLanguage(PlayerSettingManager.LanguageOrder[index]);
     }
 
     private void OnFullScreenChanged(bool isFullScreen) => PlayerSettingManager.Instance.SetFullScreen(isFullScreen);
