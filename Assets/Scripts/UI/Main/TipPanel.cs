@@ -1,5 +1,6 @@
 using DG.Tweening;
 using Framework.UI;
+using UnityEngine;
 
 /// <summary>
 /// 通用提示面板 —— 淡入 → 停留一段时间 → 淡出 → 自动隐藏
@@ -11,6 +12,7 @@ public partial class TipPanel : NormalPanel
 {
     /// <summary>默认停留时长（秒）</summary>
     private const float DefaultHoldDuration = 1f;
+    private const float MaxTextWidth = 840f;
 
     /// <summary>停留计时（停留结束 → 自动隐藏）</summary>
     private Sequence _holdSeq;
@@ -19,7 +21,7 @@ public partial class TipPanel : NormalPanel
 
     protected override bool FadeInOnOpen => true;
     protected override bool FadeOutOnClose => true;
-    protected override float FadeDuration => 0.2f;
+    protected override float FadeDuration => 0.16f;
 
     // ==================== 对外 ====================
 
@@ -32,6 +34,9 @@ public partial class TipPanel : NormalPanel
     public void ShowTip(string content, float holdDuration = DefaultHoldDuration)
     {
         comps.txtTip.text = content;
+        // 根节点按文字占用的空间居中，背景的羽化留白由预制体向外延伸。
+        var size = comps.txtTip.GetPreferredValues(content, MaxTextWidth, 0f);
+        RectTransform.sizeDelta = new Vector2(Mathf.Ceil(size.x) + 2f, Mathf.Ceil(size.y));
 
         ClearHold();
         _holdSeq = DOTween.Sequence();

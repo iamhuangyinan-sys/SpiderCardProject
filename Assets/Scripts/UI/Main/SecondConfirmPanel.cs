@@ -1,9 +1,12 @@
 using System;
 using Framework.UI;
 using TMPro;
+using UnityEngine;
 
 public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel, ITextPreprocessor
 {
+    [SerializeField] private AudioClip openClip;
+
     private string _tipId;
     private bool _useOwnBackdrop;
     private bool _closeBeforeConfirm;
@@ -32,6 +35,13 @@ public partial class SecondConfirmPanel : NormalPanel, ISceneInputBlockPanel, IT
     }
 
     protected override void OnShow() => RefreshContent();
+
+    protected override void OnPanelOpened()
+    {
+        base.OnPanelOpened();
+        UISoundEffect.PlaySound(openClip);
+    }
+
     protected override void OnHide()
     {
         _onConfirm = null;

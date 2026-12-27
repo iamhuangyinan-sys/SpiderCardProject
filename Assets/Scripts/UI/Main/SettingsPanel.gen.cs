@@ -16,6 +16,10 @@ public partial class SettingsPanel
         public Button btnLanguage;
         public Image imgMark;
         public Toggle togFullScreen;
+        public Slider sldMusic;
+        public TMP_Text txtMusicValue;
+        public Slider sldSound;
+        public TMP_Text txtSoundValue;
         public Button btnClose;
     }
 }

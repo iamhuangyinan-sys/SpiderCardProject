@@ -13,6 +13,8 @@ namespace Framework.Audio
     {
         private AudioSource _source;
         private Coroutine _waitCoroutine;
+        private SoundManager _manager;
+        private float _clipVolume;
 
         private void Awake()
         {
@@ -30,11 +32,16 @@ namespace Framework.Audio
             StopInternal();
 
             _source.clip = clip;
-            _source.volume = volume;
+            _clipVolume = volume;
+            _manager = SoundManager.Instance;
+            _manager.VolumeChanged += ApplyVolume;
+            ApplyVolume(_manager.GetVolume());
             _source.Play();
 
             _waitCoroutine = StartCoroutine(WaitForEnd());
         }
+
+        private void ApplyVolume(float globalVolume) => _source.volume = _clipVolume * globalVolume;
 
         private IEnumerator WaitForEnd()
         {
@@ -53,6 +60,11 @@ namespace Framework.Audio
 
         private void StopInternal()
         {
+            if (_manager != null)
+            {
+                _manager.VolumeChanged -= ApplyVolume;
+                _manager = null;
+            }
             if (_waitCoroutine != null)
             {
                 StopCoroutine(_waitCoroutine);

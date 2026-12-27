@@ -45,23 +45,19 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     /// <summary>
     /// 列里「上方牌压着下方牌」时，点数能否相连。
     /// 判定：下.ranks 里存在 上.ranks - 1（从上往下点数逐张减 1，如 9-8-7…）
-    /// 任一侧含 -1（万能）或 -2（无视点数）→ 点数不设限；任一侧没有点数 → 连不上
+    /// 只有下方牌的「任意放下」能跳过点数检查。蜘蛛仍可在两侧无视点数。
     /// </summary>
     public static bool RankLinks(CardData upper, CardData lower)
     {
         if (upper == null || lower == null) return false;
 
-        if (HasRankValue(upper, CardRankConst.Wild) || HasRankValue(lower, CardRankConst.Wild)) return true;
+        if (HasRankValue(lower, CardRankConst.Wild)) return true;
         if (HasRankValue(upper, CardRankConst.Ignore) || HasRankValue(lower, CardRankConst.Ignore)) return true;
 
-        if (upper.ranks.Count == 0 || lower.ranks.Count == 0) return false;   // 没有点数，接不上
-
+        // 上方牌即使带有「任意放下」，也只能用它的普通点数承接下一张。
         foreach (int u in upper.ranks)
         {
-            foreach (int l in lower.ranks)
-            {
-                if (l == u - 1) return true;
-            }
+            if (u >= 2 && lower.ranks.Contains(u - 1)) return true;
         }
         return false;
     }
@@ -157,7 +153,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
 
         if (top.HasAttribute(E_CardAttributeEnum.Container)) return true;
 
-        // 万能放下：直接落，不比点数也不比花色
+        // 「任意放下」只对主动落下的牌生效，并且可以跳过蜘蛛的同花限制。
         if (HasRankValue(anchor, CardRankConst.Wild)) return true;
 
         // 只要涉及「无视点数」的牌（-2），就要求同花

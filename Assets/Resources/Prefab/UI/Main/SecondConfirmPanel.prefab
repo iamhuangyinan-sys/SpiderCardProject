@@ -223,6 +223,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SecondConfirmPanel
   fadeTarget: {fileID: 941000000000001002}
+  openClip: {fileID: 8300000, guid: 3e57b7b6e4436924ba7089f9e78075dd, type: 3}
 --- !u!114 &2576839662047006721
 MonoBehaviour:
   m_ObjectHideFlags: 0

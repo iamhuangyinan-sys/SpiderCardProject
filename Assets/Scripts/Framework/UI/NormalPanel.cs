@@ -25,6 +25,7 @@ namespace Framework.UI
         /// <summary>面板原位（Awake 时记录），飞入 / 飞出动画的基准点，避免反复开关累积偏移</summary>
         private Vector2 _baseAnchoredPos;
         private Tween _transition;
+        private float? _hideFadeDuration;
 
         protected bool IsPlayingOpenAnimation =>
             IsOpen && _transition != null && _transition.IsActive() && !_transition.IsComplete();
@@ -81,6 +82,14 @@ namespace Framework.UI
             }
         }
 
+        /// <summary>只覆盖这次隐藏的淡出时长。仍由原面板处理背景、输入锁与交接回调。</summary>
+        internal void HideWithFade(float duration, System.Action onHidden)
+        {
+            _hideFadeDuration = duration;
+            try { HideSelf(onHidden); }
+            finally { _hideFadeDuration = null; }
+        }
+
         protected override bool OnPanelClosing()
         {
             StopTransition();
@@ -95,7 +104,7 @@ namespace Framework.UI
 
             if (FadeOutOnClose)
             {
-                _transition = AnimationHelper.FadeOut(FadeTarget, FadeDuration, onComplete: CompleteHide);
+                _transition = AnimationHelper.FadeOut(FadeTarget, _hideFadeDuration ?? FadeDuration, onComplete: CompleteHide);
 
                 return true;   // 接管隐藏：等淡完再 SetActive(false)
             }

@@ -6,7 +6,7 @@ public static class SecondConfirmHelper
 {
     /// <summary>从来源面板打开确认框。取消或确认操作未完成时恢复来源面板。</summary>
     public static void OpenFrom<T>(T source, string tipId, Func<bool> onConfirm, bool closeBeforeConfirm = true)
-        where T : BasePanel
+        where T : NormalPanel
     {
         var ui = UIManager.Instance;
         var existing = ui.GetPanel<SecondConfirmPanel>();
@@ -15,7 +15,7 @@ public static class SecondConfirmHelper
 
         var menu = source as MenuPanel;
         menu?.KeepBackground();
-        source.HideSelf(() =>
+        source.HideWithFade(.07f, () =>
         {
             if (!CanRestoreSource()) return;
 

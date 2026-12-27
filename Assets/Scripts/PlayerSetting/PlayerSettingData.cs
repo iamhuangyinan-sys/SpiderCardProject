@@ -6,4 +6,6 @@ public class PlayerSettingData
 {
     public E_LanguageEnum language = E_LanguageEnum.Chinese;
     public bool isFullScreen = true;
+    public float musicVolume = 1f;
+    public float soundVolume = 1f;
 }

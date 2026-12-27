@@ -239,6 +239,19 @@ public sealed class UIFeedbackEffectEditor : Editor
     }
 }
 
+[CustomEditor(typeof(UIFeedbackSlider))]
+[CanEditMultipleObjects]
+public sealed class UIFeedbackSliderEditor : UnityEditor.UI.SliderEditor
+{
+    public override void OnInspectorGUI()
+    {
+        base.OnInspectorGUI();
+        serializedObject.Update();
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("changeClip"));
+        serializedObject.ApplyModifiedProperties();
+    }
+}
+
 [CustomEditor(typeof(UIFeedbackToggle))]
 [CanEditMultipleObjects]
 public sealed class UIFeedbackToggleEditor : UnityEditor.UI.ToggleEditor

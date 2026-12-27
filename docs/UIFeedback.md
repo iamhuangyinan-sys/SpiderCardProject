@@ -95,15 +95,19 @@ feedback.ResetFeedback();
 | `UISoundEffect` | `Press Clip` | 按钮按下或键盘、手柄确认 |
 | `UIFeedbackDropDown` | `Soft Press Clip` / `Press Clip` | 展开菜单 / 选中选项 |
 | `UIFeedbackToggle` | `Press Clip` / `Soft Press Clip` | 勾选 / 取消勾选 |
+| `UIFeedbackSlider` | `Change Clip` | 点击或拖动改变数值后松开时播放一次，键盘或手柄每次调值成功时播放 |
 | `CardModule` | `Click Clip` | 点击可交互牌面 |
 | `LevelPanel` | `Open Clip` / `Close Clip` / `Mark Clip` | 展开纸卷、收起纸卷、确认选关并画朱圈 |
 | `ShowCardsPanel` | `Open Clip` | 打开牌列表 |
+| `SecondConfirmPanel` | `Open Clip` | 确认框开始弹入时播放一次 `ConfirmOpen`，与来源按钮的按下声分开 |
 | `ShopCardItem` / `AddSuitPanel` | `Acquire Clip` | 获得的牌或花色开始飞向顶栏 |
 | 发牌堆和弃牌堆的查看入口 | `Press Clip` | 点击查看对应牌堆，在场景组件中绑定 |
 
 给按钮添加音效时，在 `UIFeedbackButton` 的「可选效果」中勾选「音效」，再把所需的音频资源拖到对应槽位。`Play Hover` 和 `Play Press` 可分别关闭，关闭后保留已绑定的资源。下拉框、Toggle 和专用业务事件直接在各自的组件中绑定。
 
 音效由实际输入或业务事件驱动。非按钮控件可用 `UIFeedbackHoverInput` 接收悬停，由宿主在有效的按下事件中请求按下声。下拉选项由 `UIFeedbackDropDownOption` 转交点击和按键确认。Toggle 只在用户输入实际改变勾选状态时播放音效。
+
+设置页的音乐和音效滑杆都使用 `ButtonPressSoft`，按当前音效音量播放。拖动期间实时调整音量，松手时用最终音量反馈。打开设置页、切换语言或代码回填数值时保持安静。
 
 需要改预制体音效时，通过 Unity CLI 修改共享源或单个实例覆盖。可以调用 `$ui-feedback`，例如「给设置面板关闭按钮的 `Press Clip` 绑定 `ButtonPressHard`」。编辑与引用核对规则见 [音效绑定规范](../.github/skills/ui-feedback/references/prefab-editing.md#音效绑定)。
 

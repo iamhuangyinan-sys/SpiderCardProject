@@ -22,6 +22,7 @@ namespace Framework.Audio
         private const string POOL_PATH = "FrameworkPrefab/Sound/Sound";
 
         private float _volume = 1f;
+        internal event System.Action<float> VolumeChanged;
 
         // ==================== 播放 ====================
 
@@ -63,18 +64,21 @@ namespace Framework.Audio
                     return;
                 }
 
-                player.Play(clip, volume * _volume);
+                player.Play(clip, volume);
             });
         }
 
         // ==================== 音量 ====================
 
         /// <summary>
-        /// 设置全局音效音量（0 ~ 1），不影响正在播放的音效
+        /// 设置全局音效音量（0 ~ 1），同时更新正在播放的池内音效。
         /// </summary>
         public void SetVolume(float volume)
         {
-            _volume = Mathf.Clamp01(volume);
+            volume = Mathf.Clamp01(volume);
+            if (_volume == volume) return;
+            _volume = volume;
+            VolumeChanged?.Invoke(volume);
         }
 
         /// <summary>

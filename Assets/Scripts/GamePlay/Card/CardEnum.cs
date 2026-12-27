@@ -29,7 +29,7 @@ public enum E_CardSuitEnum
 /// </summary>
 public static class CardRankConst
 {
-    /// <summary>万能放下：移动到任意牌上（不看点数也不看花色）；连接时无视点数（仍要看花色）</summary>
+    /// <summary>任意放下：可以落到任意牌上，作为下方牌连接时仍要同花。作为目标时不放宽限制。</summary>
     public const int Wild = -1;
 
     /// <summary>无视点数：连接 / 放下都不比点数，但要看花色（红心牌才能压到红心蜘蛛上）</summary>

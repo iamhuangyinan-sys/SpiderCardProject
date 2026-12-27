@@ -36,10 +36,29 @@ namespace SpiderCard.Table
             Quad(10,new Vector2(x,y),size,size,color,angle);
         }
         private readonly Texture2D _randomRank = Load(Prints+"Rank/random");
+        private readonly Texture2D _transformRank = Load(Prints+"Rank/T");
         private readonly Texture2D _randomSuit = Load(Prints+"Suit/random");
+        private readonly Texture2D _deskTokens = Load(Root+"DeskTokens");
 
-        private Texture2D RankGlyph(int value) =>
-            value == CardHelper.RandomValue ? _randomRank : value >= 0 ? _ranks[value] : null;
+        // 主点数、副点数和倒角共用印模。每次画蜘蛛或箭头都要重新选模，避免沿用上一枚印记。
+        private void PrintRank(int value, float x, float y, float size, Color ink, float angle=0)
+        {
+            if (value is CardRankConst.Wild or CardRankConst.Ignore)
+            {
+                _mat.SetFloat(Die,(int)(value == CardRankConst.Wild ? Stamp.Wild : Stamp.Spider));
+                Quad(8,new Vector2(x,y),size,size,ink,angle);
+                return;
+            }
+
+            var texture = value switch
+            {
+                CardHelper.RandomValue => _randomRank,
+                CardRankConst.Transform => _transformRank,
+                _ => _ranks[value]
+            };
+            Printed(texture,x,y,size,ink,angle);
+        }
+
         private Texture2D SuitGlyph(int value) =>
             value == CardHelper.RandomValue ? _randomSuit : _suits[SuitToPrint[value]];
 
@@ -57,7 +76,7 @@ namespace SpiderCard.Table
                 OnPlace.SuperRecycle => 5,
                 _ => -1  // 无对应主图，只压浅色水印。
             };
-            Color ink = wild || suit < 0 ? Bronze : Pigments[suit];
+            Color ink = suit < 0 ? Bronze : Pigments[suit];
             Stamp? skill = def.placeSkill switch
             {
                 OnPlace.Copy => Stamp.Copy,
@@ -76,7 +95,8 @@ namespace SpiderCard.Table
 
             float x = at.x - W*.5f, y = at.y - H*.5f;
             // Two independent lists, never paired into a single sequence of suit/rank tuples.
-            Texture2D mark = RankGlyph(rank);
+            bool stamped = wild || rank == CardRankConst.Ignore;
+            Color rankInk = wild ? Bronze : ink;
             int ribbons = (skill.HasValue ? 1 : 0) + (def.flipSkill != OnFlip.None ? 1 : 0);
             bool enhanced = def.placeSkill == OnPlace.SuperRecycle;
             var header = new CardHeaderLayout(ranks.Count,suits.Count,ribbons,attributes.Count,enhanced);
@@ -87,18 +107,15 @@ namespace SpiderCard.Table
             float rowY = line ? middle : y+CardHeaderLayout.RankY*scale;
             float leftScale = header.LeftScale;
             float rankX = x+(line ? 20 : 19*leftScale);
-            if (mark == null)
-            {
-                _mat.SetFloat(Die,(int)(wild ? Stamp.Wild : Stamp.Spider));
-                Quad(8,new Vector2(rankX,rowY),23*glyph,23*glyph,ink);
-            }
-            else Printed(mark,rankX,rowY,(rank == 0 ? 21*leftScale : line ? 28 : 30*leftScale)*glyph,ink);
+            float rankSize = stamped ? 23 : rank == 0 ? 21*leftScale : line ? 28 : 30*leftScale;
+            PrintRank(rank,rankX,rowY,rankSize*glyph,rankInk);
 
             // The card's two independent lists keep their display order in both layouts.
             for (int i=1; i<ranks.Count; i++)
             {
                 float extraX = line ? 42.5f+(i-1)*17 : (43+(i-1)*18)*leftScale;
-                Printed(RankGlyph(ranks[i]),x+extraX,rowY,(line ? 17 : 18*leftScale)*glyph,ink);
+                PrintRank(ranks[i],x+extraX,rowY,(line ? 17 : 18*leftScale)*glyph,
+                    ranks[i] == CardRankConst.Wild ? Bronze : ink);
                 if (!line && i>1)
                     Quad(5,new Vector2(x+extraX-9*leftScale,rowY),1.55f*glyph,1.55f*glyph,GoldLine,.7854f);
             }
@@ -119,10 +136,9 @@ namespace SpiderCard.Table
             else if (ranks.Count > 1 || suits.Count > 1)
                 Quad(5,new Vector2(x+32*leftScale,y+32*scale),.85f,39*scale,GoldLine);
 
-            if (!wild)
+            if (!wild || suits.Count > 0)
             {
-                if (mark == null) Quad(8,new Vector2(x+123,y+173),22,22,ink,Mathf.PI);
-                else Printed(mark,x+123,y+173,rank == 0 ? 17 : 24,ink,Mathf.PI);
+                PrintRank(rank,x+123,y+173,stamped ? 22 : rank == 0 ? 17 : 24,rankInk,Mathf.PI);
                 if (suits.Count > 0) Printed(SuitGlyph(suit),x+123,y+152,15,ink,Mathf.PI);
                 else Quad(5,new Vector2(x+123,y+152),10,1.65f,Bronze);
             }
@@ -157,20 +173,22 @@ namespace SpiderCard.Table
         }
 
         internal const float Extent = 1.30f;
+        // 印刷坐标向下，牌面材质的 UV 向上。两层共用圆心和金边半径。
+        internal static readonly Vector2 PileEyeCenter = new(44,-68);
+        internal const float PileEyeRadius = 30.5f;
 
         internal static bool CanPrint(CardDef def, IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
         {
             if (!def.IsValid || ranks == null || suits == null) return false;
             for (int i=0; i<suits.Count; i++)
                 if (suits[i] != CardHelper.RandomValue && (suits[i] < 0 || suits[i] >= SuitToPrint.Length)) return false;
-            if (ranks.Count == 1 && ranks[0] == CardRankConst.Wild) return suits.Count == 0;
-            if (ranks.Count == 1 && ranks[0] == CardRankConst.Ignore) return true;
             for (int i=0; i<ranks.Count; i++)
-                if (ranks[i] != CardHelper.RandomValue && (ranks[i] < 1 || ranks[i] > 13)) return false;
+                if (ranks[i] is not (>= 1 and <= 13 or CardHelper.RandomValue or
+                    CardRankConst.Wild or CardRankConst.Ignore or CardRankConst.Transform)) return false;
             return true;
         }
 
-        internal void DrawStock(RenderTexture target, Vector2 viewport, int count, float lift)
+        internal void DrawStock(RenderTexture target, Vector2 viewport, int count, float lift, float eyeLight)
         {
             using var drawing = new Drawing(target);
             Setup(Time.unscaledTime);
@@ -186,6 +204,9 @@ namespace SpiderCard.Table
                     Quad(14,at+new Vector2(.19f*i,i*.96f),W,H,Color.white,blur:(i%2==0 ? .9f : .12f));
                 Card(0,at,ownShadow:false,lightLift:lift);
             }
+            // 与牌背共用印刷层，圆钮外沿留出悬停柔光和落影的空间。
+            _mat.SetTexture(Ink,_deskTokens);
+            Quad(13,at+PileEyeCenter,94,96,Color.white,blur:eyeLight);
             Quad(12,at+new Vector2(0,58),88,37,Color.white);
         }
 
@@ -194,13 +215,6 @@ namespace SpiderCard.Table
             using var drawing = new Drawing(target);
             GL.LoadPixelMatrix(-W*Extent/2,W*Extent/2,H*Extent/2,-H*Extent/2);
             Quad(11,Vector2.zero,W,H,Color.white,blur:pocket ? 1 : 0);
-        }
-
-        internal void DrawInfo(RenderTexture target)
-        {
-            using var drawing = new Drawing(target);
-            GL.LoadPixelMatrix(-24,24,24,-24);
-            Quad(13,Vector2.zero,48,48,Color.white);
         }
 
         internal void DrawFelt(RenderTexture target,float divider)

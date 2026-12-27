@@ -155,9 +155,10 @@ SceneController.Instance.LoadScene("GameScene");
 
 ### 9. 玩家设置（PlayerSetting/）
 
-- `PlayerSettingData` 定义默认值（中文、全屏开启）；`PlayerSettingStore` 保存数据，业务通过 `PlayerSettingManager` 访问。
+- `PlayerSettingData` 定义默认值（中文、全屏开启、音乐和音效各 100%）。`PlayerSettingStore` 保存数据，业务通过 `PlayerSettingManager` 访问。
 - `FrameworkEntry` 在存档注册后、首个业务界面打开前初始化设置，读取并应用 `Saves/PlayerSetting.json`。新游戏仅删除 `RunData`，保留设置。
 - `SetLanguage()` / `SetFullScreen()` 修改后立即应用并保存。设置页按 `LanguageOrder` 从未启用的 `btn_Language` 模板创建并排选项，名称取自 `LanguageNames`。当前项禁用重复点击，`img_Mark` 随选中项移动。
+- `SetMusicVolume()` 和 `SetSoundVolume()` 接受 0～1 的音量，分别控制 `BgmManager` 和 `SoundManager`。滑杆按 1% 步进，拖动时即时生效，停止调整 0.25 秒后合并保存。退出时会写入尚未保存的值。池里的音效保留各自的相对音量，播放期间也会响应调整。
 - `LanguageHelper.Current` 只读；`SetLanguage()` 派发 `E_EventEnum.OnLanguageChanged`，`LocalizedText` 自动响应刷新，动态文案由对应 UI 订阅刷新。
 - `SaveManager.LoadWithDefaults<T>()` 在默认对象上覆盖读档，缺失字段保留字段初始值，损坏文件回退到默认对象。
 - `SettingsPanel` 从主菜单及游戏内菜单打开，使用 `NormalPanel + ISceneInputBlockPanel`；全屏模式仅在独立播放器应用，编辑器仍可修改并保存设置。
@@ -184,6 +185,7 @@ SceneController.Instance.LoadScene("GameScene");
 
 - Inspector 的 `Fade Target` 可指定子节点的 `CanvasGroup`，留空时使用根节点。淡入、淡出和弹入作用于这个目标。整屏飞入和飞出仍移动根节点。打开时只选一种入场方式。
 - `HideSelf(Action)` / `CloseSelf(Action)` 在退场完成后调用回调；普通 `Close` 也等待退场动画，之后执行 `OnClose`、移出缓存并销毁。框架销毁时 `CloseAll` 立即清理。
+- `NormalPanel.HideWithFade(duration, onHidden)` 只调整当次隐藏的淡出时长，保留原有的背景与回调逻辑。二次确认从主界面或局内菜单进入时使用此方法。
 - 淡出期间重新 `Show` 会取消旧关闭回调并打断淡出。场景输入锁保持到退场及切换交接完成。
 - `UIManager.Show<T>(configure)` 可在 `OnOpen` / `OnShow` 及入场动画前配置面板。
 
@@ -220,6 +222,7 @@ TipHelper.Show("有空列时不能发牌");   // 淡入 → 停留 1s → 淡出
 ```
 
 - `TipPanel` 挂在 `E_UILayerEnum.Top`，注册路径 `Main/TipPanel`。
+- 居中提示按文字尺寸排版，正文超过 840 个画布单位时折行。半透明底图 `TipVeil` 从文字四周向外延伸，两端渐隐。文字和底图均不接收点击。
 - `TipHelper` 在 `Assets/Scripts/Helper/`；业务层不直接 `UIManager.Show<TipPanel>()`，文案后续接提示表 / 语言表时只改 `TipHelper`。
 - 提示显示期间再次调用会刷新文案 + 重置停留时间，不重播淡入。
 

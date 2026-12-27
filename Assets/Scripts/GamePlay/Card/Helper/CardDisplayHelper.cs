@@ -1,20 +1,30 @@
 using System.Collections.Generic;
 
 /// <summary>
-/// 多重花色 / 多重点数的「显示用值」解析 —— 纯计算，不碰 CardData、不碰表现层。
+/// 多重花色 / 多重点数的显示顺序。只读取牌面，不改动牌定义或显示缓存。
 ///
 /// 列是从上往下连的（row 0 = 列顶），每张牌都跟**它上面那张牌的实际值**对齐：
 ///   花色：上面那张的有效花色里有一个能对上 → 把那个花色提到最前（= 主花色），其余花色位置不变
 ///   点数：正好是「上面那张的实际点数 − 1」→ 把那个点数提到最前（= 主点数），其余点数位置不变
 ///
-/// 所以解析就是「从列顶往下扫一遍」：刷新到哪张牌就定哪张牌，是个自然的刷新一代价，
-/// 不需要在放牌时额外触发什么；也不会因为上面叠了两张多重牌算错 ——
-/// 用的是上面那张**解析之后**的实际值，而不是它的原始列表。
-///
-/// 特殊点数（-1 / -2 / -3）不往下传点数限制。
+/// 逐张读取上一张解析后的显示顺序，以便连续多张牌依次对齐。
 /// </summary>
 public static class CardDisplayHelper
 {
+    /// <summary>容器接到能正常连接的牌时照常对齐。仅靠容器放下时，保留这张牌原来的两个主值。</summary>
+    public static (IReadOnlyList<int> suits, IReadOnlyList<int> ranks) ResolveFaceUp(CardData card, CardData above)
+    {
+        if (above == null || !above.isFaceUp ||
+            (above.HasAttribute(E_CardAttributeEnum.Container) && !CardRuleManager.CanConnect(above, card)))
+        {
+            return (card.displaySuits ?? card.suits, card.displayRanks ?? card.ranks);
+        }
+
+        var suits = PromoteSuit(card.suits, above.displaySuits ?? above.suits);
+        var ranks = PromoteRank(card.ranks, EffectiveRank(above.displayRanks ?? above.ranks));
+        return (suits, ranks);
+    }
+
     /// <summary>
     /// 显示用花色：suits 里第一个出现在 aboveSuits 里的花色提到最前。
     /// aboveSuits = null（列顶 / 上面是牌背）/ 自己不足 2 个花色 → 原样返回（同一个引用，方便判等）
@@ -51,19 +61,12 @@ public static class CardDisplayHelper
 
     /// <summary>
     /// 这张牌「实际当成几点」—— 传给下面那张用（下面那张要正好比它小 1）。
-    /// 没有点数 / 含特殊点数 → null，下面那张不受它约束。
-    /// 其余情况就是显示用的主点数（PromoteRank 已经把对齐后的那个提到最前了）
+    /// 蜘蛛、未变换和没有普通点数的牌不传递主点数。「任意放下」不影响同牌上的普通点数。
     /// </summary>
     public static int? EffectiveRank(IReadOnlyList<int> displayRanks)
     {
-        if (displayRanks == null || displayRanks.Count == 0) return null;
-
-        foreach (int rank in displayRanks)
-        {
-            if (rank == CardRankConst.Wild || rank == CardRankConst.Ignore || rank == CardRankConst.Transform)
-                return null;
-        }
-
+        if (displayRanks == null || displayRanks.Count == 0 || displayRanks[0] < 1) return null;
+        if (Contains(displayRanks, CardRankConst.Ignore)) return null;
         return displayRanks[0];
     }
 

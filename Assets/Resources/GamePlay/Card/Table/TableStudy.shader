@@ -342,24 +342,40 @@ Shader "Hidden/SpiderCard/TableStudy"
                 float alpha=lerp(.33,.64,side)+.19*rim;
                 return float4(fill,alpha*(1-smoothstep(-.7,.7,d)));
             }
-            float4 plaque(float2 p,float2 size,bool info)
+            float4 plaque(float2 p,float2 size)
             {
-                float d=info ? length(p)-size.x*.444 : edge(p,size*.5-1,12);
+                float d=edge(p,size*.5-1,12);
                 float light=saturate(.54-.78*p.y/size.y-.47*p.x/size.x);
                 float3 gilt=leafAt(p,light);
                 float3 body=lerp(float3(.003,.012,.011),float3(.03,.082,.068),light);
                 body*=.8+.38*grainAt(p).r;
                 body=lerp(body,gilt,outline(d+1.4,1,.65)+.41*outline(d+4,.42,.55));
-                if(info)
-                {
-                    float dotDist=length(p-float2(0,-10.5))-2.9;
-                    float stem=edge(p-float2(0,4),float2(2.1,7.7),.45);
-                    float foot=edge(p-float2(0,11.6),float2(5.5,1),.55);
-                    float serif=edge(p-float2(-1.5,-3.6),float2(3.4,.9),.35);
-                    body=lerp(body,float3(.94,.735,.397),1-smoothstep(-.8,.8,min(min(dotDist,stem),min(foot,serif))));
-                }
-                else body=lerp(body,gilt,1-smoothstep(1.3,2.35,length(float2(abs(p.x)-size.x*.5+9,p.y))));
+                body=lerp(body,gilt,1-smoothstep(1.3,2.35,length(float2(abs(p.x)-size.x*.5+9,p.y))));
                 return float4(body,1-smoothstep(-.7,.7,d));
+            }
+            // A gilt eye on the same enamel button used in the UI. Keep the rim fixed
+            // while giving the small central engraving more of the available space.
+            float4 pileEye(float2 p,float hot)
+            {
+                float2 q=p/(70+2*hot);
+                float radius=length(q);
+                q*=lerp(.795,1,smoothstep(.285,.404,radius));
+                float2 uv=float2(.5,.25)+.25*toTex(clamp(.5+q,.006,.994));
+                float4 token=tex2Dbias(_Ink,float4(uv,0,-.57));
+                token.a*=1-smoothstep(.468,.491,radius);
+                token.rgb*=1+.14*hot;
+
+                // Same two falloffs as SoftButton's round controls. Composite into
+                // the stack print so the halo and its contact shadow move with it.
+                float d=radius/1.4-.310;
+                float band=.194*exp2(-1600*d*d)+.091*exp2(-324*d*d);
+                float glow=hot*band*2.6*(1-smoothstep(.55,.65,radius));
+                float cast=max(0,length(q-float2(.009,.031))-.421);
+                float shadow=.71*exp2(-208*cast*cast);
+                float behind=glow+(1-glow)*shadow;
+                float a=token.a+(1-token.a)*behind;
+                float3 rgb=token.rgb*token.a+(1-token.a)*glow*float3(1,.49,.106);
+                return float4(rgb/max(a,.0001),a);
             }
             float4 Frag(Varyings i) : SV_Target
             {
@@ -391,7 +407,8 @@ Shader "Hidden/SpiderCard/TableStudy"
                 }
                 if (_Layer == 1) return card(i);
                 if (_Layer == 11) return well(xy,_Box.xy,_Box.z);
-                if (_Layer == 12 || _Layer == 13) return plaque(xy,_Box.xy,_Layer == 13);
+                if (_Layer == 12) return plaque(xy,_Box.xy);
+                if (_Layer == 13) return pileEye(xy,_Box.z);
                 if (_Layer == 14)
                 {
                     float d=edge(xy,_Box.xy*.5,8);

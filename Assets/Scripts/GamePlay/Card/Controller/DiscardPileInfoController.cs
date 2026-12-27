@@ -10,32 +10,21 @@ public class DiscardPileInfoController : MonoBehaviour
     [SerializeField, Tooltip("点击查看弃牌堆时播放，留空静音")]
     private AudioClip pressClip = null;
 
-    private Camera _camera;
-    private Collider _collider;
+    private HoverColliderBehaviour _eye;
 
     private void Awake()
     {
-        _camera = Camera.main;
-        _collider = GetComponent<Collider>();
-    }
-
-    // 弃牌堆没有发牌操作，整叠牌都可以打开列表。
-    public bool Contains(Vector2 screenPoint)
-    {
-        if (!_camera || !_collider || !transform.parent) return false;
-        var ray = _camera.ScreenPointToRay(screenPoint);
-        if (Physics.Raycast(ray, out var hit)) return hit.collider == _collider;
-        var pile = transform.parent.GetComponent<SpriteRenderer>();
-        return pile && pile.bounds.IntersectRay(ray);
+        _eye = GetComponent<HoverColliderBehaviour>();
     }
 
     private void Update()
     {
         var mouse = Mouse.current;
-        if (mouse == null || !mouse.leftButton.wasPressedThisFrame || _camera == null || _collider == null
-            || !CardGameModule.Instance.CanCardInput) return;
+        if (mouse == null || !(mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            || CardController.Dragging || !CardGameModule.Instance.CanCardInput) return;
 
-        if (!Contains(mouse.position.ReadValue())) return;
+        // 整叠牌和眼睛共用同一处悬停与点击判定。
+        if (!_eye || !_eye.Contains(mouse.position.ReadValue())) return;
 
         UISoundEffect.PlaySound(pressClip);
 

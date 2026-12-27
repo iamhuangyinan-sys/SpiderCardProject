@@ -129,6 +129,9 @@
     {"Id": "level_event_desc_20003", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>毒空白牌</color>", "English": "At the start, shuffle three <color=#C93F3F>poisoned blank cards</color> into the draw pile"},
     {"Id": "level_event_desc_30001", "Chinese": "开始时往发牌堆中洗入1张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle one <color=#C93F3F>random card with Forced Deal</color> into the draw pile"},
     {"Id": "level_event_desc_30002", "Chinese": "开始时往发牌堆中洗入2张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle two <color=#C93F3F>random cards with Forced Deal</color> into the draw pile"},
-    {"Id": "level_event_desc_30003", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle three <color=#C93F3F>random cards with Forced Deal</color> into the draw pile"}
+    {"Id": "level_event_desc_30003", "Chinese": "开始时往发牌堆中洗入3张<color=#C93F3F>会强制发牌的随机牌</color>", "English": "At the start, shuffle three <color=#C93F3F>random cards with Forced Deal</color> into the draw pile"},
+    {"Id": "ui_settings_music", "Chinese": "音乐", "English": "Music"},
+    {"Id": "ui_settings_sound_effects", "Chinese": "音效", "English": "Sound Effects"},
+    {"Id": "ui_settings_volume_percent", "Chinese": "{0}%", "English": "{0}%"}
   ]
 }

@@ -70,6 +70,8 @@ public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
 
         RefreshSettings();
         comps.togFullScreen.onValueChanged.AddListener(OnFullScreenChanged);
+        comps.sldMusic.onValueChanged.AddListener(OnMusicVolumeChanged);
+        comps.sldSound.onValueChanged.AddListener(OnSoundVolumeChanged);
         comps.btnClose.onClick.AddListener(OnClickClose);
     }
 
@@ -83,6 +85,8 @@ public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
             button.onClick.RemoveListener(select);
         languageButtons.Clear();
         comps.togFullScreen.onValueChanged.RemoveListener(OnFullScreenChanged);
+        comps.sldMusic.onValueChanged.RemoveListener(OnMusicVolumeChanged);
+        comps.sldSound.onValueChanged.RemoveListener(OnSoundVolumeChanged);
         comps.btnClose.onClick.RemoveListener(OnClickClose);
         returnToSource = null;
     }
@@ -106,6 +110,25 @@ public partial class SettingsPanel : NormalPanel, ISceneInputBlockPanel
             if (selected) comps.imgMark.rectTransform.SetParent(button.transform, false);
         }
         comps.togFullScreen.SetIsOnWithoutNotify(manager.IsFullScreen);
+        comps.sldMusic.SetValueWithoutNotify(manager.MusicVolume * 100f);
+        comps.sldSound.SetValueWithoutNotify(manager.SoundVolume * 100f);
+        comps.txtMusicValue.text = VolumeText(comps.sldMusic.value);
+        comps.txtSoundValue.text = VolumeText(comps.sldSound.value);
+    }
+
+    private static string VolumeText(float percent) =>
+        LanguageHelper.Get("ui_settings_volume_percent", Mathf.RoundToInt(percent));
+
+    private void OnMusicVolumeChanged(float percent)
+    {
+        PlayerSettingManager.Instance.SetMusicVolume(percent / 100f);
+        comps.txtMusicValue.text = VolumeText(percent);
+    }
+
+    private void OnSoundVolumeChanged(float percent)
+    {
+        PlayerSettingManager.Instance.SetSoundVolume(percent / 100f);
+        comps.txtSoundValue.text = VolumeText(percent);
     }
 
     private void OnFullScreenChanged(bool isFullScreen) => PlayerSettingManager.Instance.SetFullScreen(isFullScreen);

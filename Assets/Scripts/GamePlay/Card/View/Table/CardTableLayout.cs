@@ -149,7 +149,7 @@ internal sealed class CardColumnLayout
                 }
                 else
                 {
-                    // 沿用精灵的牌（如变换牌）仍有独立的第三行图标。
+                    // 原生精灵模式仍有独立的第三行图标。
                     row.Natural = row.Minimum = ribbons + stamps > 0 ? 90 : 65;
                 }
             }

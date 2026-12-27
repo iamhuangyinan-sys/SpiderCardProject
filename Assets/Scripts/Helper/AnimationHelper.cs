@@ -108,20 +108,20 @@ public static class AnimationHelper
     /// <summary>内容从下方弹入，停稳后开放点击。中途切场景也复原位置和比例。</summary>
     public static Tween PopInFromBelow(CanvasGroup group, TweenCallback onComplete)
     {
-        const float duration = .36f;
+        const float duration = .18f;
         var rect = (RectTransform)group.transform;
         var rest = rect.anchoredPosition;
         var scale = rect.localScale;
-        rect.anchoredPosition = rest + Vector2.down * 320f;
-        rect.localScale = scale * .91f;
+        rect.anchoredPosition = rest + Vector2.down * 94f;
+        rect.localScale = scale * .955f;
         group.alpha = 0f;
         group.interactable = true;
         group.blocksRaycasts = false;
 
         return DOTween.Sequence().SetUpdate(true)
             .Join(rect.DOAnchorPos(rest, duration).SetEase(Ease.OutBack, 1.1f))
-            .Join(rect.DOScale(scale, duration).SetEase(Ease.OutBack, 1.7f))
-            .Join(group.DOFade(1f, .15f).SetEase(Ease.OutQuad))
+            .Join(rect.DOScale(scale, duration).SetEase(Ease.OutBack, 1.35f))
+            .Join(group.DOFade(1f, .08f).SetEase(Ease.OutQuad))
             .OnComplete(() =>
             {
                 group.blocksRaycasts = true;

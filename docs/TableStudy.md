@@ -30,10 +30,10 @@
 - **鼠标指针**在菜单和牌桌共用 [32 × 32 的旧金箭头](../Assets/ArtRes/cursor.png)，点击点位于左上角尖端。[材质预览](TableStudy/PointerOnTable.png) 左侧为放大示意，中间和右侧使用 Unity 导入后的原尺寸纹理。用 Unity CLI 运行 [BakeCursor.cs](TableStudy/BakeCursor.cs) 可重新生成。
 - **拿牌**时以实际抓点带动整组，横向速度控制轻微倾斜，牌面的柔光随倾角和高度变化。能接的目标亮起暖色细边，禁放的牌包显示红边。
 - **落牌**时约 170 毫秒收回视觉偏移。放回原列、原暂存格或无效位置时，单张牌或[整串牌](TableStudy/ReturnFlight.png)从其他牌上方飞回，归位后恢复原层级。期间新抓的牌在最上层。只有移牌成功才会扬起薄尘和金箔。成功时松手约 110 毫秒后，接触阴影收紧，薄尘和金箔沿纸边散开，约 480 毫秒内消退。[StudySurface](../Assets/Resources/GamePlay/Card/Table/StudySurface.shader) 在牌面留白区绘制粒子，和中毒、灼烧等属性特效独立。[叠牌实机图](TableStudy/CardContact.png)
-- **牌堆**。发牌堆左键发牌，右上角圆钮查看余牌。弃牌堆整叠可点。剩余牌数决定侧面纸层厚度，数量牌随悬停一同上移。碰撞范围保持稳定。
+- **牌堆**。两叠牌右上角的眼睛圆钮复用 UI 的墨绿底和细金边，与牌背共用同一张印刷纹理。悬停时整叠牌同步抬起、放大，指向查看区域时圆钮外沿亮起暖金柔光。1080p 下查看热区约为 71 × 58 像素，位置固定。左键点眼睛查看余牌，点发牌堆其余位置发牌，弃牌堆整叠可点。右键可查看任一牌堆。剩余牌数决定侧面纸层厚度。
 - **暂存**。[左侧牌包](TableStudy/ReturnTop.png)从发牌堆下方往下排，参考高度 1080 时槽间距为 14 像素，余白留在弃牌堆上方。牌拖到空槽后缩到槽位尺寸，从槽中取回时恢复该列宽度。命中区域跟随槽位，暂存和交换沿用原规则。
 
-[运行时绘制](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 和 [印刷图层](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 使用 [Table 资源](../Assets/Resources/GamePlay/Card/Table)。普通静止牌复用缓存，每个已分配牌面持有一张 364 × 494 的渲染纹理，含多级贴图约 0.91 MiB。[空白牌](TableStudy/BlankCard.png)也使用印刷图层，变换牌等未覆盖组合保留原精灵。运行验证使用 Windows Unity 编辑器的 Game 视图，独立包和其他图形后端尚待验证。
+[运行时绘制](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 和 [印刷图层](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 使用 [Table 资源](../Assets/Resources/GamePlay/Card/Table)。普通静止牌复用缓存，每个已分配牌面持有一张 364 × 494 的渲染纹理，含多级贴图约 0.91 MiB。[空白牌](TableStudy/BlankCard.png)、带花色的任意放下牌、变换牌和混合点数牌共用印刷图层。箭头与蜘蛛可以出现在副点数位置。任意放下的箭头和变换的魔帽只显示在角标上，原本没有插画的牌心保留纸纹和浅色水印。独立包和其他图形后端尚待验证。
 
 ## 游戏开场
 
@@ -71,7 +71,7 @@
 
 [局内菜单](TableStudy/GameMenu.png) 在虚化的当前画面上直接排列按钮。菜单、设置、牌组和单牌详情共用右上角关闭键，也可[点击空白关闭](Framework.md#点击空白关闭)并返回上一层。
 
-从开始界面打开[设置](TableStudy/Settings.png)时，字标和主按钮淡出，桌边摆件随桌布一起压暗。从[局内进入设置](TableStudy/GameSettings.png)时沿用菜单的虚化画面。语言可直接切换，金色细线标出当前选择。全屏模式使用细边方框和独立对勾。
+从开始界面打开[设置](TableStudy/Settings.png)时，字标和主按钮淡出，桌边摆件随桌布一起压暗。从[局内进入设置](TableStudy/GameSettings.png)时沿用菜单的虚化画面。语言可直接切换，金色细线标出当前选择。全屏模式使用细边方框和独立对勾。下方的音乐和音效滑杆可以点击或拖动，右侧百分比随金色菱形滑块同步变化，调到 0% 即可单独静音。
 
 [二次确认框](TableStudy/Confirmation.png) 以 1920 × 1080 为参考，皮革底板为 820 × 418。标题、正文和两个按钮随底板从下方弹入，底板后方的柔影单独绘制。原始中文文案保留在语言表中，排版时在最后一个逗号后换行。入场和点击时机见[面板过渡](UIPanelTransitions.md)。
 

@@ -29,6 +29,9 @@ public class HoverColliderBehaviour : MonoBehaviour
     /// <summary>悬停放大倍数（1 = 不缩放）</summary>
     [SerializeField] private float hoverScale = 1f;
 
+    [SerializeField, Tooltip("可选的额外命中区域，例如整叠弃牌。优先响应前方的碰撞体")]
+    private SpriteRenderer extraArea;
+
     /// <summary>缩放时长（秒）</summary>
     [SerializeField] private float scaleDuration = 0.12f;
 
@@ -127,21 +130,21 @@ public class HoverColliderBehaviour : MonoBehaviour
         _lastMousePos = mousePos;
         _hasMousePos = true;
 
-        bool hovering = IsPointerOverSelf(mousePos);
+        bool hovering = Contains(mousePos);
         if (hovering != _hovering) SetHovering(hovering);
     }
 
     /// <summary>
     /// 只认「最前面那个」命中的 Collider：从它往上找最近的 HoverColliderBehaviour，
-    /// 找到的是自己才算悬停 —— 指着 i 图标（自己也挂了本组件、且 z 更靠前）时
-    /// 不会再连下面的牌堆一起亮；指着没挂本组件的装饰子物体则仍算悬停自己。
+    /// 指向眼睛时只命中查看区。牌堆表现可同时响应查看和发牌两种悬停。
     /// </summary>
-    private bool IsPointerOverSelf(Vector2 screenPos)
+    public bool Contains(Vector2 screenPos)
     {
+        if (!_camera || !isActiveAndEnabled) return false;
         var ray = _camera.ScreenPointToRay(screenPos);
 
-        if (!Physics.Raycast(ray, out var hit, 200f)) return false;
-        if (hit.collider == null) return false;
+        if (!Physics.Raycast(ray, out var hit, 200f))
+            return extraArea && extraArea.enabled && extraArea.bounds.IntersectRay(ray);
 
         var owner = hit.collider.GetComponentInParent<HoverColliderBehaviour>();
         return owner == this;

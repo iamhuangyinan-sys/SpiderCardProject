@@ -12,7 +12,7 @@ namespace SpiderCard.Table
     /// <summary>One camera, one visual state per pooled view. The renderer never moves a hit target.</summary>
     public sealed class TablePresentation : IDisposable
     {
-        private enum Kind { Card, Felt, Column, Pocket, Stock, Waste, Info }
+        private enum Kind { Card, Felt, Column, Pocket, Stock, Waste }
         public static bool Enabled { get; set; } = true;
         internal bool UsesPrintedCards => Enabled && _camera && _shader && _shader.isSupported;
         private readonly Dictionary<CardView,Surface> _cards = new();
@@ -23,7 +23,6 @@ namespace SpiderCard.Table
         private readonly Shader _shader;
         private readonly Texture2D _grain;
         private TablePainter _painter;
-        private readonly DiscardPileInfoController _discard;
 
         internal TablePresentation(Camera camera, Transform stock, Transform waste,
             List<GameObject> columns, List<GameObject> pockets)
@@ -33,21 +32,14 @@ namespace SpiderCard.Table
             _waste = waste;
             _columns = columns;
             _pockets = pockets;
-            _discard = waste ? waste.GetComponentInChildren<DiscardPileInfoController>(true) : null;
             _shader = Resources.Load<Shader>("GamePlay/Card/Table/StudySurface");
             if (!_camera || !_shader || !_shader.isSupported) return;
             _grain = Resources.Load<Texture2D>("GamePlay/Card/Table/Grain");
-            // Place the information buttons clear of the count plate. Keep the raycast in front.
+            // 位移只作用在印刷层，查看区和发牌区的碰撞体始终留在原处。
             foreach (var pile in new[]{stock,waste})
             {
                 if (!pile) continue;
-                foreach (var hover in pile.GetComponentsInChildren<HoverColliderBehaviour>(true))
-                {
-                    hover.VisualOnly = true;
-                    if (hover.transform == pile) continue;
-                    hover.transform.localPosition = new Vector3(.548f,.792f,-.3f);
-                    hover.transform.localScale = Vector3.one*.426f;
-                }
+                if (pile.TryGetComponent<HoverColliderBehaviour>(out var hover)) hover.VisualOnly = true;
                 var label = pile.GetComponentInChildren<TMP_Text>(true);
                 if (label)
                 {
@@ -68,13 +60,8 @@ namespace SpiderCard.Table
             Add(GameObject.Find("bg"),Kind.Felt);
             foreach (var slot in _columns) Add(slot,Kind.Column);
             foreach (var slot in _pockets) Add(slot,Kind.Pocket);
-            foreach (var pile in new[]{_stock,_waste})
-            {
-                if (!pile) continue;
-                Add(pile.gameObject,pile == _stock ? Kind.Stock : Kind.Waste);
-                foreach (var hover in pile.GetComponentsInChildren<HoverColliderBehaviour>(true))
-                    if (hover.transform != pile) Add(hover.gameObject,Kind.Info);
-            }
+            if (_stock) Add(_stock.gameObject,Kind.Stock);
+            if (_waste) Add(_waste.gameObject,Kind.Waste);
             foreach (var view in Object.FindObjectsByType<CardView>())
                 if (view.data != null) view.Refresh();
         }
@@ -124,12 +111,11 @@ namespace SpiderCard.Table
             if (_painter == null) Start();
             bool idle = Mouse.current != null && !CardController.Dragging && CardGameModule.Instance.CanCardInput;
             var hot = idle ? CardController.Topmost(_camera) : null;
-            bool waste = idle && _discard && _discard.isActiveAndEnabled && _discard.Contains(Mouse.current.position.ReadValue());
             foreach (var surface in _table)
-                surface.Update(this,null,false,waste);
+                surface.Update(this,null,false);
             foreach (var pair in _cards)
                 if (pair.Key && pair.Key.isActiveAndEnabled)
-                    pair.Value.Update(this,pair.Key,hot == pair.Key && pair.Key.data?.isFaceUp == true,false);
+                    pair.Value.Update(this,pair.Key,hot == pair.Key && pair.Key.data?.isFaceUp == true);
         }
 
         private sealed class Surface : IDisposable
@@ -140,6 +126,8 @@ namespace SpiderCard.Table
             private readonly Kind _kind;
             private readonly Color _color;
             private readonly HoverColliderBehaviour _hover;
+            private readonly HoverColliderBehaviour _eye;
+            private float _eyeLight;
             private readonly List<SpriteRenderer> _hidden = new();
             private readonly List<Attr> _attributes = new();
             private CardDef _def;
@@ -164,13 +152,26 @@ namespace SpiderCard.Table
                 {
                     var label = sprite.GetComponentInChildren<TMP_Text>(true);
                     if (label) _counter = label.transform;
+                    // 眼睛和牌背合印，跟随同一个材质变换。原生图标留给关闭印刷的模式。
+                    foreach (var area in sprite.GetComponentsInChildren<HoverColliderBehaviour>(true))
+                    {
+                        if (area == _hover) continue;
+                        _eye = area;
+                        _eye.VisualOnly = true;
+                        var icon = area.GetComponentInChildren<SpriteRenderer>(true);
+                        if (icon && !icon.forceRenderingOff)
+                        {
+                            _hidden.Add(icon);
+                            icon.forceRenderingOff = true;
+                        }
+                        break;
+                    }
                 }
                 bool felt = kind == Kind.Felt;
-                bool info = kind == Kind.Info;
                 if (kind == Kind.Pocket || kind == Kind.Column) sprite.color = Color.white;
-                float scale = felt || info ? 1 : TablePainter.Extent;
-                _texture = new RenderTexture(felt ? 1920 : info ? 96 : Mathf.RoundToInt(280*scale),
-                    felt ? 1080 : info ? 96 : Mathf.RoundToInt(380*scale),0,RenderTextureFormat.ARGB32)
+                float scale = felt ? 1 : TablePainter.Extent;
+                _texture = new RenderTexture(felt ? 1920 : Mathf.RoundToInt(280*scale),
+                    felt ? 1080 : Mathf.RoundToInt(380*scale),0,RenderTextureFormat.ARGB32)
                 {
                     hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp,
                     useMipMap = !felt, autoGenerateMips = !felt, filterMode = FilterMode.Trilinear
@@ -180,6 +181,11 @@ namespace SpiderCard.Table
                 _material.SetTexture("_Grain",grain);
                 _material.SetFloat("_Extent",scale);
                 _material.SetFloat("_Screen",felt ? 1 : 0);
+                if (kind == Kind.Stock || kind == Kind.Waste)
+                {
+                    var eye = TablePainter.PileEyeCenter;
+                    _material.SetVector("_PileEye",new Vector4(eye.x,-eye.y,TablePainter.PileEyeRadius,0));
+                }
             }
 
             internal void Bind(CardView view, CardDef def, IReadOnlyList<Attr> attributes)
@@ -198,7 +204,7 @@ namespace SpiderCard.Table
                     for (int i=0; i<attributes.Count; i++)
                         if (CardFaceHelper.IsAttributeVisibleInGame(attributes[i])) _attributes.Add(attributes[i]);
 
-                // Leave unillustrated combinations (e.g. transform cards) in the native renderer.
+                // 仅在印刷器不支持该牌面时保留原生精灵。
                 _fallback = def.IsValid && !TablePainter.CanPrint(def,_suits,_ranks);
                 if (_fallback)
                 {
@@ -215,7 +221,7 @@ namespace SpiderCard.Table
                 }
             }
 
-            internal void Update(TablePresentation table,CardView view,bool over,bool waste)
+            internal void Update(TablePresentation table,CardView view,bool over)
             {
                 if (_fallback || !_sprite || !_sprite.gameObject.activeInHierarchy) return;
                 var painter = table._painter;
@@ -223,7 +229,6 @@ namespace SpiderCard.Table
                 var node = _sprite.transform;
                 bool felt = _kind == Kind.Felt;
                 bool pile = _kind == Kind.Stock || _kind == Kind.Waste;
-                bool info = _kind == Kind.Info;
                 bool held = view && view.IsHeld;
                 Vector2 pos = camera.WorldToViewportPoint(node.position);
                 float now = Time.unscaledTime;
@@ -232,8 +237,14 @@ namespace SpiderCard.Table
                 if (felt && table._stock && table._stock.gameObject.activeInHierarchy)
                     pos = camera.WorldToViewportPoint(table._stock.position);
                 bool down = pile && count != _count && _count >= 0;
-                if (info || pile) over = _hover && _hover.IsHovering;
-                if (_kind == Kind.Waste) over = waste && !(table._discard && table._discard.TryGetComponent<HoverColliderBehaviour>(out var child) && child.IsHovering);
+                if (pile)
+                {
+                    bool inspect = _eye && _eye.IsHovering;
+                    over = inspect || (_hover && _hover.IsHovering);
+                    float light = Mathf.MoveTowards(_eyeLight, inspect ? 1f : 0f, Time.unscaledDeltaTime * 9f);
+                    if (_eyeLight != light) _dirty = true;
+                    _eyeLight = light;
+                }
                 down |= over && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
                 float target = CardController.Target == node ? (CardController.Accepts ? 1 : -1) : 0;
                 Vector2 point = Vector2.zero;
@@ -245,8 +256,8 @@ namespace SpiderCard.Table
                 if (_motion.Step(over,held,down,point,target,view && view.ShowLandingEffect ? view.LandingTime : 0) ||
                     (view && view.LandingOffset != Vector3.zero))
                 {
-                    float hoverZoom = info ? .157f : pile ? .043f : .027f;
-                    float hoverRise = pile ? .092f : info ? 0 : .055f;
+                    float hoverZoom = pile ? .043f : .027f;
+                    float hoverRise = pile ? .06f : .055f;
                     // Centred zoom also moves the top edge. Keep it inside the preceding card's margin.
                     if (view) hoverRise = Mathf.Min(hoverRise,view.HoverRoom-hoverZoom*CardTableLayout.Height*.5f);
                     float rise = _motion.Rise(hoverRise);
@@ -266,7 +277,7 @@ namespace SpiderCard.Table
                         if (t>=1) view.LandingOffset=Vector3.zero;
                     }
                     if (_counter) _counter.localPosition = new Vector3(0,rise-.58f*(1+zoom),-.02f);
-                    _motion.Apply(_material,new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom),info);
+                    _motion.Apply(_material,new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom));
                 }
                 float illumination = _motion.Illumination;
                 float exposed = view && _def.IsValid ? view.ExposedHeight : CardHeaderLayout.Full;
@@ -281,9 +292,8 @@ namespace SpiderCard.Table
                         break;
                     case Kind.Pocket:
                     case Kind.Column: painter.DrawSlot(_texture,_kind == Kind.Pocket); break;
-                    case Kind.Info: painter.DrawInfo(_texture); break;
                     case Kind.Stock:
-                    case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination); break;
+                    case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination,_eyeLight); break;
                     default: painter.DrawLive(_texture,pos,_def,_suits,_ranks,_attributes,illumination,exposed); break;
                 }
                 if (_dirty) _sprite.sharedMaterial = _material;
@@ -297,6 +307,7 @@ namespace SpiderCard.Table
 
             private void Restore()
             {
+                if (_eye) _eye.VisualOnly = false;
                 if (_kind == Kind.Card && _sprite && _sprite.TryGetComponent<CardView>(out var view))
                     _sprite.sortingOrder = view.CurrentSortingOrder;
                 if (_counter) _counter.localPosition = new Vector3(0,-.58f,-.02f);

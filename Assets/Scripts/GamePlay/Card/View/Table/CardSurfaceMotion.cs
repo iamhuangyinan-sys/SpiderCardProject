@@ -55,11 +55,11 @@ namespace SpiderCard.Table
             return true;
         }
 
-        internal void Apply(Material material, Vector4 pose, bool hideHover = false)
+        internal void Apply(Material material, Vector4 pose)
         {
             material.SetVector(LightResponse, new Vector4(pointer.x, pointer.y, landing, sweep));
             material.SetVector(Pose, pose);
-            material.SetVector(Feedback, new Vector4(target, lift, hideHover ? 0 : hot, press));
+            material.SetVector(Feedback, new Vector4(target, lift, hot, press));
         }
     }
 }

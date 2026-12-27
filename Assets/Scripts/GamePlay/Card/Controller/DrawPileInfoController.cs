@@ -22,11 +22,13 @@ public class DrawPileInfoController : MonoBehaviour
     private void Update()
     {
         var mouse = Mouse.current;
-        if (mouse == null || !mouse.leftButton.wasPressedThisFrame || _camera == null || _collider == null
-            || !CardGameModule.Instance.CanCardInput) return;
+        if (mouse == null || !(mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
+            || _camera == null || _collider == null || CardController.Dragging || !CardGameModule.Instance.CanCardInput) return;
 
         var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
-        if (!Physics.Raycast(ray, out var hit) || hit.collider != _collider) return;
+        if (!Physics.Raycast(ray, out var hit)) return;
+        // 左键只有眼睛可查看，其余牌背留给发牌。右键沿用场上牌的查看习惯。
+        if (hit.collider != _collider && !(mouse.rightButton.wasPressedThisFrame && hit.collider.transform == transform.parent)) return;
 
         UISoundEffect.PlaySound(pressClip);
 

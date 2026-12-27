@@ -8,6 +8,7 @@ Shader "Hidden/SpiderCard/StudySurface"
         _Extent ("Extent", Float) = 1
         _Screen ("Screen", Float) = 0
         _CanvasCard ("Canvas card", Float) = 0
+        [HideInInspector] _PileEye ("Inspection button (center, radius)", Vector) = (0,0,0,0)
         [Enum(UnityEngine.Rendering.CompareFunction)] _DepthTest ("Depth", Float) = 4
     }
     SubShader
@@ -27,6 +28,7 @@ Shader "Hidden/SpiderCard/StudySurface"
                 float _Extent;
                 float _Screen;
                 float _CanvasCard;
+                float4 _PileEye;
                 float4 _Light; // pointer in card space, settling time, hover sweep
                 float4 _Pose;  // XY translation relative to the sprite, Z radians, W scale
                 float4 _Feedback; // target, elevation, hover, down
@@ -177,6 +179,7 @@ Shader "Hidden/SpiderCard/StudySurface"
                         // A curved satin reflection. Tilt, contact and elevation change
                         // its incidence, while printed corners keep their ink density.
                         float4 grain=tex2D(_Grain,q*.59+.5);
+                        float4 printColour=col;
                         float u=dot(q,float2(.91,-.54))+.18*q.y*q.y;
                         u+=.11*(grain.g-.5)+.043*(grain.a-.5)+_Pose.z*3.9;
                         u-=dot(_Light.xy,float2(.62,-.43))*(1-.74*lift);
@@ -197,6 +200,12 @@ Shader "Hidden/SpiderCard/StudySurface"
                         col.a=max(col.a,border);
                         float halo=saturate((.3*target+.088*hover+.047*lift)*exp2(-.28*abs(edge)));
                         col.rgb+=tint*halo;
+                        // The card edge and reflection pass under the inspection button.
+                        if (_PileEye.z>0)
+                        {
+                            float distanceToRim=length(p-_PileEye.xy)-_PileEye.z;
+                            col=lerp(printColour,col,smoothstep(-.8,2.6,distanceToRim));
+                        }
                         UNITY_BRANCH if (landing>0)
                         {
                             float impact=smoothstep(0,.095,rest)*landing*landing;

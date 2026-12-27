@@ -542,8 +542,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// 对齐（花色同花、点数正好小 1），更新 CardData 并刷新牌面。
     /// 任何列结构变化后都调一次：重建列 / 增量追加 / 沉底插入 / 翻牌
     ///
-    /// 列首、紧接在牌背或容器后面的明牌沿用上一次的显示值。
-    /// 没显示过的牌才使用原始列表。
+    /// 列首、牌背下方及与容器无法连接的明牌沿用上一次的显示值。
     /// </summary>
     private void RefreshDisplay(int columnIndex)
     {
@@ -551,10 +550,6 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (columnIndex < 0 || columnIndex >= store.columns.Count) return;
 
         var column = store.columns[columnIndex];
-
-        // 上一张牌的「实际值」（列顶没有上面 → null）
-        IReadOnlyList<int> aboveSuits = null;
-        int? aboveRank = null;
 
         for (int row = 0; row < column.Count; row++)
         {
@@ -568,43 +563,16 @@ public class CardViewManager : ManagerBase<CardViewManager>
             {
                 card.displaySuits = null;
                 card.displayRanks = null;
-
-                aboveSuits = null;
-                aboveRank = null;
                 continue;
             }
 
-            IReadOnlyList<int> suits;
-            IReadOnlyList<int> ranks;
-
-            if (aboveSuits == null && aboveRank == null)
-            {
-                suits = card.displaySuits ?? card.suits;
-                ranks = card.displayRanks ?? card.ranks;
-            }
-            else
-            {
-                suits = CardDisplayHelper.PromoteSuit(card.suits, aboveSuits);
-                ranks = CardDisplayHelper.PromoteRank(card.ranks, aboveRank);
-            }
-
+            var above = row > 0 ? column[row - 1] : null;
+            var (suits, ranks) = CardDisplayHelper.ResolveFaceUp(card, above);
             if (card.displaySuits != suits || card.displayRanks != ranks)
             {
                 card.displaySuits = suits;
                 card.displayRanks = ranks;
                 view?.Refresh();
-            }
-
-            // 容器承接的第一张牌沿用当前牌面，后面的牌继续按各自相邻牌对齐。
-            if (card.HasAttribute(E_CardAttributeEnum.Container))
-            {
-                aboveSuits = null;
-                aboveRank = null;
-            }
-            else
-            {
-                aboveSuits = suits;
-                aboveRank = CardDisplayHelper.EffectiveRank(ranks);
             }
         }
     }
