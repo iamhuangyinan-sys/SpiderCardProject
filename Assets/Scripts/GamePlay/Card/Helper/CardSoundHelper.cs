@@ -22,6 +22,11 @@ public static class CardSoundHelper
     /// <summary>翻牌</summary>
     private const string Flip = Root + "cardFlip";
 
+    private const string LevelStart = Root + "levelStart";
+    private const string BossStart = Root + "bossStart";
+    private const string StraightComplete = Root + "straightComplete";
+    private const string LevelClear = Root + "levelClear";
+
     private static readonly string[] FlySounds =
     {
         Root + "cardFly1",
@@ -32,10 +37,12 @@ public static class CardSoundHelper
     private static readonly System.Random _flyRandom = new();
 
     /// <summary>单张牌发出、回收或生成后入堆的飞行音效</summary>
-    public static void PlayFly()
+    public static void PlayFly() => PlayFly(1f);
+
+    public static void PlayFly(float volume)
     {
         var sound = FlySounds[_flyRandom.Next(FlySounds.Length)];
-        SoundManager.Instance.Play(sound);
+        SoundManager.Instance.Play(sound, volume);
     }
 
     /// <summary>将弃牌堆洗回发牌堆</summary>
@@ -52,4 +59,13 @@ public static class CardSoundHelper
 
     /// <summary>翻牌音效</summary>
     public static void PlayFlip() => SoundManager.Instance.Play(Flip);
+
+    /// <summary>入局时的短拨弦，Boss 关使用更低的重音。</summary>
+    public static void PlayLevelStart(bool boss) => SoundManager.Instance.Play(boss ? BossStart : LevelStart);
+
+    /// <summary>识别出完整接龙，第一张牌即将飞出。</summary>
+    public static void PlayStraightComplete() => SoundManager.Instance.Play(StraightComplete);
+
+    /// <summary>达标并完成收牌。</summary>
+    public static void PlayLevelClear() => SoundManager.Instance.Play(LevelClear);
 }

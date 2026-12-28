@@ -115,6 +115,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WinPanel
   fadeTarget: {fileID: 941000000000001002}
+  victoryClip: {fileID: 8300000, guid: 700ea6e57e5d5724085ac48868c0c4b7, type: 3}
 --- !u!114 &81370163214156841
 MonoBehaviour:
   m_ObjectHideFlags: 0

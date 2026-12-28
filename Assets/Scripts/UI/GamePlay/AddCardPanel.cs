@@ -8,6 +8,9 @@ using UnityEngine.UI;
 
 public partial class AddCardPanel : CardTrayPanel
 {
+    [SerializeField, Tooltip("购买加牌选项后，候选牌开始出现时播放，留空静音")]
+    private AudioClip offerRevealClip = null;
+
     private const string ItemPath = "Prefab/UI/GamePlay/Module/AddCardItemModule";
     private const string RewardItemPath = "Prefab/UI/GamePlay/Item/ShopCardItem";
     private const float CardTransitionOffset = 24f;
@@ -149,7 +152,11 @@ public partial class AddCardPanel : CardTrayPanel
         _cardTransition = DOTween.Sequence().SetUpdate(true).SetLink(gameObject)
             .Append(layout.DOAnchorPos(lowered, OfferExitDuration).SetEase(Ease.InCubic))
             .Join(_cardListGroup.DOFade(0f, OfferExitDuration))
-            .AppendCallback(ShowState)
+            .AppendCallback(() =>
+            {
+                ShowState();
+                UISoundEffect.PlaySound(offerRevealClip);
+            })
             .Append(layout.DOAnchorPos(_cardListPosition, RewardEnterDuration).From(lowered, false).SetEase(Ease.OutCubic))
             .Join(_cardListGroup.DOFade(1f, RewardEnterDuration).From(0f, false))
             .OnComplete(RestoreCardList);

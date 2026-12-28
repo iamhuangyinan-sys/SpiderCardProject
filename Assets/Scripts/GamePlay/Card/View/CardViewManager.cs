@@ -68,6 +68,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>进行中的飞行动画数量（发牌/回收，减到 0 解锁输入）</summary>
     private int _animatingCount;
 
+    private const float CompletionSoundGap = .65f;
+    private float _nextCompletionSoundTime;
+
     protected override void OnInit()
     {
         EventManager.Instance.AddListener(E_EventEnum.OnTableChanged, OnTableChanged);
@@ -77,6 +80,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
         EventManager.Instance.AddListener<CardData>(E_EventEnum.OnCardChanged, OnCardChanged);
         EventManager.Instance.AddListener<CardData>(E_EventEnum.OnCardFaceChanged, OnCardFaceChanged);
         EventManager.Instance.AddListener<CardData>(E_EventEnum.OnCardToDiscard, OnCardToDiscard);
+        EventManager.Instance.AddListener(E_EventEnum.OnStraightRecycleStarted, OnStraightRecycleStarted);
+        EventManager.Instance.AddListener(E_EventEnum.OnCardsCollected, CardSoundHelper.PlayLevelClear);
         EventManager.Instance.AddListener(E_EventEnum.OnShuffleBack, OnShuffleBack);
         EventManager.Instance.AddListener<CardData>(E_EventEnum.OnCardWashIn, OnCardWashIn);
         EventManager.Instance.AddListener<CardData>(E_EventEnum.OnCardShowAndAddToDiscard, OnCardShowAndAddToDiscard);
@@ -107,6 +112,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
         EventManager.Instance.RemoveListener<CardData>(E_EventEnum.OnCardChanged, OnCardChanged);
         EventManager.Instance.RemoveListener<CardData>(E_EventEnum.OnCardFaceChanged, OnCardFaceChanged);
         EventManager.Instance.RemoveListener<CardData>(E_EventEnum.OnCardToDiscard, OnCardToDiscard);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnStraightRecycleStarted, OnStraightRecycleStarted);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnCardsCollected, CardSoundHelper.PlayLevelClear);
         EventManager.Instance.RemoveListener(E_EventEnum.OnShuffleBack, OnShuffleBack);
         EventManager.Instance.RemoveListener<CardData>(E_EventEnum.OnCardWashIn, OnCardWashIn);
         EventManager.Instance.RemoveListener<CardData>(E_EventEnum.OnCardShowAndAddToDiscard, OnCardShowAndAddToDiscard);
@@ -205,6 +212,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>整桌刷新，按相机和实际列数重建。</summary>
     private void OnTableChanged()
     {
+        _nextCompletionSoundTime = 0;
         ApplyLayout();
         ClearAllViews();
         RebuildAll();
@@ -214,6 +222,14 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private void OnColumnChanged(int columnIndex)
     {
         RebuildColumn(columnIndex);
+    }
+
+    private void OnStraightRecycleStarted()
+    {
+        // 一次发牌可以同时完成多列。合并密集提示，最后一组也立即响。
+        if (Time.unscaledTime < _nextCompletionSoundTime) return;
+        _nextCompletionSoundTime = Time.unscaledTime + CompletionSoundGap;
+        CardSoundHelper.PlayStraightComplete();
     }
 
     /// <summary>某列末尾增量追加一张（发牌用，不重建整列）</summary>
@@ -298,9 +314,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
             view.transform.position = GetCardSpawnPosition();
         }
 
-        // 销毁牌共用飞行动画，但不会进入弃牌堆。
+        // 让最先飞出的几张牌给接龙提示音留出空间。销毁牌不进入弃牌堆。
         if (!cardData.HasAttribute(E_CardAttributeEnum.Destroy))
-            CardSoundHelper.PlayFly();
+            CardSoundHelper.PlayFly(Time.unscaledTime < _nextCompletionSoundTime ? .5f : 1f);
 
         FlyViewAndRecycle(view, view.transform.position, GetDiscardPilePosition());
     }

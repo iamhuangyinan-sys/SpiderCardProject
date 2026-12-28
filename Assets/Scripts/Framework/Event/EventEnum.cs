@@ -55,5 +55,7 @@
         OnAddCardOpen,
         OnAddCardClosed,
         OnLittleShopOpen,        // 无参数：选中独立小商店节点
+
+        OnStraightRecycleStarted, // 无参数：确认完整接龙，准备飞出第一张牌
     }
 }

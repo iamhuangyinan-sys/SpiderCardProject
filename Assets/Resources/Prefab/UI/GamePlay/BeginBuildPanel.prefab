@@ -1946,6 +1946,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BeginBuildPanel
   fadeTarget: {fileID: 0}
+  deckReadyClip: {fileID: 8300000, guid: aeb7f4f3343d18345a847ed5d2f3693c, type: 3}
 --- !u!114 &1135488131156818974
 MonoBehaviour:
   m_ObjectHideFlags: 0

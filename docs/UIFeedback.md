@@ -98,6 +98,11 @@ feedback.ResetFeedback();
 | `UIFeedbackSlider` | `Change Clip` | 点击或拖动改变数值后松开时播放一次，键盘或手柄每次调值成功时播放 |
 | `CardModule` | `Click Clip` | 点击可交互牌面 |
 | `LevelPanel` | `Open Clip` / `Close Clip` / `Mark Clip` | 展开纸卷、收起纸卷、确认选关并画朱圈 |
+| `BeginPanel` / `BeginBuildPanel` | `New Game Clip` / `Deck Ready Clip` | 确认新游戏合幕时响起短拨弦，构筑成功后响起整牌声。续玩、取消和构筑失败均不触发对应提示 |
+| `CardTrayPanel` | `Tray Enter Clip` / `Tray Exit Clip` | 托盘实际滑入和滑出。地图商店使用较重的木板声，小商店、加牌和选花色使用轻托盘声 |
+| `ShopPanel` | `Delete Card Clip` | 删牌成功后随选牌界面淡出播放 |
+| `AddCardPanel` | `Offer Reveal Clip` | 购买成功，旧选项退场、候选牌开始亮出时播放。读档恢复候选牌时保持安静 |
+| `WinPanel` | `Victory Clip` | 最终胜利页首次淡入时播放 |
 | `ShowCardsPanel` | `Open Clip` | 打开牌列表 |
 | `SecondConfirmPanel` | `Open Clip` | 确认框开始弹入时播放一次 `ConfirmOpen`，与来源按钮的按下声分开 |
 | `ShopCardItem` / `AddSuitPanel` | `Acquire Clip` | 获得的牌或花色开始飞向顶栏 |
@@ -116,6 +121,8 @@ feedback.ResetFeedback();
 地图按钮 `mod_Map`、地图关闭键和关卡节点关闭通用按下声，保留其它反馈。地图的三个音频槽都绑定在 `LevelPanel`。从顶栏开关、自动进入选关和选择关卡后收起都由同一组开合动画触发声音。`MapScroll` 使用两个独立的 2D 播放器。反向时按当前动画位置跳入对应录音，交叉淡化 25 毫秒。播放器和普通音效都读取 `SoundManager` 音量，面板停用时停止纸卷声。
 
 选关通过解锁检查后播放一次 `MapCircle`，首关也会触发。朱圈随笔声画出，0.27 秒后开始进关。只读地图、取消按下、重复点击和恢复已有标记时均不重播笔声。
+
+从地图进入商店或加牌时，托盘会等待纸卷先收起 0.23 秒，声音随滑动开始。滑入约 0.39 秒后落桌，滑出约 0.32 秒。入场等待期间取消或切场景直接隐藏时，不补播退场声。短提示和托盘声都跟随音效滑杆，背景曲独立跟随音乐滑杆。
 
 现有通用按钮和牌组查看、切换、删牌等纸牌界面按钮使用 `UISoundEffect`。顶栏牌组入口通过实例覆盖关闭悬停音效，并在实例上配置按下声。控制台入口和面板内的其他按钮保持静音。
 
@@ -225,6 +232,12 @@ ShopCardItem 和 ShowCardItem 均挂载 UIShadowEffect，使用 Assets/ArtRes/Im
 `CardPocket` 保留在字标上，由 `UIFeedbackHoverInput` 接收悬停。[MenuCardPocket](../Assets/Scripts/UI/Main/MenuCardPocket.cs) 用 [CardSurfaceMotion](../Assets/Scripts/GamePlay/Card/View/Table/CardSurfaceMotion.cs) 和牌桌共用纸面柔光、抬起、转动与触桌反馈。仅这张牌展开 `CardPrint` 的投影留白。印刷层接管阴影时关闭旧投影，列表里的牌保持原有裁切。
 
 左键按下立即拾牌并记录抓点，`CardDragShield` 暂时拦截下方控件。松手后展示牌在 0.17 秒内滑回并播一次落牌音效。接触余尘独立淡出，再次拾起会中断余尘。取消、失焦或隐藏时清除拖拽状态。保留卡牌模组上的射线屏蔽，避免触发牌面提示和点击。
+
+### 开始界面的唱片机
+
+[MenuTurntable](../Assets/Scripts/UI/Main/MenuTurntable.cs) 将背景层的唱机和菜单层的 `TurntableHit` 对齐。命中区使用 UIFeedbackButton，随菜单内容隐藏。打开设置后唱机仍跟随音乐转动，无法隔着面板操作。
+
+悬停时，黄铜旋钮显示下一次点击的动作。点击机身会暂停或接着播放当前菜单音乐，并通过 `Switch Clip` 播放一次开关声。暂停会抬针、熄灯，唱盘减速停下。恢复时唱针落回盘面，唱盘加速至每分钟 33⅓ 转。音乐音量调为零时唱机停转，点击不会修改音量。进入游戏后配乐由新场景接管。
 
 ### 开始界面的金币
 

@@ -16,6 +16,9 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     protected override bool FadeOutOnClose => true;
 
     private const string ItemPath = "Prefab/UI/GamePlay/Module/BeginBuildItemModule";
+    [SerializeField, Tooltip("确认构筑成功、第一次展开地图时播放")]
+    private AudioClip deckReadyClip = null;
+
     internal Func<string, string, IReadOnlyList<CardDef>, PreparedMap, string, double, bool> OnConfirm;
     internal sealed class PreparedMap
     {
@@ -374,7 +377,11 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
                 TipHelper.Show(LanguageHelper.Get("tip_level_generate_failed"));
                 return;
             }
-            if (!OnConfirm(buildId, difficultyId, deck, result, source, wait.Elapsed.TotalMilliseconds))
+            if (OnConfirm(buildId, difficultyId, deck, result, source, wait.Elapsed.TotalMilliseconds))
+            {
+                UISoundEffect.PlaySound(deckReadyClip);
+            }
+            else
             {
                 TipHelper.Show(LanguageHelper.Get("tip_beginbuild_deck_invalid"));
                 PrefetchCurrentDifficulty();

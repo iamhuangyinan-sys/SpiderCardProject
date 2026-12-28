@@ -8,6 +8,9 @@ using UnityEngine;
 /// </summary>
 public partial class ShopPanel : CardTrayPanel
 {
+    [SerializeField, Tooltip("成功删牌、选牌面板开始淡出时播放，留空静音")]
+    private AudioClip deleteCardClip = null;
+
     /// <summary>列表里各格对应 ShopStore.goods 的下标（已售出的不进列表）</summary>
     private readonly List<int> _visibleGoods = new();
 
@@ -147,7 +150,9 @@ public partial class ShopPanel : CardTrayPanel
                 TipHelper.Show(LanguageHelper.Get("tip_shop_delete_failed"));
                 return false;
             }
-            return shop.TryDeleteCard(def);
+            if (!shop.TryDeleteCard(def)) return false;
+            UISoundEffect.PlaySound(deleteCardClip);
+            return true;
         });
     }
 }

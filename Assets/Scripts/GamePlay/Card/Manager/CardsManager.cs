@@ -581,7 +581,8 @@ public class CardsManager : ManagerBase<CardsManager>
         var seq = CardRuleManager.Instance.GetCompletedSequence(column);
         if (seq == null) return false;
 
-        // 先播回收动画：列数据、接龙计数、达标结算都在动画播完后统一处理
+        // 成功反馈先于第一张牌飞出，计数和结算仍等整组落定。
+        EventManager.Instance.Dispatch(E_EventEnum.OnStraightRecycleStarted);
         StartRecycleFromColumn(columnIndex, seq.Count, countAsStraight: true);
         return true;
     }

@@ -6,9 +6,15 @@ using UnityEngine;
 public abstract class CardTrayPanel : NormalPanel, ISceneInputBlockPanel
 {
     [SerializeField] private RectTransform tray;
+    [SerializeField, Tooltip("托盘开始滑入时播放，留空静音")]
+    private AudioClip trayEnterClip = null;
+    [SerializeField, Tooltip("托盘开始滑出时播放，留空静音")]
+    private AudioClip trayExitClip = null;
+
     private RectTransform _canvas;
     private Vector2 _rest;
     private Tween _slide;
+    private bool _trayOnTable;
 
     protected override void Awake()
     {
@@ -49,6 +55,7 @@ public abstract class CardTrayPanel : NormalPanel, ISceneInputBlockPanel
             sequence.AppendInterval(.23f);
         // 沿桌面减速滑行，最后只回落几像素，不改变纸牌大小和透明度。
         _slide = sequence
+            .AppendCallback(() => PlayTraySound(true))
             .Append(RectTransform.DOAnchorPosY(_rest.y + 4f, .39f).SetEase(Ease.OutQuad))
             .Append(RectTransform.DOAnchorPosY(_rest.y, .11f).SetEase(Ease.InOutSine))
             .OnComplete(() =>
@@ -65,14 +72,23 @@ public abstract class CardTrayPanel : NormalPanel, ISceneInputBlockPanel
         SetInteractable(false);
         IsTransitioning = true;
         _slide = RectTransform.DOAnchorPosY(BelowTable, .32f).SetEase(Ease.InQuad)
-            .SetUpdate(true).OnComplete(CompleteHide);
+            .SetUpdate(true).OnStart(() => PlayTraySound(false)).OnComplete(CompleteHide);
         return true;
+    }
+
+    // 以实际起滑为准。等地图收卷时取消入场，或者退场中再次关闭，都不补播声音。
+    private void PlayTraySound(bool entering)
+    {
+        if (_trayOnTable == entering) return;
+        _trayOnTable = entering;
+        UISoundEffect.PlaySound(entering ? trayEnterClip : trayExitClip);
     }
 
     protected override void OnDisable()
     {
         _slide?.Kill();
         _slide = null;
+        _trayOnTable = false;
         RectTransform.anchoredPosition = _rest;
         base.OnDisable();
     }

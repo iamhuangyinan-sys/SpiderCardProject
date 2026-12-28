@@ -679,6 +679,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AddCardPanel
   fadeTarget: {fileID: 0}
   tray: {fileID: 6587390541792186031}
+  trayEnterClip: {fileID: 8300000, guid: eb35e8c345071964790c3881f0f0a293, type: 3}
+  trayExitClip: {fileID: 8300000, guid: e365a17d4dc77f44799e4e2502078e3e, type: 3}
+  offerRevealClip: {fileID: 8300000, guid: 980859928538c2347aaca69a6afa9770, type: 3}
 --- !u!114 &682724990357846528
 MonoBehaviour:
   m_ObjectHideFlags: 0

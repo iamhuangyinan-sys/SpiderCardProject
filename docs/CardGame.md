@@ -40,3 +40,9 @@
 - **开局**由 `LevelManager.SelectLevel` 选定打牌关，经 `CardGameModule.StartNewGame` 开桌。`CardsManager` 读取关卡参数，从 `RunManager.Deck` 取得牌定义，再由 `CardFactory` 创建独立的 `CardData`。
 - **操作**由 Controller 接收输入，规则判定集中在 `CardRuleManager`，牌桌变更由 `CardsManager` 执行。牌桌、顶栏和 Buff UI 通过事件同步，事件定义在 `Framework/Event/EventEnum.cs`。
 - **结束**由 `CardsManager` 在接龙进度达标时交给 `LevelManager` 记录通关，并准备符合条件的通关小商店。收牌结束派发 `OnCardsCollected`，`CardGameEntry` 据此进入小商店或返回选关。
+
+## 牌桌声音
+
+进入牌桌时，`CardGameEntry` 按关卡类型请求普通或 Boss 入场音。判定完整接龙后，`CardsManager` 在第一张牌飞出前派发 `OnStraightRecycleStarted`，`CardViewManager` 立即播放成功音。技能回收、进度刷新和调试跳关不会触发接龙成功音。
+
+成功音开始后 0.65 秒内，飞入弃牌堆的纸牌音量减半，多列同时完成时只响一次成功音。整组落定后再更新计数，整桌收牌结束的 `OnCardsCollected` 单独触发过关音。音频入口在 `CardSoundHelper`，资源在 `Resources/Audio/Sound/Card/`。

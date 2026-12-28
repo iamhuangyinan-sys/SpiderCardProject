@@ -13,6 +13,8 @@ public partial class BeginPanel : NormalPanel
     private const string HangingCardPresetId = "100005";
 
     [SerializeField] private SceneCurtain sceneCurtain;
+    [SerializeField, Tooltip("确认开始新游戏时随合幕播放，继续游戏不触发")]
+    private AudioClip newGameClip = null;
 
     private PanelBackdrop Backdrop => GetComponent<PanelBackdrop>();
 
@@ -98,6 +100,7 @@ public partial class BeginPanel : NormalPanel
         }
 
         CardGameEntry.RequestNewRun = true;
+        UISoundEffect.PlaySound(newGameClip);
         scene.LoadScene(GameSceneName, CloseSelf, curtain: sceneCurtain);
         return true;
     }

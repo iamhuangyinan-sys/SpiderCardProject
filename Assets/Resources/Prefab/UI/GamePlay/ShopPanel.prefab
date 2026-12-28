@@ -936,6 +936,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShopPanel
   fadeTarget: {fileID: 0}
   tray: {fileID: 6587390541792186031}
+  trayEnterClip: {fileID: 8300000, guid: 6236afd430030fe4e817f1141ef5819b, type: 3}
+  trayExitClip: {fileID: 8300000, guid: 2959cca425ea4fa408e5b978f18642ea, type: 3}
+  deleteCardClip: {fileID: 8300000, guid: 2b258aa6d2a596942b7d30776b9f4286, type: 3}
 --- !u!114 &5621538257560833814
 MonoBehaviour:
   m_ObjectHideFlags: 0

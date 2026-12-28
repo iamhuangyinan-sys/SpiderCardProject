@@ -51,6 +51,8 @@
 
 [MenuTable](../Assets/ArtRes/Img/BeginPanel/MenuTable.shader) 的 `MenuPocket` 材质显示牌局绘制的暂存格，`MenuWindow` 在摆件上方绘制斜射的窗光和随光线显隐的两层微尘。可分别调节 Window Light 和 Dust。
 
+右上角的[黑胶唱机](../Assets/ArtRes/Img/BeginPanel/Turntable.png) 位于 `BeginPanel` 的背景节点 `bg/Turntable`。[MenuTurntable](../Assets/Scripts/UI/Main/MenuTurntable.cs) 随背景音乐启停，正常转速为每分钟 33⅓ 转，打开设置时继续显示。唱标绕轴顺时针转动，唱臂、机身和窗光保持固定。替换图像时按新图设置 `MenuTurntable.mat` 的 `_Disc`，前两项是从左下角量起的轴心 UV，后两项是唱片横、纵半径的 UV 长度。
+
 字标保留流光，主按钮保留角花，悬停时保持稳定的暖金柔光。[圆形按钮样例](TableStudy/TokenHover.png) 使用贴合外缘的光晕。交互参数见[按钮的暖金柔光](UIFeedback.md#按钮的暖金柔光)。
 
 「牌」字左上格的金底与四周笔画连为一体。两颗红方块以原字标上的菱形为定位标记，由 MenuFinish 的 Jewel 分支绘制包边，从桌面火焰宝石的原贴图取上层切面和底部透光纹理。移动描稿中的菱形时，需要通过 Unity CLI 同步调整 `JewelPai` 和 `JewelDot` 的位置。

@@ -11,6 +11,8 @@ using UnityEngine;
 /// </summary>
 public class CardGameEntry : MonoBehaviour
 {
+    private const string MapBgm = "CartographersDrawer";
+
     /// <summary>卡牌场景是否已就绪（场景中存在 CardGameEntry 且已初始化）</summary>
     public static bool IsInCardScene { get; private set; }
 
@@ -27,13 +29,9 @@ public class CardGameEntry : MonoBehaviour
     private LittleShopPanel littleShopPanel;
     private AddSuitPanel _addSuitPanel;
     private WinPanel _winPanel;
-    private SceneController _sceneController;
-    private bool _normalBgmRequested;
 
     private void Start()
     {
-        _sceneController = SceneController.Instance;
-        _sceneController.OnBeforeLoad += StopNormalBgm;
         CardGameModule.Instance.Init();
         IsInCardScene = true;
 
@@ -68,14 +66,14 @@ public class CardGameEntry : MonoBehaviour
             if (_beginBuildPanel != null)
             {
                 _beginBuildPanel.OnConfirm = OnConfirmBeginBuild;
-                PlayNormalBgm();
+                BgmManager.Instance.Play(MapBgm);
             }
             _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
             SetMapButtonVisible(false);
         }
 
         // 内容就绪：告知场景控制器可以淡出黑屏遮罩
-        _sceneController.NotifySceneReady();
+        SceneController.Instance.NotifySceneReady();
 
         // 编辑器和测试包：控制台入口（面板会被切场景的 DestroyAll 清掉，每个场景入口重新显示）
 #if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
@@ -113,7 +111,18 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>选关开局：关选关面板（顶部 UI 保持显示），显示牌桌场景物件</summary>
     private void OnLevelStart()
     {
-        StopNormalBgm();
+        var levels = LevelStore.Instance;
+        var type = !string.IsNullOrEmpty(levels.selectedLevelId)
+            && levels.allLevels.TryGetValue(levels.selectedLevelId, out var level)
+            ? (E_LevelTypeEnum)level.LevelType : E_LevelTypeEnum.Normal;
+        BgmManager.Instance.Play(type switch
+        {
+            E_LevelTypeEnum.Boss => "AThreadDrawnTight",
+            E_LevelTypeEnum.Elite => "NarrowMargins",
+            _ => "GreenBaize" // 普通、教学和未知节点抽到的打牌关
+        });
+        CardSoundHelper.PlayLevelStart(type == E_LevelTypeEnum.Boss);
+
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         _mainTopPanel = UIManager.Instance.Show<MainTopPanel>();
         SetMapButtonVisible(true);   // 关卡中：可以开地图看路线
@@ -135,6 +144,7 @@ public class CardGameEntry : MonoBehaviour
 
     private void ShowAddSuit()
     {
+        BgmManager.Instance.Play(MapBgm);
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         SetMapButtonVisible(false);
         _addSuitPanel = UIManager.Instance.Show<AddSuitPanel>(panel =>
@@ -161,7 +171,7 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>显示小商店，保留只读地图入口。</summary>
     private void ShowLittleShop()
     {
-        StopNormalBgm();
+        BgmManager.Instance.Play("ThreeOnTheTray");
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         SetMapButtonVisible(true);
         littleShopPanel = UIManager.Instance.Show<LittleShopPanel>();
@@ -176,7 +186,7 @@ public class CardGameEntry : MonoBehaviour
     /// <summary>选中商店关：关选关面板，开商店面板（顶部 UI 保留）</summary>
     private void OnShopOpen()
     {
-        StopNormalBgm();
+        BgmManager.Instance.Play("WalnutCounter");
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
 
         SetMapButtonVisible(true);   // 商店也算「关卡中」，也能开地图看路线
@@ -193,7 +203,7 @@ public class CardGameEntry : MonoBehaviour
 
     private void OnAddCardOpen()
     {
-        StopNormalBgm();
+        BgmManager.Instance.Play("OneMoreCard");
         if (_levelPanel != null) UIManager.Instance.Hide(_levelPanel);
         SetMapButtonVisible(true);
         _addCardPanel = UIManager.Instance.Show<AddCardPanel>();
@@ -215,7 +225,8 @@ public class CardGameEntry : MonoBehaviour
         if (_levelPanel == null) return;
 
         _levelPanel.SetViewOnly(false);
-        PlayNormalBgm();
+        // 最终通关地图和胜利页连续播放，续玩回到地图时也走这里。
+        BgmManager.Instance.Play(LevelManager.Instance.HasWonRun ? "AfterTheLastAce" : MapBgm);
         SetMapButtonVisible(false);
         ShowRelicPanel();
     }
@@ -231,7 +242,6 @@ public class CardGameEntry : MonoBehaviour
 
             _winPanel = UIManager.Instance.Show<WinPanel>(panel => panel.OnReturn = ReturnAfterWin);
             if (_winPanel == null) ShowLevelSelect();
-            else StopNormalBgm();
         });
     }
 
@@ -272,22 +282,6 @@ public class CardGameEntry : MonoBehaviour
         if (_mainTopPanel != null) _mainTopPanel.SetMapButtonVisible(visible);
     }
 
-    private void PlayNormalBgm()
-    {
-        if (_normalBgmRequested) return;
-
-        _normalBgmRequested = true;
-        //BgmManager.Instance.Play("NormalBGM");
-    }
-
-    private void StopNormalBgm()
-    {
-        if (!_normalBgmRequested) return;
-
-        _normalBgmRequested = false;
-        BgmManager.Instance.Stop();
-    }
-
     private void ShowRelicPanel()
     {
         if (!RunManager.Instance.HasStarted) return;
@@ -300,8 +294,6 @@ public class CardGameEntry : MonoBehaviour
     private void OnDestroy()
     {
         IsInCardScene = false;
-        if (_sceneController != null)
-            _sceneController.OnBeforeLoad -= StopNormalBgm;
 
         EventManager.Instance.RemoveListener(E_EventEnum.OnLevelStart, OnLevelStart);
         EventManager.Instance.RemoveListener(E_EventEnum.OnCardsCollected, OnLevelEnd);

@@ -129,7 +129,7 @@ PoolManager.Instance.ClearOnSceneChange();  // 切场景清池
 ### 7. 音频（Framework/Audio/）
 
 ```csharp
-BgmManager.Instance.Play("MainTheme");     // 自动拼 Audio/BGM/ 前缀
+BgmManager.Instance.Play("RubyClasp");     // 自动拼 Audio/BGM/ 前缀
 BgmManager.Instance.Pause();
 BgmManager.Instance.SetVolume(0.5f);
 
@@ -139,7 +139,20 @@ SoundManager.Instance.SetVolume(0.8f);
 ```
 
 - BGM 放 `Resources/Audio/BGM/`，音效放 `Resources/Audio/Sound/`。
+- 背景音乐由 `GameEntry` 和 `CardGameEntry` 按玩法切换。曲目循环播放，切换时用 1 秒交叉淡化。重复请求同一首会保留进度，临时打开只读地图也沿用当前音乐。
 - 音效预制体 `Resources/FrameworkPrefab/Sound/Sound` 由 `SoundPlayer`、`AudioSource` 和 `PoolConfig` 组成。调整组件或参数时通过 Unity CLI 保存。
+
+| 试听版本 | 界面或玩法 | BGM 资源名 |
+| --- | --- | --- |
+| 1A | 主菜单 | `RubyClasp` |
+| 2B | 开局构筑、选关地图、章节间选花色 | `CartographersDrawer` |
+| 3B | 普通关、教学关、未知节点的打牌关 | `GreenBaize` |
+| 4B | 精英关 | `NarrowMargins` |
+| 5A | Boss 关 | `AThreadDrawnTight` |
+| 6A | 地图商店 | `WalnutCounter` |
+| 7B | 小商店、过关奖励托盘 | `ThreeOnTheTray` |
+| 8B | 加牌界面 | `OneMoreCard` |
+| 9A | 最终通关地图、胜利界面 | `AfterTheLastAce` |
 
 ### 8. 场景切换（Framework/SceneController.cs）
 
