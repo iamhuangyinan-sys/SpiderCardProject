@@ -20,7 +20,7 @@ Use case: photorealistic-natural. Asset type: background plate for a high-end di
 
 ## 03 · 人物和黑桃 A
 
-输出 [Court.png](../../Assets/Resources/GamePlay/Card/Table/Court.png)。这是初版风格参考。当前预览使用第 05 节的四张独立图集。普通数字牌使用现有点阵。
+输出 [Court.png](Court.png)。这是初版风格参考。当前预览使用第 05 节的四张独立图集。普通数字牌使用现有点阵。
 
 ```text
 Use case: illustration-story. Square flat print sheet of FOUR separate original fine engraved emblems for the center illustrations on luxury playing cards. Precise 2x2 grid with no lines. Pure white background. Each emblem exactly centered in its own equal square quadrant leaving seamless white padding all around. Each emblem is tall and narrow, fills 62% width and 85% height of its quadrant. Top left: a majestic crowned bearded King in profile holding a sword, black and muted gold. Top right: elegant crowned Queen in profile holding a rose, oxblood red and gold. Bottom left: youthful male Jack with feathered cap and lance, petrol teal and gold. Each of these three is a richly detailed traditional European double-ended court card with its portrait rotated 180 degrees and elegantly joined at the waist to itself, rotational symmetry on each individual figure. Bottom right: ONE beautiful large charcoal black spade symbol with a finely filigreed golden geometric spiderweb inside it, small symmetric acanthus sprigs at its base. Intaglio linework with bold high contrast simple silhouettes. Fine, sophisticated, rich jewel colors and old gold. No text, numbers, letters, corner suits, surrounding frame, paper edges, lines between emblems, shadows or watermark. Isolated ink assets.
@@ -88,6 +88,14 @@ Use case: game-asset, ONE original frameless inventory icon for the skill "lift 
 
 On the left a classic antique playing card tilted about 18 degrees counterclockwise with a cream paper edge and a rich deep emerald green engraved card back, restrained light-gold banknote guilloche scrollwork. In front of it overlapping and almost upright, a second warm ivory old poker card tilted about 5 degrees clockwise, worn soft corners, subtly mottled aged laid paper grain, detailed light ochre and sepia copperplate engraving of fine traditional flourishes IN THE FOUR CORNERS only, fine inset double rule. Keep this front card very bright light ivory. No numbers anywhere, no letters, no suits.
 The unmistakable focal motif is a SINGLE HUGE rich DARK CRIMSON raised and gilded UPWARD POINTING ARROW on the front card, projecting out past its top edge into the transparent space above by approximately 16% of total height. Bold and unmistakable shape of an UP ARROW: a very wide solid triangular arrowhead on top, a thick straight vertical shaft ending flat near the bottom of the front card. The upward arrow is perfectly vertical. Arrowhead width about 55% of entire icon width, THICK SHAFT. Deep oxblood lacquer with visible traditional black woodcut hatch marks along one side, brighter ruby-red highlights on the other side, a substantial worn antique gold beveled border all around catching warm light, like an exquisite 19th-century inlaid brass gaming piece. Broad red field, no outlines inside it, no ornate decoration on the arrow. It is a simple bold shape. The arrow casts a subtle real shadow on the ivory paper. Very high readability and contrast when viewed at just 48px. Balanced beautiful physical craft of a deluxe Victorian casino set, old European playing card woodblock printing on real paper. Tactile and realistic, not a modern vector icon. Only a little fine detail, concentrated on paper edges, and very clear large shapes. Absolutely no numerals, NO text, NO pip, NO detached marks, NO gemstones, NO particles, no lighting effects, no external background, no table, no unrelated objects. True transparent alpha around the whole object.
+```
+
+## 10 · 应用图标
+
+用内置 imagegen 生成透明底 [appIcon.png](../../Assets/ArtRes/appIcon.png)。三张参考图依次为[蜘蛛类别牌](../../Assets/Resources/GamePlay/CardBuild/Illustrated/cardBuildSpider.png)、[自由抓取](../../Assets/Resources/GamePlay/Buff/freeDrag.png)和[牌背](../../Assets/Resources/GamePlay/Card/Table/Back.png)。
+
+```text
+为《蜘蛛牌》重绘一个正方形透明底的桌面应用图标。把图一的黑金蜘蛛牌放到图二两张错开的纸牌构图中，去掉箭头，后牌沿用图三的墨绿金线牌背。真实古董纸牌，暖象牙白纸纹、旧金细边，铜版雕刻的墨线与细排线。前牌占绝大部分画面，微向右倾，放大图一的蜘蛛至几乎横跨整张牌，八条粗壮清楚分开的黑金节足、鲜红菱形腹宝石、淡金细网，左上和右下仅各印一枚朱红方片。柔和侧光，牌间有接触阴影。两张牌完整入画，紧凑饱满，缩至 32px 仍能看清蜘蛛。无文字、无数字、无桌面、无底板、无外框、无其他物件。
 ```
 
 ## 下一批的制作与筛选

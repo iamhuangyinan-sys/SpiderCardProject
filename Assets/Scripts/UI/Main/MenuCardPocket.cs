@@ -16,7 +16,7 @@ public sealed class MenuCardPocket : MonoBehaviour, IPointerMoveHandler, IPointe
     [SerializeField] private AudioClip placeClip;
 
     private CardModule module;
-    private RawImage print;
+    private RawImage printedCard;
     private Material surface;
     private Vector2 anchorMin, anchorMax;
     private Rect crop;
@@ -85,7 +85,7 @@ public sealed class MenuCardPocket : MonoBehaviour, IPointerMoveHandler, IPointe
     {
         UnmountPrint();
         if (!face || !surface) return;
-        print = face;
+        printedCard = face;
         var rect = face.rectTransform;
         anchorMin = rect.anchorMin;
         anchorMax = rect.anchorMax;
@@ -103,20 +103,20 @@ public sealed class MenuCardPocket : MonoBehaviour, IPointerMoveHandler, IPointe
 
     private void UnmountPrint()
     {
-        if (print)
+        if (printedCard)
         {
-            print.rectTransform.anchorMin = anchorMin;
-            print.rectTransform.anchorMax = anchorMax;
-            print.uvRect = crop;
-            print.material = null;
+            printedCard.rectTransform.anchorMin = anchorMin;
+            printedCard.rectTransform.anchorMax = anchorMax;
+            printedCard.uvRect = crop;
+            printedCard.material = null;
         }
         if (shadow) shadow.enabled = useShadow;
-        print = null;
+        printedCard = null;
     }
 
     private void Relight()
     {
-        if (!print || !print.texture) return;
+        if (!printedCard || !printedCard.texture) return;
         var canvas = slot.canvas;
         var camera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         Vector2 screen = RectTransformUtility.WorldToScreenPoint(camera, card.position);
@@ -174,13 +174,13 @@ public sealed class MenuCardPocket : MonoBehaviour, IPointerMoveHandler, IPointe
     private void LateUpdate()
     {
         var face = module.PrintedFace;
-        if (face != print || (print && surface.GetTexture("_Surface") != print.texture))
+        if (face != printedCard || (printedCard && surface.GetTexture("_Surface") != printedCard.texture))
             MountPrint(face);
 
         bool held = pointer.HasValue;
         bool over = feedback.IsHovered && !held && !returning;
         bool changing = motion.Step(over, held, false, lightPoint, 0, releaseTime);
-        if (!changing && !returning && (!print || printedLift >= 0)) return;
+        if (!changing && !returning && (!printedCard || printedLift >= 0)) return;
         float dt = Mathf.Max(.001f, Time.unscaledDeltaTime);
         float units = Mathf.Max(1, slot.rectTransform.rect.height / CardTableLayout.Height);
         float speed = held ? (cursor.x - previousCursor.x) / (units * dt) : 0;
@@ -211,7 +211,7 @@ public sealed class MenuCardPocket : MonoBehaviour, IPointerMoveHandler, IPointe
         }
         else card.anchoredPosition = home + Vector2.up * (units * motion.Rise());
 
-        if (print)
+        if (printedCard)
         {
             motion.Apply(surface, new Vector4(0, 0, tilt, 0));
             Relight();

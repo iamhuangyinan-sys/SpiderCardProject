@@ -2273,7 +2273,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!114 &389543430235023676
@@ -3757,7 +3757,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!114 &2583600326957100239
@@ -4671,7 +4671,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!114 &5644458134450784387
@@ -5347,7 +5347,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!114 &5681319514962935125
@@ -5658,7 +5658,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!114 &3149862219580827250
@@ -6098,7 +6098,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 8300000, guid: 130949bd71c3abc4db261084ecb13970, type: 3}
 --- !u!114 &8892485570233181833

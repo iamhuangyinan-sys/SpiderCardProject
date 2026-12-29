@@ -76,23 +76,26 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     private Color _paperColor;
     private RawImage _print;
     private Image _noDelete;
-    private RenderTexture _paper;
+    private CardPrintTile _paper;
     private bool _animateEdges;
     private float _nextEdgeFrame;
     private IReadOnlyList<int> _printedSuits, _printedRanks;
 
     // 交互展示牌可复用当前印刷层和牌面顺序，无需在拖动时重新绑定数据。
-    internal RawImage PrintedFace => _paper && _print && _print.enabled ? _print : null;
+    internal RawImage PrintedFace => _paper.Texture && _print && _print.enabled ? _print : null;
 
     internal void RelightPrint(Vector2 viewport, float lift)
     {
-        _painter.DrawLive(_paper,viewport,Def,_printedSuits,_printedRanks,_printedAttributes,lift,CardHeaderLayout.Full);
+        _painter.DrawLive(_paper.BeginPrint(),viewport,Def,_printedSuits,_printedRanks,_printedAttributes,lift,CardHeaderLayout.Full);
+        _paper.EndPrint();
     }
 
     // 与牌桌使用同一套时间和粒子。只重绘带火星或毒泡的可见牌，复用已分配的纹理。
     private void LateUpdate()
     {
-        if (!_animateEdges || !_paper || Time.unscaledTime < _nextEdgeFrame || _print.canvasRenderer.cull) return;
+        if (!_paper.Texture) return;
+        bool animate = _animateEdges && Time.unscaledTime >= _nextEdgeFrame;
+        if ((!animate && !_paper.NeedsRefresh) || _print.canvasRenderer.cull) return;
         RelightPrint(new Vector2(.5f,.5f), _hovering ? 1f : 0f);
         _nextEdgeFrame = Time.unscaledTime + 1f / 30f;
     }
@@ -275,7 +278,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         _printedAttributes.Clear();
         foreach (var attr in _attributes)
         {
-            // 不可删除只在局外显示，不能让印刷器把它解释为销毁。
+            // 不可删除只在局外显示，单独用左下角的彩色图标。
             if (attr != Attr.CannotDelete) _printedAttributes.Add(attr);
         }
 
@@ -298,19 +301,13 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         _print.rectTransform.anchorMax = Vector2.one * .5f + half;
         float uvSize = extent / TablePainter.Extent;
         float inset = (1f - uvSize) * .5f;
-        _print.uvRect = new Rect(inset,inset,uvSize,uvSize);
 
         try
         {
-            if (!_paper)
+            if (!_paper.Texture)
             {
-                // 列表和商店使用小图，只给放大的详情分配高分辨率纹理。
-                float density = GetComponentInParent<ShowOneCardPanel>() ? 3f : 1.5f;
-                _paper = RenderTexture.GetTemporary(Mathf.RoundToInt(140*TablePainter.Extent*density),
-                    Mathf.RoundToInt(190*TablePainter.Extent*density),0,RenderTextureFormat.ARGB32);
+                _paper.Acquire(GetComponentInParent<ShowOneCardPanel>(), GetComponentInParent<BeginPanel>());
                 _activePrints++;
-                _paper.filterMode = FilterMode.Bilinear;
-                _paper.wrapMode = TextureWrapMode.Clamp;
             }
             _painter ??= new TablePainter { Sheet = 1 };
             _printedSuits = suits;
@@ -326,7 +323,8 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         }
 
         comps.btnCard.image.color = Color.clear;
-        _print.texture = _paper;
+        _print.uvRect = _paper.Crop(inset);
+        _print.texture = _paper.Texture;
         _print.enabled = true;
         bool noDelete = HasAttribute(Attr.CannotDelete);
         if (noDelete && !_noDelete)
@@ -360,9 +358,8 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
             if (comps.btnCard && comps.btnCard.image) comps.btnCard.image.color = _paperColor;
         }
         _printedSuits = _printedRanks = null;
-        if (!_paper) return;
-        RenderTexture.ReleaseTemporary(_paper);
-        _paper = null;
+        if (!_paper.Texture) return;
+        _paper.Release();
         if (--_activePrints == 0)
         {
             _painter?.Dispose();

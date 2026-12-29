@@ -9,16 +9,31 @@ internal static class AddCardRewardGenerator
     // 允许同一个随机预设生成不同牌面，并限制配置无法提供足量牌面时的重抽次数。
     private const int MaxDrawAttempts = 128;
 
-    private static readonly string[] RewardTypes =
+    // 花色选择和加牌抽取共用同一份类型对应关系。顺序决定随机类别的抽取结果。
+    private static readonly (string Id, E_CardSuitEnum? Suit, E_CardPreSetTypeEnum? Type)[] RewardTypes =
     {
-        "10001", "10002", "10003", "10004", "10005", MultipleRankTypeId, MultipleSuitTypeId, "10008",
+        ("10001", E_CardSuitEnum.Hearts, null),
+        ("10002", E_CardSuitEnum.Diamonds, null),
+        ("10003", E_CardSuitEnum.Spades, null),
+        ("10004", E_CardSuitEnum.Clubs, null),
+        ("10005", null, E_CardPreSetTypeEnum.Spider),
+        (MultipleRankTypeId, null, E_CardPreSetTypeEnum.Multi),
+        (MultipleSuitTypeId, null, E_CardPreSetTypeEnum.MultiSuit),
+        ("10008", null, E_CardPreSetTypeEnum.Skill),
     };
+
+    internal static AddCardTypeConfig GetSuitConfig(E_CardSuitEnum suit)
+    {
+        var type = Array.Find(RewardTypes, entry => entry.Suit == suit);
+        return type.Id == null ? null : ConfigHelper.Get<AddCardTypeConfig>(type.Id);
+    }
 
     public static bool TryGenerate(string offerTypeId, int count, Random random, out List<CardDef> candidates)
     {
         candidates = new List<CardDef>(count);
-        string typeId = offerTypeId == RandomTypeId ? RewardTypes[random.Next(RewardTypes.Length)] : offerTypeId;
-        var (suit, type) = GetPresetFilter(typeId);
+        var (_, suit, type) = offerTypeId == RandomTypeId
+            ? RewardTypes[random.Next(RewardTypes.Length)]
+            : Array.Find(RewardTypes, entry => entry.Id == offerTypeId);
         if (!suit.HasValue && !type.HasValue) return false;
 
         var pool = new WeightedPool<CardPreSetConfig>();
@@ -41,17 +56,4 @@ internal static class AddCardRewardGenerator
         }
         return candidates.Count == count;
     }
-
-    private static (E_CardSuitEnum? Suit, E_CardPreSetTypeEnum? Type) GetPresetFilter(string typeId) => typeId switch
-    {
-        "10001" => (E_CardSuitEnum.Hearts, null),
-        "10002" => (E_CardSuitEnum.Diamonds, null),
-        "10003" => (E_CardSuitEnum.Spades, null),
-        "10004" => (E_CardSuitEnum.Clubs, null),
-        "10005" => (null, E_CardPreSetTypeEnum.Spider),
-        MultipleRankTypeId => (null, E_CardPreSetTypeEnum.Multi),
-        MultipleSuitTypeId => (null, E_CardPreSetTypeEnum.MultiSuit),
-        "10008" => (null, E_CardPreSetTypeEnum.Skill),
-        _ => (null, null),
-    };
 }

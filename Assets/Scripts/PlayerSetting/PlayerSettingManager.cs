@@ -106,7 +106,29 @@ public class PlayerSettingManager : ManagerBase<PlayerSettingManager>
     private static void ApplyFullScreen(bool isFullScreen)
     {
 #if !UNITY_EDITOR
-        Screen.fullScreenMode = isFullScreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        // 只切换全屏模式会沿用 Unity 缓存的渲染尺寸，例如上次测试的小窗口。
+        var mode = isFullScreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        var display = Screen.mainWindowDisplayInfo;
+        int width = display.width;
+        int height = display.height;
+        if (width <= 0 || height <= 0)
+        {
+            Screen.fullScreenMode = mode;
+            return;
+        }
+
+        if (!isFullScreen)
+        {
+            // 窗口启动保留原尺寸。从全屏退回时给边框和任务栏留空间，保持画布的 16:9。
+            if (Screen.fullScreenMode == FullScreenMode.Windowed) return;
+            int unit = Mathf.Min(width / 16, height / 9) * 5 / 6;
+            width = unit * 16;
+            height = unit * 9;
+        }
+        else if (Screen.fullScreenMode == mode && Screen.width == width && Screen.height == height) return;
+
+        Debug.Log($"[Display] {mode} {Screen.width}×{Screen.height} → {width}×{height}");
+        Screen.SetResolution(width, height, mode);
 #endif
     }
 

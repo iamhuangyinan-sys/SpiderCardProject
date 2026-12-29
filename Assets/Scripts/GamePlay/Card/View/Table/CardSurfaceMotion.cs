@@ -8,14 +8,16 @@ namespace SpiderCard.Table
         internal const float ReturnTime = .17f;
         internal const float ContactTime = .11f;
         private const float WakeTime = .48f;
-        private static readonly int LightResponse = Shader.PropertyToID("_Light");
-        private static readonly int Pose = Shader.PropertyToID("_Pose");
-        private static readonly int Feedback = Shader.PropertyToID("_Feedback");
+        internal static readonly int LightResponse = Shader.PropertyToID("_Light");
+        internal static readonly int Pose = Shader.PropertyToID("_Pose");
+        internal static readonly int Feedback = Shader.PropertyToID("_Feedback");
         private Vector2 pointer;
         private float hot, lift, press, target, landing, sweep;
         private bool wasOver;
 
         internal float Illumination => Mathf.Max(lift, hot * .53f);
+        internal Vector4 Light => new(pointer.x, pointer.y, landing, sweep);
+        internal Vector4 Response => new(target, lift, hot, press);
         internal float Zoom(float hover = .027f) => hover * hot + .059f * lift - .034f * press;
         internal float Rise(float hover = .055f) => hover * hot + .119f * lift - .054f * press;
 
@@ -57,9 +59,9 @@ namespace SpiderCard.Table
 
         internal void Apply(Material material, Vector4 pose)
         {
-            material.SetVector(LightResponse, new Vector4(pointer.x, pointer.y, landing, sweep));
+            material.SetVector(LightResponse, Light);
             material.SetVector(Pose, pose);
-            material.SetVector(Feedback, new Vector4(target, lift, hot, press));
+            material.SetVector(Feedback, Response);
         }
     }
 }

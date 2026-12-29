@@ -23,6 +23,7 @@ namespace SpiderCard.Table
         private readonly Shader _shader;
         private readonly Texture2D _grain;
         private TablePainter _painter;
+        private CardSurfaceBatch _batch;
 
         internal TablePresentation(Camera camera, Transform stock, Transform waste,
             List<GameObject> columns, List<GameObject> pockets)
@@ -56,6 +57,7 @@ namespace SpiderCard.Table
         private void Start()
         {
             _painter = new TablePainter { Sheet = 1 };
+            _batch = CardSurfaceBatch.TryCreate();
             CardView.FaceChanged += Bind;
             Add(GameObject.Find("bg"),Kind.Felt);
             foreach (var slot in _columns) Add(slot,Kind.Column);
@@ -69,7 +71,12 @@ namespace SpiderCard.Table
         private void Add(GameObject go, Kind kind)
         {
             if (go && go.TryGetComponent<SpriteRenderer>(out var sprite))
-                _table.Add(new Surface(sprite,kind,_shader,_grain));
+                _table.Add(new Surface(sprite,kind,kind switch
+                {
+                    Kind.Column => CardSurfaceBatch.Column,
+                    Kind.Pocket => CardSurfaceBatch.Pocket,
+                    _ => -1
+                }));
         }
 
         private void Stop()
@@ -79,6 +86,8 @@ namespace SpiderCard.Table
             foreach (var surface in _table) surface.Dispose();
             _cards.Clear();
             _table.Clear();
+            _batch?.Dispose();
+            _batch = null;
             _painter?.Dispose();
             _painter = null;
         }
@@ -94,7 +103,7 @@ namespace SpiderCard.Table
             if (!view.BgRenderer) return;
             if (!_cards.TryGetValue(view,out var surface))
             {
-                surface = new Surface(view.BgRenderer,Kind.Card,_shader,_grain);
+                surface = new Surface(view.BgRenderer,Kind.Card,CardSurfaceBatch.FirstCard + _cards.Count);
                 _cards.Add(view,surface);
             }
             surface.Bind(view,def,attributes);
@@ -109,6 +118,12 @@ namespace SpiderCard.Table
                 return;
             }
             if (_painter == null) Start();
+            if (_batch != null && !_batch.Begin(_cards.Count))
+            {
+                // 设备或数组容量不满足时，已绑定的牌也可直接切回独立材质。
+                _batch.Dispose();
+                _batch = null;
+            }
             bool idle = Mouse.current != null && !CardController.Dragging && CardGameModule.Instance.CanCardInput;
             var hot = idle ? CardController.Topmost(_camera) : null;
             foreach (var surface in _table)
@@ -116,14 +131,19 @@ namespace SpiderCard.Table
             foreach (var pair in _cards)
                 if (pair.Key && pair.Key.isActiveAndEnabled)
                     pair.Value.Update(this,pair.Key,hot == pair.Key && pair.Key.data?.isFaceUp == true);
+            _batch?.Draw(_camera);
         }
 
         private sealed class Surface : IDisposable
         {
             private readonly SpriteRenderer _sprite;
-            private readonly Material _original, _material;
-            private readonly RenderTexture _texture;
+            private readonly Material _original;
+            private Material _material;
+            private RenderTexture _texture;
             private readonly Kind _kind;
+            private readonly int _slice;
+            private Vector4 _pose;
+            private bool _batched;
             private readonly Color _color;
             private readonly HoverColliderBehaviour _hover;
             private readonly HoverColliderBehaviour _eye;
@@ -141,9 +161,10 @@ namespace SpiderCard.Table
             private float _printedLift, _nextTime;
             private int _count = -1;
 
-            internal Surface(SpriteRenderer sprite, Kind kind, Shader shader, Texture2D grain)
+            internal Surface(SpriteRenderer sprite, Kind kind, int slice)
             {
                 _kind = kind;
+                _slice = slice;
                 _sprite = sprite;
                 _color = sprite.color;
                 _hover = sprite.GetComponent<HoverColliderBehaviour>();
@@ -167,8 +188,12 @@ namespace SpiderCard.Table
                         break;
                     }
                 }
-                bool felt = kind == Kind.Felt;
                 if (kind == Kind.Pocket || kind == Kind.Column) sprite.color = Color.white;
+            }
+
+            private void CreateStandalone(Shader shader, Texture2D grain)
+            {
+                bool felt = _kind == Kind.Felt;
                 float scale = felt ? 1 : TablePainter.Extent;
                 _texture = new RenderTexture(felt ? 1920 : Mathf.RoundToInt(280*scale),
                     felt ? 1080 : Mathf.RoundToInt(380*scale),0,RenderTextureFormat.ARGB32)
@@ -181,11 +206,13 @@ namespace SpiderCard.Table
                 _material.SetTexture("_Grain",grain);
                 _material.SetFloat("_Extent",scale);
                 _material.SetFloat("_Screen",felt ? 1 : 0);
-                if (kind == Kind.Stock || kind == Kind.Waste)
+                if (_kind == Kind.Stock || _kind == Kind.Waste)
                 {
                     var eye = TablePainter.PileEyeCenter;
                     _material.SetVector("_PileEye",new Vector4(eye.x,-eye.y,TablePainter.PileEyeRadius,0));
                 }
+                _motion.Apply(_material,_pose);
+                _dirty = true;
             }
 
             internal void Bind(CardView view, CardDef def, IReadOnlyList<Attr> attributes)
@@ -194,7 +221,8 @@ namespace SpiderCard.Table
                 {
                     _owner = view.data;
                     _motion = default;
-                    _motion.Apply(_material,Vector4.zero);
+                    _pose = Vector4.zero;
+                    if (_material) _motion.Apply(_material,_pose);
                 }
                 _def = def;
                 _suits = view.data?.displaySuits ?? def.suits;
@@ -223,12 +251,22 @@ namespace SpiderCard.Table
 
             internal void Update(TablePresentation table,CardView view,bool over)
             {
-                if (_fallback || !_sprite || !_sprite.gameObject.activeInHierarchy) return;
+                if (!_sprite || !_sprite.gameObject.activeInHierarchy) return;
+                if (_fallback)
+                {
+                    table._batch?.BreakAt(_sprite);
+                    return;
+                }
                 var painter = table._painter;
                 var camera = table._camera;
                 var node = _sprite.transform;
                 bool felt = _kind == Kind.Felt;
                 bool pile = _kind == Kind.Stock || _kind == Kind.Waste;
+                if (pile) table._batch?.BreakAt(_sprite);
+                var batch = _slice >= 0 ? table._batch : null;
+                if (_batched && batch == null) RestoreRenderer();
+                _batched = batch != null;
+                if (batch == null && !_material) CreateStandalone(table._shader,table._grain);
                 bool held = view && view.IsHeld;
                 Vector2 pos = camera.WorldToViewportPoint(node.position);
                 float now = Time.unscaledTime;
@@ -277,13 +315,19 @@ namespace SpiderCard.Table
                         if (t>=1) view.LandingOffset=Vector3.zero;
                     }
                     if (_counter) _counter.localPosition = new Vector3(0,rise-.58f*(1+zoom),-.02f);
-                    _motion.Apply(_material,new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom));
+                    _pose = new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom);
+                    if (_material) _motion.Apply(_material,_pose);
                 }
+                batch?.Add(_sprite,_slice,_pose,_motion);
+                bool cached = batch != null ? batch.IsPrinted(_slice) : _texture.IsCreated();
+                // 列槽和暂存槽的印刷与位置无关，悬停、目标描边等仍是独立的实例参数。
+                if (batch != null && !view && cached) return;
                 float illumination = _motion.Illumination;
                 float exposed = view && _def.IsValid ? view.ExposedHeight : CardHeaderLayout.Full;
-                if (!_dirty && _texture.IsCreated() && Mathf.Approximately(exposed,_exposed) && (pos-_last).sqrMagnitude < .000002f &&
+                if (!_dirty && cached && Mathf.Approximately(exposed,_exposed) && (pos-_last).sqrMagnitude < .000002f &&
                     Mathf.Abs(illumination-_printedLift) < .025f && count == _count &&
                     (_attributes.Count == 0 || now < _nextTime)) return;
+                var targetTexture = batch?.Scratch ?? _texture;
                 switch (_kind)
                 {
                     case Kind.Felt:
@@ -291,12 +335,13 @@ namespace SpiderCard.Table
                             ? pos.x+(.70f*table._stock.lossyScale.x+.17f)/(2*camera.orthographicSize*camera.aspect) : 0);
                         break;
                     case Kind.Pocket:
-                    case Kind.Column: painter.DrawSlot(_texture,_kind == Kind.Pocket); break;
+                    case Kind.Column: painter.DrawSlot(targetTexture,_kind == Kind.Pocket); break;
                     case Kind.Stock:
                     case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination,_eyeLight); break;
-                    default: painter.DrawLive(_texture,pos,_def,_suits,_ranks,_attributes,illumination,exposed); break;
+                    default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination,exposed); break;
                 }
-                if (_dirty) _sprite.sharedMaterial = _material;
+                if (batch != null) batch.Store(_slice);
+                else if (_dirty) _sprite.sharedMaterial = _material;
                 _exposed = exposed;
                 _last = pos;
                 _count = count;
@@ -305,13 +350,25 @@ namespace SpiderCard.Table
                 _nextTime = now + 1f/30;
             }
 
+            private void RestoreRenderer()
+            {
+                _sprite.forceRenderingOff = false;
+                if (_sprite.sharedMaterial != _original)
+                {
+                    _sprite.SetPropertyBlock(null);
+                    _sprite.sharedMaterial = _original;
+                }
+                _batched = false;
+            }
+
             private void Restore()
             {
                 if (_eye) _eye.VisualOnly = false;
                 if (_kind == Kind.Card && _sprite && _sprite.TryGetComponent<CardView>(out var view))
                     _sprite.sortingOrder = view.CurrentSortingOrder;
                 if (_counter) _counter.localPosition = new Vector3(0,-.58f,-.02f);
-                if (_sprite && _sprite.sharedMaterial == _material) _sprite.sharedMaterial = _original;
+                if (_sprite && _batched) RestoreRenderer();
+                if (_sprite && _material && _sprite.sharedMaterial == _material) _sprite.sharedMaterial = _original;
                 if (_sprite && (_kind == Kind.Pocket || _kind == Kind.Column)) _sprite.color = _color;
                 foreach (var part in _hidden)
                     if (part) part.forceRenderingOff = false;
@@ -321,7 +378,7 @@ namespace SpiderCard.Table
             public void Dispose()
             {
                 Restore();
-                _texture.Release();
+                if (_texture) _texture.Release();
                 Object.Destroy(_texture);
                 Object.Destroy(_material);
             }

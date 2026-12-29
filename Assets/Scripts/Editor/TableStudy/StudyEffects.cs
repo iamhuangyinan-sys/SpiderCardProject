@@ -48,7 +48,7 @@ namespace SpiderCard.Editor.Study
                 float angle = -.045f*z;
                 var center = new Vector2(101+i*179,157-8*z);
                 Card(PoisonedQueen,center,z,.18f*z,.04f*z,angle,state:EffectOf(PoisonedQueen,z));
-                Seal(center+Rotate(new Vector2(50,-74)*(1+.037f*z),angle),0,PoisonDye,Stamp.Poison,angle);
+                AttributeSeal(center+Rotate(new Vector2(50,-74)*(1+.037f*z),angle),E_CardAttributeEnum.Poison,PoisonDye,angle);
             }
         }
     }

@@ -139,7 +139,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: e90984998c79dfa43b00880ff0dbc9ae, type: 3}
+  m_Sprite: {fileID: -813419912, guid: 9d916c80b82347c438c35247a6b80b55, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -214,7 +214,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: e90984998c79dfa43b00880ff0dbc9ae, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -540,7 +540,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 0
   pressClip: {fileID: 8300000, guid: 429c59b22e1391a4aa061fb270424538, type: 3}
 --- !u!1 &7729658028275280619

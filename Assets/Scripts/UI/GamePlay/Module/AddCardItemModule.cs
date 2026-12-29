@@ -1,5 +1,4 @@
 using System;
-using Framework.Res;
 using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -26,8 +25,7 @@ public partial class AddCardItemModule : BaseModule, IPointerDownHandler, IPoint
     {
         if (_feedback != null) _feedback.HoverChanged -= OnHoverChanged;
         HoverTipHelper.Hide(this);
-        if (_imagePath != null) ResManager.Instance.UnloadAsset<Sprite>(_imagePath);
-        _imagePath = null;
+        CardBuildImageHelper.Set(comps.imgCard, null, ref _imagePath);
         _onClick = null;
     }
 
@@ -38,16 +36,9 @@ public partial class AddCardItemModule : BaseModule, IPointerDownHandler, IPoint
         ResetFeedback();
         _onClick = onClick;
 
-        var type = ConfigHelper.Get<AddCardTypeConfig>(offer.typeId);
+        var type = string.IsNullOrWhiteSpace(offer.typeId) ? null : ConfigHelper.Get<AddCardTypeConfig>(offer.typeId);
         _tipContentId = type?.Name;
-        string path = type == null ? null : $"GamePlay/CardBuild/Illustrated/{type.Image}";
-        if (_imagePath != path)
-        {
-            comps.imgCard.sprite = null;
-            if (_imagePath != null) ResManager.Instance.UnloadAsset<Sprite>(_imagePath);
-            if (path != null) comps.imgCard.sprite = ResManager.Instance.Load<Sprite>(path);
-            _imagePath = comps.imgCard.sprite != null ? path : null;
-        }
+        CardBuildImageHelper.Set(comps.imgCard, type?.Image, ref _imagePath);
 
         comps.txtMultiple.text = $"× {offer.count}";
         _price = offer.price;

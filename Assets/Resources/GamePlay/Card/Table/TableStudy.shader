@@ -36,13 +36,19 @@ Shader "Hidden/SpiderCard/TableStudy"
                 float4 position : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float2 table : TEXCOORD1;
+                nointerpolation float4 particleTint : TEXCOORD2;
+                nointerpolation float particleLayer : TEXCOORD3;
             };
-            Varyings Vert(float4 pos : POSITION, float2 uv : TEXCOORD0, float2 table : TEXCOORD1)
+            Varyings Vert(float4 pos : POSITION, float2 uv : TEXCOORD0, float2 table : TEXCOORD1,
+                          float3 rgb : TEXCOORD2, float2 alphaLayer : TEXCOORD3)
             {
                 Varyings o;
                 o.position = UnityObjectToClipPos(pos);
                 o.uv = uv;
                 o.table = table;
+                // EdgeParticles batches the halo, drop and spark in their original draw order.
+                o.particleTint = _Layer == 16 ? float4(rgb,alphaLayer.x) : _Tint;
+                o.particleLayer = _Layer == 16 ? alphaLayer.y : _Layer;
                 return o;
             }
 
@@ -184,11 +190,9 @@ Shader "Hidden/SpiderCard/TableStudy"
                     float rim = tex2Dbias(_Back,float4(saturate(q + float2(.005,-.004)),0,-.3)).r;
                     float wash = saturate(grain*1.43);
                     float3 relief = (rim-grain)*float3(.21,.20,.17) - wash*float3(.23,.31,.39);
-                    return float4(1.0 + relief*fade,0);
+                    result = float4(1.0 + relief*fade,0);
                 }
-                // Special cards reserve the first 60/190 of the paper for game information.
-                float2 body = (uv - float2(.5,.586))*float2(1.14,1.14)+.5;
-                if (_Layout.x >= 2)
+                else if (_Layout.x >= 2)
                 {
                     float slot = _Layout.x-2;
                     float2 tile = float2(fmod(slot,2),floor(slot*.5));
@@ -200,7 +204,8 @@ Shader "Hidden/SpiderCard/TableStudy"
                 else
                 {
                     float2 q = uv.y > .5 ? 1.0 - uv : uv;
-                    if (_Layout.x > 0) uv = body;
+                    // Special cards reserve the first 60/190 of the paper for game information.
+                    if (_Layout.x > 0) uv = (uv - float2(.5,.586))*float2(1.14,1.14)+.5;
                     float rank = _Style.x;
                     // Only the top-left index follows the space available in a long column.
                     float4 fit = uv.y <= .5 && _CornerFit.x > 0 ? _CornerFit : float4(1,.106,.14,.249);
@@ -442,7 +447,6 @@ Shader "Hidden/SpiderCard/TableStudy"
                     float wear=smoothstep(.12,.76,fibre(printPx*.61));
                     return float4(leafAt(printPx,.53),.32+.43*wear);
                 }
-                if (_Layer == 5) return _Tint;
                 if (_Layer == 7) return stamped(xy);
                 if (_Layer == 8 || _Layer == 10)
                 {
@@ -455,17 +459,18 @@ Shader "Hidden/SpiderCard/TableStudy"
                     float3 color = inkFinish(_Tint.rgb,xy,a,lip,_Patina);
                     return float4(color,a*_Tint.a);
                 }
-                if (_Layer == 9)
+                if (i.particleLayer == 5) return i.particleTint;
+                if (i.particleLayer == 9)
                 {
                     float2 p = (i.uv-.5)*2;
                     float d = length(p);
                     float skin = 1-smoothstep(.58,.82,d);
                     float light = exp2(-19*dot(p+float2(.19,.24),p+float2(.19,.24)));
                     float3 drop = lerp(float3(.012,.092,.025),float3(.55,.96,.075),smoothstep(.17,.74,d));
-                    return float4(drop+light*.95,_Tint.a*(skin+.22*exp2(-2.2*d*d)));
+                    return float4(drop+light*.95,i.particleTint.a*(skin+.22*exp2(-2.2*d*d)));
                 }
                 float2 q = i.uv-.5;
-                return float4(_Tint.rgb, _Tint.a * exp2(-27*dot(q,q)));
+                return float4(i.particleTint.rgb, i.particleTint.a * exp2(-27*dot(q,q)));
             }
             ENDCG
         }

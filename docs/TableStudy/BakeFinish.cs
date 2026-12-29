@@ -52,7 +52,9 @@ foreach(string name in new[]{"Grain","Stamps"}){
    string path=root+name+".png";
    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
    var imp=(TextureImporter)AssetImporter.GetAtPath(path);
-   imp.textureType=TextureImporterType.Default; imp.npotScale=TextureImporterNPOTScale.None;
+   // Stamps 保留与技能、属性表 Icon 对应的多精灵切片。
+   if(name=="Grain") imp.textureType=TextureImporterType.Default;
+   imp.npotScale=TextureImporterNPOTScale.None;
    imp.textureCompression=TextureImporterCompression.Uncompressed;
    imp.sRGBTexture=false;imp.alphaIsTransparency=false;imp.mipmapEnabled=true;
    imp.filterMode=FilterMode.Trilinear;

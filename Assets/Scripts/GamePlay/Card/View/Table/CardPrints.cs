@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Attr = E_CardAttributeEnum;
-using OnPlace = E_PlaceSkillEnum;
-using OnFlip = E_FlipSkillEnum;
 
 namespace SpiderCard.Table
 {
@@ -21,12 +19,16 @@ namespace SpiderCard.Table
         private static readonly Color Teal = new(.004f,.091f,.101f);
         private static readonly Color GoldLine = new(.45f,.258f,.07f,.76f);
         protected static readonly int Die = Shader.PropertyToID("_Die");
-        // Row-major order in Stamps.png. Corner marks share the same relief as the rank.
-        protected enum Stamp { Copy, Recycle, SuperRecycle, AddDrag, Deal, Poison, Destroy, Container, Sunk, Spider, Wild }
+        private readonly CardPrintCatalog _prints = CardResManager.Instance.PrintCatalog;
 
-        protected void Seal(Vector2 center, int type, Color dye, Stamp stamp, float angle=0, float scale=1)
+        protected void AttributeSeal(Vector2 center, Attr attribute, Color dye, float angle=0, float scale=1)
         {
-            _mat.SetFloat(Die,(int)stamp);
+            if (_prints.Attribute(attribute) is int stamp) Seal(center,0,dye,stamp,angle,scale);
+        }
+
+        private void Seal(Vector2 center, int type, Color dye, int stamp, float angle=0, float scale=1)
+        {
+            _mat.SetFloat(Die,stamp);
             float width = CardHeaderLayout.SealWidth;
             Quad(7,center,width*scale,(type > 0 ? CardHeaderLayout.RibbonHeight : width)*scale,dye,angle,5,type);
         }
@@ -45,7 +47,7 @@ namespace SpiderCard.Table
         {
             if (value is CardRankConst.Wild or CardRankConst.Ignore)
             {
-                _mat.SetFloat(Die,(int)(value == CardRankConst.Wild ? Stamp.Wild : Stamp.Spider));
+                _mat.SetFloat(Die,value == CardRankConst.Wild ? _prints.WildStamp : _prints.SpiderStamp);
                 Quad(8,new Vector2(x,y),size,size,ink,angle);
                 return;
             }
@@ -69,21 +71,11 @@ namespace SpiderCard.Table
             int rank = ranks.Count > 0 ? ranks[0] : 0, suit = suits.Count > 0 ? suits[0] : -1;
             bool wild = rank == CardRankConst.Wild;
             bool suitedRank = rank > 0 && suit >= 0;
-            int plate = suitedRank ? 1 : rank == CardRankConst.Ignore ? 2 : def.placeSkill switch
-            {
-                OnPlace.Copy => 3,
-                OnPlace.Recycle => 4,
-                OnPlace.SuperRecycle => 5,
-                _ => -1  // 无对应主图，只压浅色水印。
-            };
+            var place = _prints.Place(def.placeSkill);
+            var flip = _prints.Flip(def.flipSkill);
+            int plate = suitedRank ? 1 : rank == CardRankConst.Ignore ? _prints.SpiderPlate :
+                place.Plate ?? flip.Plate ?? -1;
             Color ink = suit < 0 ? Bronze : Pigments[suit];
-            Stamp? skill = def.placeSkill switch
-            {
-                OnPlace.Copy => Stamp.Copy,
-                OnPlace.Recycle => Stamp.Recycle,
-                OnPlace.SuperRecycle => Stamp.SuperRecycle,
-                _ => null
-            };
             _mat.SetVector(Layout,new Vector4(plate,ink.r,ink.g,ink.b));
             var state = new Vector4(
                 attributes.Contains(Attr.Poison) ? .62f+.38f*lightLift : 0,
@@ -97,9 +89,8 @@ namespace SpiderCard.Table
             // Two independent lists, never paired into a single sequence of suit/rank tuples.
             bool stamped = wild || rank == CardRankConst.Ignore;
             Color rankInk = wild ? Bronze : ink;
-            int ribbons = (skill.HasValue ? 1 : 0) + (def.flipSkill != OnFlip.None ? 1 : 0);
-            bool enhanced = def.placeSkill == OnPlace.SuperRecycle;
-            var header = new CardHeaderLayout(ranks.Count,suits.Count,ribbons,attributes.Count,enhanced);
+            var (ribbons, stamps, enhanced) = _prints.Header(def,attributes,filterHidden:false);
+            var header = new CardHeaderLayout(ranks.Count,suits.Count,ribbons,stamps,enhanced);
             bool line = header.SingleLine(exposed);
             float scale = Mathf.Min(1,exposed/header.Height);
             float middle = y+exposed*.5f;
@@ -151,24 +142,26 @@ namespace SpiderCard.Table
                 return new Vector2(x+120-27*(index/header.BadgeRows),y+header.BadgeY(index,index<ribbons)*scale);
             }
             int slot = 0;
-            if (skill.HasValue)
+            if (place.Stamp is int skill)
             {
                 var pos = Badge(slot++);
-                if (enhanced) Seal(pos+new Vector2(0,4*sealScale),1,Bronze,skill.Value,scale:sealScale);
-                Seal(pos,1,enhanced ? Pigments[0] : Bronze,skill.Value,scale:sealScale);
+                if (enhanced) Seal(pos+new Vector2(0,4*sealScale),1,Bronze,skill,scale:sealScale);
+                Seal(pos,1,enhanced ? Pigments[0] : Bronze,skill,scale:sealScale);
             }
-            if (def.flipSkill != OnFlip.None)
-                Seal(Badge(slot++),2,Teal,def.flipSkill==OnFlip.AddDrag ? Stamp.AddDrag : Stamp.Deal,scale:sealScale);
+            if (flip.Stamp is int flipStamp)
+                Seal(Badge(slot++),2,Teal,flipStamp,scale:sealScale);
             foreach (Attr attr in attributes)
             {
-                (Stamp key, Color color) = attr switch
+                if (_prints.Attribute(attr) is not int stamp) continue;
+                Color color = attr switch
                 {
-                    Attr.Poison => (Stamp.Poison,PoisonDye),
-                    Attr.Container => (Stamp.Container,new Color(.007f,.149f,.082f)),
-                    Attr.Sunk => (Stamp.Sunk,new Color(.02f,.039f,.10f)),
-                    _ => (Stamp.Destroy,new Color(.39f,.016f,.011f))
+                    Attr.Poison => PoisonDye,
+                    Attr.Container => new Color(.007f,.149f,.082f),
+                    Attr.Sunk => new Color(.02f,.039f,.10f),
+                    Attr.Destroy => new Color(.39f,.016f,.011f),
+                    _ => Bronze
                 };
-                Seal(Badge(slot++),0,color,key,scale:sealScale);
+                Seal(Badge(slot++),0,color,stamp,scale:sealScale);
             }
         }
 

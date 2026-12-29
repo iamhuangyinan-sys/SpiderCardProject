@@ -1127,10 +1127,6 @@ PrefabInstance:
       value: 17
       objectReference: {fileID: 0}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
-      propertyPath: hoverClip
-      value: 
-      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
-    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: playHover
       value: 0
       objectReference: {fileID: 0}
@@ -1807,10 +1803,6 @@ PrefabInstance:
       value: 17
       objectReference: {fileID: 0}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
-      propertyPath: hoverClip
-      value: 
-      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
-    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: playHover
       value: 0
       objectReference: {fileID: 0}
@@ -2406,10 +2398,6 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 17
       objectReference: {fileID: 0}
-    - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
-      propertyPath: hoverClip
-      value: 
-      objectReference: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
     - target: {fileID: 2041907843065521781, guid: b1a8eafed9d6d0e49873d45c17e0bc25, type: 3}
       propertyPath: playHover
       value: 0

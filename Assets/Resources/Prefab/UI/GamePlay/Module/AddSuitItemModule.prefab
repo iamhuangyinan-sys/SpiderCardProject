@@ -228,7 +228,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 0}
 --- !u!1 &950000000000000001
@@ -408,7 +408,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 52b3539134f297a48aa9a03f4792aadd, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 707e70b2e66ab8b46a273b183eb8dbdb, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

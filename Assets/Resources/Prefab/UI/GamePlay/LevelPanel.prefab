@@ -862,7 +862,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 0
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 0
   pressClip: {fileID: 8300000, guid: 130949bd71c3abc4db261084ecb13970, type: 3}
 --- !u!1 &5178375224132852317
@@ -2065,7 +2065,7 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
   pressClip: {fileID: 0}
 --- !u!114 &8207167420942986418

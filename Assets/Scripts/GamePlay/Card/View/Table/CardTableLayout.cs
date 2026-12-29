@@ -135,22 +135,22 @@ internal sealed class CardColumnLayout
             else
             {
                 faceRows++;
-                int stamps = 0;
-                if (card.attributes != null)
-                    foreach (var attr in card.attributes)
-                        if (CardFaceHelper.IsAttributeVisibleInGame(attr)) stamps++;
-                int ribbons = (card.def.HasSkill ? 1 : 0) + (card.flipSkill != E_FlipSkillEnum.None ? 1 : 0);
                 if (printed && card.def.IsValid && SpiderCard.Table.TablePainter.CanPrint(card.def,card.suits,card.ranks))
                 {
-                    var header = new CardHeaderLayout(card.ranks.Count,card.suits.Count,ribbons,stamps,
-                        card.placeSkill == E_PlaceSkillEnum.SuperRecycle);
+                    var (ribbons, stamps, doubled) = CardResManager.Instance.PrintCatalog.Header(
+                        card.def, card.attributes, filterHidden:true);
+                    var header = new CardHeaderLayout(card.ranks.Count,card.suits.Count,ribbons,stamps,doubled);
                     row.Natural = header.Height;
                     row.Minimum = header.Minimum;
                 }
                 else
                 {
                     // 原生精灵模式仍有独立的第三行图标。
-                    row.Natural = row.Minimum = ribbons + stamps > 0 ? 90 : 65;
+                    bool hasIcons = card.def.HasSkill || card.flipSkill != E_FlipSkillEnum.None;
+                    if (!hasIcons && card.attributes != null)
+                        foreach (var attr in card.attributes)
+                            if (CardFaceHelper.IsAttributeVisibleInGame(attr)) { hasIcons = true; break; }
+                    row.Natural = row.Minimum = hasIcons ? 90 : 65;
                 }
             }
             natural += row.Natural;

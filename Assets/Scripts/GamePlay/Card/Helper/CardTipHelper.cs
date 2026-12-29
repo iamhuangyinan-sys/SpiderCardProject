@@ -10,7 +10,7 @@ using System.Collections.Generic;
 ///
 /// 顺序（与配表 Id 分段一致）：
 ///   点数（1xx）→ 花色（2xx）→ 落牌技能 → 属性
-/// 标题使用与条目 Id 对应的书签和印章，保留材质原色。多重点数和多重花色只显示文字。
+/// 技能和属性标题与牌面共用配表 Icon。多重点数和多重花色只显示文字。
 /// </summary>
 public static class CardTipHelper
 {
@@ -82,7 +82,7 @@ public static class CardTipHelper
             if (cfg != null)
             {
                 tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description),
-                    res.GetTipIcon(cfg.Id) ?? res.GetFlipSkillIcon(def.flipSkill)));
+                    res.GetFlipSkillIcon(def.flipSkill)));
                 AddRelatedBuffTips(tips, cfg.RelatedBuff, repeatedBuffIds);
                 if (cfg.RelatedCard != null && cfg.RelatedCard.Count > 0)
                 {
@@ -111,7 +111,7 @@ public static class CardTipHelper
             if (cfg == null) continue;
 
             var res = CardResManager.Instance;
-            var icon = res.GetTipIcon(cfg.Id) ?? res.GetAttributeSprite(attribute);
+            var icon = res.GetAttributeSprite(attribute);
             tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description), icon));
         }
     }
@@ -135,7 +135,7 @@ public static class CardTipHelper
         if (cfg == null) return null;
 
         var res = CardResManager.Instance;
-        var icon = res.GetTipIcon(cfg.Id) ?? res.GetPlaceSkillIcon(placeSkill);
+        var icon = res.GetPlaceSkillIcon(placeSkill);
         tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description), icon));
         AddRelatedBuffTips(tips, cfg.RelatedBuff, repeatedBuffIds);
         return cfg.RelatedCard != null && cfg.RelatedCard.Count > 0 ? new List<string>(cfg.RelatedCard) : null;

@@ -71,7 +71,10 @@ namespace Framework.Audio
                 _waitCoroutine = null;
             }
             if (_source != null)
+            {
                 _source.Stop();
+                _source.clip = null;
+            }
         }
     }
 }

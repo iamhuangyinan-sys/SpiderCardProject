@@ -271,9 +271,9 @@ MonoBehaviour:
   duration: 0.12
   ease: 6
   playHover: 1
-  hoverClip: {fileID: 8300000, guid: f587fe92e52144d409bd24f3c08a464d, type: 3}
+  hoverClip: {fileID: 0}
   playPress: 1
-  pressClip: {fileID: 8300000, guid: 8188790f8a72f1340bc83624d12b52e0, type: 3}
+  pressClip: {fileID: 0}
 --- !u!114 &3341123236117088154
 MonoBehaviour:
   m_ObjectHideFlags: 0

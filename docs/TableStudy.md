@@ -33,7 +33,52 @@
 - **牌堆**。两叠牌右上角的眼睛圆钮复用 UI 的墨绿底和细金边，与牌背共用同一张印刷纹理。悬停时整叠牌同步抬起、放大，指向查看区域时圆钮外沿亮起暖金柔光。1080p 下查看热区约为 71 × 58 像素，位置固定。左键点眼睛查看余牌，点发牌堆其余位置发牌，弃牌堆整叠可点。右键可查看任一牌堆。剩余牌数决定侧面纸层厚度。
 - **暂存**。[左侧牌包](TableStudy/ReturnTop.png)从发牌堆下方往下排，参考高度 1080 时槽间距为 14 像素，余白留在弃牌堆上方。牌拖到空槽后缩到槽位尺寸，从槽中取回时恢复该列宽度。命中区域跟随槽位，暂存和交换沿用原规则。
 
-[运行时绘制](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 和 [印刷图层](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 使用 [Table 资源](../Assets/Resources/GamePlay/Card/Table)。普通静止牌复用缓存，每个已分配牌面持有一张 364 × 494 的渲染纹理，含多级贴图约 0.91 MiB。[空白牌](TableStudy/BlankCard.png)、带花色的任意放下牌、变换牌和混合点数牌共用印刷图层。箭头与蜘蛛可以出现在副点数位置。任意放下的箭头和变换的魔帽只显示在角标上，原本没有插画的牌心保留纸纹和浅色水印。独立包和其他图形后端尚待验证。
+[运行时绘制](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 和 [印刷图层](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 使用 [Table 资源](../Assets/Resources/GamePlay/Card/Table)。[空白牌](TableStudy/BlankCard.png)、带花色的任意放下牌、变换牌和混合点数牌共用印刷图层。箭头与蜘蛛可以出现在副点数位置。任意放下的箭头和变换的魔帽只显示在角标上，原本没有插画的牌心保留纸纹和浅色水印。
+
+### 牌桌和 UI 合批
+
+新增资源先走[渲染资源合批流程](Batching.md)，其中列出了各图集的收录范围、独立采样限制与验收命令。下文记录现有牌桌实现和复测样本。
+
+- [CardSurfaceBatch](../Assets/Scripts/GamePlay/Card/View/Table/CardSurfaceBatch.cs) 在有变化时把牌面印到共用的临时纹理，再将整条 mip 链复制到纹理数组。每层 364 × 494，约 0.91 MiB。列槽和暂存槽各占一层，牌按对象池中的视图分配层号，容量按 16 层扩充。毒泡和火星按原来的叠画顺序在每张牌重印时一次提交。
+- 普通牌与槽位按实时排序值排列，用 [CardBatch 材质](../Assets/Resources/GamePlay/Card/Table/CardBatch.mat) 一次绘制最多 250 个实例。请保留材质的 GPU Instancing 开关。牌堆、计数和原生精灵需要插入排序时，从该层起的牌改用 SpriteRenderer 采样同一数组，保证飞牌和拖动牌能盖住牌堆。设备不支持实例化、纹理数组或跨类型复制时使用独立纹理。
+- [CardPrintTile](../Assets/Scripts/UI/GamePlay/Module/CardPrintTile.cs) 给列表和商店的小牌分配 5 × 3 的动态图集。RawImage 只显示自己的格子。滚动期间可能临时多用一页，页面内所有格子归还后释放。菜单交互牌和高清单牌独立分配。
+- [静态图集](../Assets/ArtRes/Atlases) 使用 Sprite Atlas V2。CommonUI 收录通用控件和部分图标，CardSymbols 收录花色、点数，BuildCards 收录类别牌。按原资源路径加载，避免用同名切片查找。自定义着色器依赖完整 0～1 UV 的牌底、槽位和按钮纹理应留在图集外。Windows 构建报告中三张图集共约 11.3 MiB，Resources 下的原图也会进包。
+
+### 复测 DrawCall
+
+Unity 6000.5.4f1，Windows 编辑器、Direct3D 12、1920 × 1080。下表是 Game 视图稳定帧的 UnityStats 整帧读数。测试牌桌为 12 列，每列 2 张暗牌和 4 张明牌，另有 2 个暂存槽。牌组界面展示 52 张不同牌，首屏含滚动预留行共创建 28 张小牌。
+
+| 场景 | 优化前 DrawCall | 优化后 DrawCall | 优化前后 SetPass |
+| --- | ---: | ---: | ---: |
+| 静止牌桌 | 106 | 21 | 106 → 21 |
+| 同一牌桌打开牌组 | 153 | 55 | 147 → 62 |
+
+静止时，72 张牌和 14 个槽位共用一次实例化提交。牌组面板新增的绘制从 47 次降为 34 次，小牌使用的纹理由 28 张降为 2 张。发牌、移动和属性动画会触发离屏重印，应另外采样。不同显卡、独立包和帧耗需单独测量。
+
+在编辑器打开 Main 场景，Play 后停在主菜单。用 [DrawCallProbe](TableStudy/DrawCallProbe.cs) 顺序执行以下命令。等切场景和面板淡入淡出完成，鼠标移出牌面，再读数据。该脚本跳过读档和开局确认，只改 Play Mode 内存里的牌桌。读完停止 Play。
+
+```powershell
+function Invoke-DrawCallProbe($entry) {
+    unity command --project-path (Get-Location).Path --result-only script run --file docs/TableStudy/DrawCallProbe.cs --entry "DrawCallProbe.$entry"
+}
+Invoke-DrawCallProbe Enter
+Invoke-DrawCallProbe Table
+Invoke-DrawCallProbe Read
+Invoke-DrawCallProbe Deck
+Invoke-DrawCallProbe Read
+```
+
+### 按配表替换插画和印章
+
+技能的 `Image` 和 `Icon`、属性的 `Icon` 都取自 [Excel 源表](../Config/Excel)。名称不带扩展名。改表后在 Unity 运行 **Tools → Export All Configs**。
+
+| 配置字段 | 资源位置和用途 |
+| --- | --- |
+| `PlaceSkillConfig.Image`、`FlipSkillConfig.Image` | [Emblems](../Assets/Resources/GamePlay/Card/Table/Emblems.png) 的同名切片。无普通牌心和蜘蛛牌心时，先取落牌技能，再取翻牌技能。原生精灵模式使用 `GamePlay/Card/Image/` 下的同名图片。 |
+| 两张技能表的 `Icon`、`CardAttributeConfig.Icon` | [Stamps](../Assets/Resources/GamePlay/Card/Table/Stamps.png) 提供印刷遮罩，[TipSeals](../Assets/Resources/GamePlay/Card/Table/TipSeals.png) 提供提示标题和原生精灵使用的彩色图。局外专用的不可删除角标只用彩色图。 |
+| `CardTipConfig.Id` | 点数和花色的可选提示图仍按 ID 读取 `TipSeals`，多重点数和多重花色只显示文字。 |
+
+[CardPrintCatalog](../Assets/Scripts/GamePlay/Card/View/Table/CardPrintCatalog.cs) 从切片矩形计算着色器的格号。更新图片时保留原有切片和导入设置。牌心网格为 2 × 2，印模网格为 4 × 3。改完可运行 [ConfiguredArtTests](../Assets/Scripts/Editor/ConfiguredArtTests.cs) 检查配置与资源名是否一致。
 
 ## 游戏开场
 
@@ -45,7 +90,7 @@
 
 [开始界面](TableStudy/Menu.png) 沿用上方居中标志和主按钮竖排的构图。左下角保留关于、统计和指南三个细边图标，打开设置时随主按钮一起淡出，返回后恢复。保留桌边摆件，弱化版本号。背景关闭滚动图案。主按钮沿用第一版的墨绿、胡桃木色和酒红色贴图。
 
-[字标](../Assets/ArtRes/Img/BeginPanel/Wordmark.png) 的中文由曲线绘制，英文使用 Garamond 粗体。英文 i 的圆点与「牌」字内的红方块沿用[原标志](../Assets/ArtRes/Img/BeginPanel/logo2.png)的设计。印刷材质由 [MenuFinish](../Assets/ArtRes/Img/BeginPanel/MenuFinish.shader) 根据笔画和方块的有符号距离绘制。
+[字标](../Assets/ArtRes/Img/BeginPanel/Wordmark.png) 的中文由曲线绘制，英文使用 Garamond 粗体。英文 i 的圆点与「牌」字内的红方块呼应。印刷材质由 [MenuFinish](../Assets/ArtRes/Img/BeginPanel/MenuFinish.shader) 根据笔画和方块的有符号距离绘制。
 
 「蜘」字中「知」的口由预设 `100005` 生成的[随机展示牌](TableStudy/MenuCardSize.png)补足。[暂存格](../Assets/Scripts/UI/Main/MenuCardPocket.cs) 调用牌局的 `TablePainter.DrawSlot(ink, true)` 绘制。[悬停](TableStudy/MenuCardHover.png) 时纸面抬起，柔光跟随指针。按下即可拾牌，向任意方向[拖出](TableStudy/MenuDrag.png)时轻微倾斜，停手回正。原处留下双牌图标和细金边，松手后展示牌滑回原位并触发[落牌效果](TableStudy/MenuCardContact.png)。展示牌独立于牌局暂存区。
 
@@ -63,7 +108,9 @@
 
 [初始牌组](TableStudy/BeginCategories.png)、跨大关选花色和加牌报价共用[九种类别牌](TableStudy/Categories.png)。上方的小扇牌标识一类牌，四角不印单牌点数、花色或技能。四个花色各取对应 A 的牌心，蜘蛛取自特殊牌版画，多花色并列四枚花色，多点数用扇形 J、Q、K，功能和随机分别用齿轮和问号。
 
-在项目根目录用安装了 sharp 的 Node 运行 [`node docs/TableStudy/Categories.cjs`](TableStudy/Categories.cjs)，再通过 Unity CLI 的 `command script eval` 执行 [BakeCategories.cs](TableStudy/BakeCategories.cs)。脚本用牌桌材质生成纸纹和压边，更新 `GamePlay/CardBuild/Illustrated` 中的九张精灵。保留配置使用的 `MutipleRank` 和 `MutipleSuit` 拼写。
+初始牌组读取 `BeginBuildConfig.Image`，选花色和加牌报价读取 `AddCardTypeConfig.Image`。三个界面通过 [CardBuildImageHelper](../Assets/Scripts/UI/GamePlay/Module/CardBuildImageHelper.cs) 在 `GamePlay/CardBuild/Illustrated` 中按名称加载类别牌。
+
+在项目根目录用安装了 sharp 的 Node 运行 [`node docs/TableStudy/Categories.cjs`](TableStudy/Categories.cjs)，再通过 Unity CLI 的 `command script eval` 执行 [BakeCategories.cs](TableStudy/BakeCategories.cs)。脚本用牌桌材质生成纸纹和压边，更新九张精灵。保留配置使用的 `MutipleRank` 和 `MutipleSuit` 拼写。
 
 [牌组](TableStudy/Collection.png)、单牌详情、[商店](TableStudy/TrayShop.png)、[小商店](TableStudy/TrayLittle.png)、奖励选牌和带牌的悬停提示用 [CardModule](../Assets/Scripts/UI/GamePlay/Module/CardModule.cs) 调用牌桌印刷器。以 1920 × 1080 为参考，常规展示牌为 154 × 209，沿用牌桌的最大尺寸。单牌详情保留放大阅读尺寸和更高分辨率。面板隐藏和列表回收时释放临时纹理。没有印刷图的组合继续使用原有精灵。折扣印记放在左下角，给点数、技能和属性留出顶部空间。
 

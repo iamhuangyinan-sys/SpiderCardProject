@@ -19,7 +19,7 @@ public class SoundTest : MonoBehaviour
         {
             if (!_bgmPlaying)
             {
-                BgmManager.Instance.Play("BgmTest");
+                BgmManager.Instance.Play(GameEntry.MenuBgm);
                 _bgmPlaying = true;
                 Debug.Log("<color=cyan>[SoundTest] 开始播放 BGM</color>");
             }
@@ -34,8 +34,8 @@ public class SoundTest : MonoBehaviour
         // ===== 音效测试 =====
         if (Keyboard.current.digit2Key.wasPressedThisFrame)
         {
-            SoundManager.Instance.Play("ExplosionTest");
-            Debug.Log("<color=green>[SoundTest] 播放音效 ExplosionTest</color>");
+            CardSoundHelper.PlayFlip();
+            Debug.Log("<color=green>[SoundTest] 播放翻牌音效</color>");
         }
     }
 }

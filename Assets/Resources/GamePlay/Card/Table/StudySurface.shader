@@ -23,26 +23,60 @@ Shader "Hidden/SpiderCard/StudySurface"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_instancing
+            #pragma instancing_options nolightprobe nolightmap
+            #pragma multi_compile_local _ CARD_SLICE
+            #pragma require 2darray : INSTANCING_ON CARD_SLICE
             sampler2D _Surface, _Grain;
             CBUFFER_START(UnityPerMaterial)
                 float _Extent;
                 float _Screen;
                 float _CanvasCard;
                 float4 _PileEye;
-                float4 _Light; // pointer in card space, settling time, hover sweep
-                float4 _Pose;  // XY translation relative to the sprite, Z radians, W scale
-                float4 _Feedback; // target, elevation, hover, down
+                #ifndef UNITY_INSTANCING_ENABLED
+                    float _CardSlice;
+                    float4 _Light; // pointer in card space, settling time, hover sweep
+                    float4 _Pose;  // XY translation relative to the sprite, Z radians, W scale
+                    float4 _Feedback; // target, elevation, hover, down
+                #endif
             CBUFFER_END
+            #if defined(UNITY_INSTANCING_ENABLED) || defined(CARD_SLICE)
+                TEXTURE2D_ARRAY(_SurfaceArray);
+                SAMPLER(sampler_SurfaceArray);
+            #endif
+            #ifdef UNITY_INSTANCING_ENABLED
+                UNITY_INSTANCING_BUFFER_START(Cards)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _CardPose)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _CardLight)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _CardFeedback)
+                    UNITY_DEFINE_INSTANCED_PROP(float4, _CardColor)
+                    UNITY_DEFINE_INSTANCED_PROP(float, _CardSlice)
+                UNITY_INSTANCING_BUFFER_END(Cards)
+                #define _Pose UNITY_ACCESS_INSTANCED_PROP(Cards, _CardPose)
+                #define _Light UNITY_ACCESS_INSTANCED_PROP(Cards, _CardLight)
+                #define _Feedback UNITY_ACCESS_INSTANCED_PROP(Cards, _CardFeedback)
+            #endif
+            struct Attributes
+            {
+                float3 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                half4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float2 screen : TEXCOORD1;
                 half4 tint : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
-            Varyings Vert(float3 positionOS : POSITION, float2 uv : TEXCOORD0, half4 color : COLOR)
+            Varyings Vert(Attributes input)
             {
                 Varyings o;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, o);
+                float3 positionOS = input.positionOS;
                 // Full-rect, centre-pivot card sprites. Only the shadow margin grows.
                 float2 p = positionOS.xy * (_Extent * (1 + _Pose.w));
                 float sn = sin(_Pose.z), cs = cos(_Pose.z);
@@ -55,8 +89,12 @@ Shader "Hidden/SpiderCard/StudySurface"
                 if (_Screen>.5) o.positionCS.xy=sign(positionOS.xy)*o.positionCS.w;
                 float4 screen = ComputeScreenPos(o.positionCS);
                 o.screen = screen.xy / screen.w;
-                o.uv = lerp(uv, o.screen, _Screen);
-                o.tint = _CanvasCard>.5 ? color : lerp(color * unity_SpriteColor, half4(1,1,1,1), _Screen);
+                o.uv = lerp(input.uv, o.screen, _Screen);
+                #ifdef UNITY_INSTANCING_ENABLED
+                    o.tint = UNITY_ACCESS_INSTANCED_PROP(Cards, _CardColor);
+                #else
+                    o.tint = _CanvasCard>.5 ? input.color : lerp(input.color * unity_SpriteColor, half4(1,1,1,1), _Screen);
+                #endif
                 return o;
             }
             // Window mullions and soft leaf shadows drift across one shared light field.
@@ -151,7 +189,15 @@ Shader "Hidden/SpiderCard/StudySurface"
             half4 Frag(Varyings i) : SV_Target
             {
                 // A card is minified about 2.6x at 1080p. Keep ink details in the mip blend.
-                half4 col=tex2Dbias(_Surface,float4(i.uv,0,-.55*(1-_Screen)));
+                #ifdef UNITY_INSTANCING_ENABLED
+                    UNITY_SETUP_INSTANCE_ID(i);
+                    float slice = UNITY_ACCESS_INSTANCED_PROP(Cards, _CardSlice);
+                    half4 col = SAMPLE_TEXTURE2D_ARRAY_BIAS(_SurfaceArray, sampler_SurfaceArray, i.uv, slice, -.55);
+                #elif defined(CARD_SLICE)
+                    half4 col = SAMPLE_TEXTURE2D_ARRAY_BIAS(_SurfaceArray, sampler_SurfaceArray, i.uv, _CardSlice, -.55);
+                #else
+                    half4 col=tex2Dbias(_Surface,float4(i.uv,0,-.55*(1-_Screen)));
+                #endif
                 float t=_Time.y;
                 float sun=windowLight(i.screen,t);
                 float3 warm=float3(1,.81,.49);

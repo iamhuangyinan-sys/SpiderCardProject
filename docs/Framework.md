@@ -86,6 +86,8 @@ EventManager.Instance.Dispatch(E_EventEnum.OnScoreChanged, 999);
 
 ### 4. 资源管理（Framework/Res/）
 
+新增、替换、移动或接入资源时，先按[渲染资源合批指南](Batching.md)分类。涉及渲染时，一并确认加载路径、图集或共享绘制方式，并复测实际批次。
+
 - `ResManager` 纯逻辑，`ResStore` 存缓存。引用计数 + 字典缓存。
 
 ```csharp
@@ -133,12 +135,13 @@ BgmManager.Instance.Play("RubyClasp");     // 自动拼 Audio/BGM/ 前缀
 BgmManager.Instance.Pause();
 BgmManager.Instance.SetVolume(0.5f);
 
-SoundManager.Instance.Play("CardFlip");     // 自动拼 Audio/Sound/ 前缀
-SoundManager.Instance.Play("CardFlip", 0.5f);
+SoundManager.Instance.Play("Card/cardFlip");     // 自动拼 Audio/Sound/ 前缀
+SoundManager.Instance.Play("UI/ButtonPressSoft", 0.5f);
 SoundManager.Instance.SetVolume(0.8f);
 ```
 
 - BGM 放 `Resources/Audio/BGM/`，音效放 `Resources/Audio/Sound/`。
+- 按路径播放的音效由 `SoundManager` 在异步加载回调结束时归还本次引用。预制体直接传入的 `AudioClip` 用 `PlayClip` 播放，播放器回池时清空 `AudioSource.clip`。
 - 背景音乐由 `GameEntry` 和 `CardGameEntry` 按玩法切换。曲目循环播放，切换时用 1 秒交叉淡化。重复请求同一首会保留进度，临时打开只读地图也沿用当前音乐。
 - 音效预制体 `Resources/FrameworkPrefab/Sound/Sound` 由 `SoundPlayer`、`AudioSource` 和 `PoolConfig` 组成。调整组件或参数时通过 Unity CLI 保存。
 
@@ -175,6 +178,7 @@ SceneController.Instance.LoadScene("GameScene");
 - `LanguageHelper.Current` 只读；`SetLanguage()` 派发 `E_EventEnum.OnLanguageChanged`，`LocalizedText` 自动响应刷新，动态文案由对应 UI 订阅刷新。
 - `SaveManager.LoadWithDefaults<T>()` 在默认对象上覆盖读档，缺失字段保留字段初始值，损坏文件回退到默认对象。
 - `SettingsPanel` 从主菜单及游戏内菜单打开，使用 `NormalPanel + ISceneInputBlockPanel`；全屏模式仅在独立播放器应用，编辑器仍可修改并保存设置。
+- 独立播放器以全屏启动或从设置切回全屏时，`PlayerSettingManager` 用主窗口所在显示器的像素尺寸设置无边框全屏，避免放大上次运行缓存的小窗口画面。以窗口模式启动时保留已有窗口尺寸。从全屏退出时，窗口采用桌面能容纳的最大 16∶9 画幅的 5/6，给标题栏和任务栏留出空间。
 - 使用 `SettingsPanel.OpenFrom(this)` 打开设置并隐藏来源面板，完成回调在同一帧打开下一面板；关闭设置先淡出再恢复来源实例。切场景等统一隐藏或销毁操作不会触发返回。
 - 三个面板通过 `NormalPanel.fadeTarget` 指定预制体的 `FadeRoot`，内容淡入 / 淡出均为 0.2 秒。开始背景由 `PanelBackdrop` 在运行时独立到面板同级，不随内容动画或设置切换隐藏；切场景统一收起。
 - 菜单通过 `PanelBackdrop` 保留自己的黑底。菜单进入设置时关闭设置自己的黑底，返回菜单仍使用同一黑底；最终关闭菜单时黑底与内容一起淡出。开始界面进入设置则启用设置自己的黑底，黑底在设置的 `FadeRoot` 内跟随动画。

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Framework.Mgr;
+using SpiderCard.Table;
 using UnityEngine;
 
 /// <summary>
@@ -9,8 +10,8 @@ using UnityEngine;
 ///   Image/{配表 Image}                  图案
 ///   Suit/{hearts|clubs|spades|diamonds}  花色小图
 ///   Rank/{A..K|S}                       共用白色点数小图
-///   Attribute/{配表 Icon}                属性小图
-///   PlaceSkill/{配表 Icon}               落牌技能小图
+///   Table/TipSeals                     牌面和提示共用的彩色印章，按 Icon 取切片
+///   Attribute、PlaceSkill、FlipSkill   未收进图集的独立图标
 /// </summary>
 public class CardResManager : ManagerBase<CardResManager>
 {
@@ -23,8 +24,10 @@ public class CardResManager : ManagerBase<CardResManager>
 
     /// <summary>sprite 缓存：完整资源路径 → sprite</summary>
     private readonly Dictionary<string, Sprite> _spriteCache = new();
-    // 提示图集中的切片用配表 Id 命名。独立于牌面使用的单色字模和技能印章。
-    private readonly Dictionary<string, Sprite> _tipSeals = new();
+    // 主菜单也会在牌局初始化之前展示牌。第一次请求时加载，局内复用。
+    private Dictionary<string, Sprite> _tipSeals;
+    private CardPrintCatalog _printCatalog;
+    internal CardPrintCatalog PrintCatalog => _printCatalog ??= new CardPrintCatalog();
 
     private Sprite _backSprite;
     private Sprite _emptySprite;
@@ -32,13 +35,34 @@ public class CardResManager : ManagerBase<CardResManager>
     protected override void OnInit()
     {
         Preload();
-        foreach (var sprite in Resources.LoadAll<Sprite>(CARD_DIR + "Table/TipSeals"))
-            _tipSeals[sprite.name] = sprite;
     }
 
-    protected override void OnDispose() => _tipSeals.Clear();
+    protected override void OnDispose()
+    {
+        _tipSeals = null;
+        _printCatalog = null;
+        _spriteCache.Clear();
+        _backSprite = _emptySprite = null;
+    }
 
-    public Sprite GetTipIcon(string id) => _tipSeals.TryGetValue(id, out var sprite) ? sprite : null;
+    // 点数、花色以 CardTipConfig.Id 命名。技能和属性使用各自表中的 Icon。
+    public Sprite GetTipIcon(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return null;
+        if (_tipSeals == null)
+        {
+            _tipSeals = new Dictionary<string, Sprite>();
+            foreach (var sprite in Resources.LoadAll<Sprite>(CARD_DIR + "Table/TipSeals"))
+                _tipSeals.Add(sprite.name, sprite);
+        }
+        return _tipSeals.TryGetValue(key.Trim(), out var spriteIcon) ? spriteIcon : null;
+    }
+
+    private Sprite GetConfiguredIcon(string directory, string icon)
+    {
+        if (string.IsNullOrWhiteSpace(icon)) return null;
+        return GetTipIcon(icon) ?? LoadSprite(directory + icon.Trim());
+    }
 
     /// <summary>预加载两种牌底</summary>
     public void Preload()
@@ -53,8 +77,8 @@ public class CardResManager : ManagerBase<CardResManager>
     /// <summary>获取整张牌图（imagePath 为相对 GamePlay/Card/Image/ 的文件名，不含扩展名）</summary>
     public Sprite GetCardImage(string imagePath)
     {
-        if (string.IsNullOrEmpty(imagePath)) return null;
-        return LoadSprite(CARD_DIR + "Image/" + imagePath);
+        if (string.IsNullOrWhiteSpace(imagePath)) return null;
+        return LoadSprite(CARD_DIR + "Image/" + imagePath.Trim());
     }
 
     /// <summary>花色小图（Suit/{hearts|clubs|spades|diamonds}）</summary>
@@ -83,7 +107,7 @@ public class CardResManager : ManagerBase<CardResManager>
     /// <summary>无点数的占位图（Rank/none）</summary>
     public Sprite GetNoRankSprite() => LoadSprite(RANK_DIR + "none");
 
-    /// <summary>属性小图（读配表 CardAttributeConfig.Icon → Attribute/ 下的文件名，不含扩展名）</summary>
+    /// <summary>属性小图，读 CardAttributeConfig.Icon。</summary>
     public Sprite GetAttributeSprite(int attribute)
     {
         var cfg = ConfigHelper.Get<CardAttributeConfig>(attribute.ToString());
@@ -93,7 +117,7 @@ public class CardResManager : ManagerBase<CardResManager>
             return null;
         }
 
-        return string.IsNullOrEmpty(cfg.Icon) ? null : LoadSprite(ATTRIBUTE_DIR + cfg.Icon);
+        return GetConfiguredIcon(ATTRIBUTE_DIR, cfg.Icon);
     }
 
     public Sprite GetPlaceSkillIcon(E_PlaceSkillEnum skill)
@@ -101,13 +125,13 @@ public class CardResManager : ManagerBase<CardResManager>
         if (skill == E_PlaceSkillEnum.None) return null;
 
         var cfg = ConfigHelper.Get<PlaceSkillConfig>(((int)skill).ToString());
-        return string.IsNullOrEmpty(cfg?.Icon) ? null : LoadSprite(PLACE_SKILL_DIR + cfg.Icon);
+        return GetConfiguredIcon(PLACE_SKILL_DIR, cfg?.Icon);
     }
 
     public Sprite GetFlipSkillIcon(E_FlipSkillEnum skill)
     {
         var cfg = GetFlipSkillConfig(skill);
-        return string.IsNullOrEmpty(cfg?.Icon) ? null : LoadSprite(CARD_DIR + "FlipSkill/" + cfg.Icon);
+        return GetConfiguredIcon(CARD_DIR + "FlipSkill/", cfg?.Icon);
     }
 
     private static FlipSkillConfig GetFlipSkillConfig(E_FlipSkillEnum skill)

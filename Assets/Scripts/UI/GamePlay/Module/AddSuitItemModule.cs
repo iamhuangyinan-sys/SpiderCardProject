@@ -1,7 +1,5 @@
 using System;
-using Framework.Res;
 using Framework.UI;
-using UnityEngine;
 using UnityEngine.EventSystems;
 
 public partial class AddSuitItemModule : BaseModule, IPointerDownHandler, IPointerClickHandler
@@ -17,8 +15,8 @@ public partial class AddSuitItemModule : BaseModule, IPointerDownHandler, IPoint
     {
         Suit = suit;
         _onChoose = onChoose;
-        _imagePath = $"GamePlay/CardBuild/Illustrated/cardBuild{suit}";
-        comps.imgCardVisual.sprite = ResManager.Instance.Load<Sprite>(_imagePath);
+        var type = AddCardRewardGenerator.GetSuitConfig(suit);
+        CardBuildImageHelper.Set(comps.imgCardVisual, type?.Image, ref _imagePath);
         SetSelectable(true);
     }
 
@@ -49,6 +47,6 @@ public partial class AddSuitItemModule : BaseModule, IPointerDownHandler, IPoint
     protected override void OnUnBind()
     {
         _onChoose = null;
-        if (_imagePath != null) ResManager.Instance.UnloadAsset<Sprite>(_imagePath);
+        CardBuildImageHelper.Set(comps.imgCardVisual, null, ref _imagePath);
     }
 }

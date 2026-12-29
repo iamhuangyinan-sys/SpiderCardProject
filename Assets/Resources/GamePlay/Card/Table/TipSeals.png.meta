@@ -220,7 +220,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 20001
+      name: recycle
       rect:
         serializedVersion: 2
         x: 26
@@ -242,7 +242,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 20002
+      name: copy
       rect:
         serializedVersion: 2
         x: 218
@@ -264,7 +264,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 20003
+      name: superRecycle
       rect:
         serializedVersion: 2
         x: 410
@@ -286,7 +286,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 30001
+      name: forceDeal
       rect:
         serializedVersion: 2
         x: 602
@@ -308,7 +308,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 30002
+      name: addDrag
       rect:
         serializedVersion: 2
         x: 794
@@ -330,7 +330,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10001
+      name: sunk
       rect:
         serializedVersion: 2
         x: 26
@@ -352,7 +352,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10002
+      name: poison
       rect:
         serializedVersion: 2
         x: 218
@@ -374,7 +374,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10003
+      name: noDel
       rect:
         serializedVersion: 2
         x: 410
@@ -396,7 +396,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10004
+      name: destroy
       rect:
         serializedVersion: 2
         x: 602
@@ -418,7 +418,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10005
+      name: container
       rect:
         serializedVersion: 2
         x: 794
@@ -453,21 +453,21 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      10001: 1464068620
-      10002: 902087149
-      10003: 2001922022
-      10004: -566663732
-      10005: 2042803995
       102: -999615664
       103: 1409475960
       104: -150868639
       105: -82149985
-      20001: -147049053
-      20002: -2059229510
-      20003: -386539388
       202: -580107442
-      30001: 79560456
-      30002: -770942270
+      addDrag: -770942270
+      container: 2042803995
+      copy: -2059229510
+      destroy: -566663732
+      forceDeal: 79560456
+      noDel: 2001922022
+      poison: 902087149
+      recycle: -147049053
+      sunk: 1464068620
+      superRecycle: -386539388
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

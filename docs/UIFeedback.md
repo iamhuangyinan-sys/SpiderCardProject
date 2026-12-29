@@ -114,9 +114,9 @@ feedback.ResetFeedback();
 
 设置页的音乐和音效滑杆都使用 `ButtonPressSoft`，按当前音效音量播放。拖动期间实时调整音量，松手时用最终音量反馈。打开设置页、切换语言或代码回填数值时保持安静。
 
-需要改预制体音效时，通过 Unity CLI 修改共享源或单个实例覆盖。可以调用 `$ui-feedback`，例如「给设置面板关闭按钮的 `Press Clip` 绑定 `ButtonPressHard`」。编辑与引用核对规则见 [音效绑定规范](../.github/skills/ui-feedback/references/prefab-editing.md#音效绑定)。
+需要改预制体音效时，通过 Unity CLI 修改共享源或单个实例覆盖。可以调用 `$ui-feedback`，例如「给设置面板关闭按钮的 `Press Clip` 绑定 `ButtonPressSoft`」。编辑与引用核对规则见 [音效绑定规范](../.github/skills/ui-feedback/references/prefab-editing.md#音效绑定)。
 
-普通面板的关闭按钮 `btn_Close` 开启 `Play Hover` 和 `Play Press`，音频槽分别绑定 `ButtonHover` 和 `ButtonPressSoft`。控制台关闭按钮使用相同配置。
+关闭按钮的源预制体 `PanelClose` 悬停时静音，按下时播放 `ButtonPressSoft2`。通用按钮 `Button` 的音频槽默认留空，实例按需覆盖。删除旧音频后可运行 `ConfiguredArtTests.PrefabsHaveNoMissingBindings` 核对源预制体和实例覆盖。
 
 地图按钮 `mod_Map`、地图关闭键和关卡节点关闭通用按下声，保留其它反馈。地图的三个音频槽都绑定在 `LevelPanel`。从顶栏开关、自动进入选关和选择关卡后收起都由同一组开合动画触发声音。`MapScroll` 使用两个独立的 2D 播放器。反向时按当前动画位置跳入对应录音，交叉淡化 25 毫秒。播放器和普通音效都读取 `SoundManager` 音量，面板停用时停止纸卷声。
 

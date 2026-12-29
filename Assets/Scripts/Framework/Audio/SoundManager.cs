@@ -9,8 +9,8 @@ namespace Framework.Audio
     /// 音效管理器 —— 通过对象池管理 Sound 预制体，异步加载 AudioClip 播放
     ///
     /// 使用方式：
-    ///   SoundManager.Instance.Play("CardFlip");
-    ///   SoundManager.Instance.Play("ButtonClick", 0.5f);
+    ///   SoundManager.Instance.Play("Card/cardFlip");
+    ///   SoundManager.Instance.Play("UI/ButtonPressSoft", 0.5f);
     ///   SoundManager.Instance.SetVolume(0.8f);
     /// </summary>
     public class SoundManager : ManagerBase<SoundManager>
@@ -29,7 +29,7 @@ namespace Framework.Audio
         /// <summary>
         /// 播放音效
         /// </summary>
-        /// <param name="name">相对于 Audio/Sound/ 的资源路径，不含扩展名，如 "UI/ButtonHover"</param>
+        /// <param name="name">相对于 Audio/Sound/ 的资源路径，不含扩展名，如 "UI/ButtonPressSoft"</param>
         /// <param name="volume">音效独立音量（会和全局音量相乘），默认 1</param>
         public void Play(string name, float volume = 1f)
         {
@@ -37,13 +37,21 @@ namespace Framework.Audio
 
             ResManager.Instance.LoadAsync<AudioClip>(fullPath, clip =>
             {
-                if (clip == null)
+                try
                 {
-                    Debug.LogError($"[SoundManager] 音效不存在: Resources/{fullPath}");
-                    return;
-                }
+                    if (clip == null)
+                    {
+                        Debug.LogError($"[SoundManager] 音效不存在: Resources/{fullPath}");
+                        return;
+                    }
 
-                PlayClip(clip, volume);
+                    PlayClip(clip, volume);
+                }
+                finally
+                {
+                    // 对象池回调和 AudioSource 会持有片段。只归还本次加载计数，不强制卸载共享音效。
+                    ResManager.Instance.UnloadAsset<AudioClip>(fullPath);
+                }
             });
         }
 

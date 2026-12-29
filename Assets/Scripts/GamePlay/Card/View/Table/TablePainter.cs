@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Attr = E_CardAttributeEnum;
-using OnPlace = E_PlaceSkillEnum;
-using OnFlip = E_FlipSkillEnum;
 
 namespace SpiderCard.Table
 {
@@ -61,16 +59,21 @@ namespace SpiderCard.Table
             _mat.SetColor(Tint,color);
             _mat.SetVector(Box,new Vector4(w,h,blur,0));
             if (!_mat.SetPass(0)) return;
+            GL.Begin(GL.QUADS);
+            EmitQuad(center,w,h,angle,margin);
+            GL.End();
+        }
+
+        private static void EmitQuad(Vector2 center, float w, float h, float angle, float margin)
+        {
             float s = Mathf.Sin(angle), c = Mathf.Cos(angle);
             Vector2 x = new Vector2(c,s) * (w*.5f+margin);
             Vector2 y = new Vector2(-s,c) * (h*.5f+margin);
             float u = margin/w, v = margin/h;
-            GL.Begin(GL.QUADS);
             Vertex(center-x-y,-u,-v);
             Vertex(center+x-y,1+u,-v);
             Vertex(center+x+y,1+u,1+v);
             Vertex(center-x+y,-u,1+v);
-            GL.End();
         }
         protected void Icon(Texture2D tex, float x, float y, float w, Color tint)
         {
@@ -120,9 +123,9 @@ namespace SpiderCard.Table
             if (state.x > 0 && Sheet == 0)
             {
                 Vector2 badge = at + Rotate(new Vector2(w*.353f,-h*.39f),angle);
-                Seal(badge,0,PoisonDye,Stamp.Poison,angle);
+                AttributeSeal(badge,Attr.Poison,PoisonDye,angle);
             }
-            if (Effects && state != Vector4.zero) EdgeParticles(at,w,h,angle,state);
+            if (Effects && (state.x > 0 || state.y > 0)) EdgeParticles(at,w,h,angle,state);
         }
 
         // Always restore the active target and colour space, including in the Game view.
@@ -186,10 +189,21 @@ namespace SpiderCard.Table
             return new Vector2(point.x*c-point.y*s,point.x*s+point.y*c);
         }
 
+        // 用浮点纹理坐标携带颜色和图层，保留微弱光晕的精度和原来的透明叠画顺序。
+        private static void ParticleQuad(int layer, Vector2 center, float w, float h, Color color, float angle=0)
+        {
+            GL.MultiTexCoord3(2,color.r,color.g,color.b);
+            GL.MultiTexCoord2(3,color.a,layer);
+            EmitQuad(center,w,h,angle,0);
+        }
+
         // Phase offsets are deterministic, so testing at the same time reproduces a frame.
         // Emit directly in paper coordinates. Cards lower in a stack occlude these quads.
         private void EdgeParticles(Vector2 center, float w, float h, float angle, Vector4 state)
         {
+            _mat.SetInt(Layer,16); // TableStudy 在这一批中从顶点读取图层 5、6、9。
+            if (!_mat.SetPass(0)) return;
+            GL.Begin(GL.QUADS);
             if (state.x > 0)
             {
                 float lift = Mathf.Clamp01((state.x-.62f)/.38f);
@@ -204,8 +218,8 @@ namespace SpiderCard.Table
                     float height = (direction > 0 ? -.16f : .457f) + .115f*Mathf.Sin(seed) - t*(.26f+.06f*lift);
                     Vector2 pos = center + Rotate(new Vector2(w*offset,h*height),angle);
                     float size = (4.1f+2.38f*Mathf.Cos(1.74f*seed))*(.37f+.74f*a);
-                    Quad(6,pos,size*4.6f,size*4.6f,new Color(.19f,.79f,.038f,.17f*a));
-                    Quad(9,pos,size,size,new Color(1,1,1,.92f*a));
+                    ParticleQuad(6,pos,size*4.6f,size*4.6f,new Color(.19f,.79f,.038f,.17f*a));
+                    ParticleQuad(9,pos,size,size,new Color(1,1,1,.92f*a));
                 }
             }
             if (state.y > 0)
@@ -221,10 +235,11 @@ namespace SpiderCard.Table
                     float y = h*(.46f-.055f*i) - (54+16*Mathf.Cos(seed))*t;
                     var pos = center + Rotate(new Vector2(x,y),angle);
                     float length = (2.7f+1.15f*Mathf.Cos(seed))*(.72f+.52f*a);
-                    Quad(6,pos,14,16,new Color(1,.15f,.012f,.62f*a));
-                    Quad(5,pos,1.55f,length,new Color(1,.65f-.4f*t,.055f,Mathf.Min(1,1.5f*a)),angle-.25f+.48f*sway);
+                    ParticleQuad(6,pos,14,16,new Color(1,.15f,.012f,.62f*a));
+                    ParticleQuad(5,pos,1.55f,length,new Color(1,.65f-.4f*t,.055f,Mathf.Min(1,1.5f*a)),angle-.25f+.48f*sway);
                 }
             }
+            GL.End();
         }
 
         public float Patina = 1;
