@@ -88,8 +88,7 @@ namespace SpiderCard.Table
                 angle,spread*1.7f,spread);
         }
         protected void Card(int id, Vector2 at, float lift=0, float roll=0, float pitch=0,
-                          float angle=0, float flip=1, bool ownShadow=true, Vector4 state=default, float? lightLift=null,
-                          Vector4 cornerFit=default)
+                          float angle=0, float flip=1, bool ownShadow=true, Vector4 state=default, float? lightLift=null)
         {
             int rank = id > 0 ? id%100 : 0, suit = id > 0 ? id/100 : 0;
             float w = Mathf.Max(3,W*(1 + .037f*lift) * flip), h = H*(1 + .037f*lift);
@@ -98,7 +97,6 @@ namespace SpiderCard.Table
                 angle,7,3.5f);
             if (rank > 0)
             {
-                _mat.SetVector(CornerFit,cornerFit);
                 _mat.SetTexture(Symbol,_suits[suit]);
                 _mat.SetTexture(Index,_ranks[rank]);
                 if (rank == 1 || rank > 10)
@@ -164,7 +162,6 @@ namespace SpiderCard.Table
 
         private static readonly int Court = Shader.PropertyToID("_Court");
         private static readonly int CourtFit = Shader.PropertyToID("_CourtFit");
-        private static readonly int CornerFit = Shader.PropertyToID("_CornerFit");
         private readonly Texture2D[] _courts = new Texture2D[5];
 
         // Ink center within the square, then scale relative to the card width.

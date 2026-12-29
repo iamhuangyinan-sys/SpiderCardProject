@@ -27,6 +27,7 @@ public class CardView : MonoBehaviour
     internal float Tilt;
     internal Vector3 LandingOffset;
     internal float LandingTime;
+    internal int? LandingOrder;
     internal bool ShowLandingEffect;
 
     /// <summary>绑定的卡牌数据（单向引用）</summary>
@@ -35,15 +36,48 @@ public class CardView : MonoBehaviour
     /// <summary>所在列索引（-1 = 未分配）</summary>
     public int columnIndex { get; set; } = -1;
 
-    /// <summary>叠牌时真实露出的印刷高度，独立牌和列尾保留整张。</summary>
-    internal float ExposedHeight { get; private set; } = CardHeaderLayout.Full;
-    internal float HoverRoom { get; private set; } = float.PositiveInfinity;
+    private CardColumnLayout _stack;
+    private int _row;
+    private float _stackVelocity;
+    // 只记录叠牌让位的局部位移（向下为正），命中和印刷共用，不包含抬起、倾斜等反馈。
+    internal float StackShift;
+    internal Vector3 StackedPosition => transform.position + transform.TransformVector(Vector3.down * StackShift);
+    internal float HoverRoom => _stack != null ? _stack.HoverClearance*.01f : float.PositiveInfinity;
 
-    internal void SetExposure(float height = CardHeaderLayout.Full, float above = 0)
+    internal void SetStack(CardColumnLayout stack = null, int row = 0)
     {
-        ExposedHeight = height;
-        // 给上一张明牌保留印刷边距，尤其是紧贴牌边的花色和第二枚印章。
-        HoverRoom = above > 0 ? CardHeaderLayout.HoverClearance(above)*.01f : float.PositiveInfinity;
+        if (stack != _stack) ResetStackShift();
+        _stack = stack;
+        _row = row;
+    }
+
+    internal void ResetStackShift() => StackShift = _stackVelocity = 0;
+
+    // 逻辑位置立即归位，牌面从重排前的可见位置继续移动，保留尚未收完的悬停偏移。
+    internal void ReflowTo(Vector3 position)
+    {
+        StackShift += transform.InverseTransformVector(position - transform.position).y;
+        SetPosition(position);
+    }
+
+    internal void StepStack(CardView focus)
+    {
+        float target = _stack != null && focus && focus._stack == _stack
+            ? _stack.HoverShift(_row,focus._row)*.01f : 0;
+        if (IsHeld || StackShift == target)
+        {
+            _stackVelocity = 0;
+            return;
+        }
+
+        // 约 180 ms 走完 95%。换目标时保留速度，快速扫过多张牌也不需要逐张排队。
+        StackShift = Mathf.SmoothDamp(StackShift, target, ref _stackVelocity, .075f,
+            Mathf.Infinity, Time.unscaledDeltaTime);
+        if (Mathf.Abs(StackShift - target) < .001f)
+        {
+            StackShift = target;
+            _stackVelocity = 0;
+        }
     }
 
     // ===== 牌面 =====
@@ -247,12 +281,18 @@ public class CardView : MonoBehaviour
     {
         IsHeld = false;
         Tilt = 0;
-        LandingTime = 0;
-        ShowLandingEffect = false;
-        LandingOffset = Vector3.zero;
+        ClearLanding();
         data = null;
         columnIndex = -1;
-        SetExposure();
+        SetStack();
+    }
+
+    internal void ClearLanding()
+    {
+        LandingTime = 0;
+        LandingOrder = null;
+        ShowLandingEffect = false;
+        LandingOffset = Vector3.zero;
     }
 
     /// <summary>设置世界坐标</summary>
@@ -271,7 +311,7 @@ public class CardView : MonoBehaviour
         }
     }
 
-    /// <summary>命中和重新抓牌使用的排序，不含印刷牌面回弹期间的临时抬升。</summary>
+    /// <summary>命中和重新抓牌使用的排序，不含印刷牌面落牌、回弹期间的临时抬升。</summary>
     public int CurrentSortingOrder { get; private set; }
 
     // ==================== 刷新表现 ====================

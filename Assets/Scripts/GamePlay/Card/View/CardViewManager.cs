@@ -196,7 +196,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
                 if (view)
                 {
                     view.transform.localScale = Vector3.one*_layout.Scale;
-                    SetExposure(view,i,columns[i],j);
+                    view.SetStack(_columns[i],j);
                     view.SetPosition(GetCardPosition(i,j));
                 }
             }
@@ -572,7 +572,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
             var card = column[row];
 
             var view = GetView(card);
-            if (view) SetExposure(view,columnIndex,column,row);
+            if (view) view.SetStack(_columns[columnIndex],row);
 
             // 牌背：看不到，也不参与对齐（它下面的牌不受它约束）
             if (!card.isFaceUp)
@@ -600,9 +600,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
         var column = store.columns[columnIndex];
 
-        RefreshColumnSpacing(columnIndex, column);   // 先定下本列间距，再算每张牌的位置
+        int firstMoved = RefreshColumnSpacing(columnIndex, column);
 
-        // 回收该列所有 View（按列归属找，包括已从数据移除的牌）
+        // 只回收移出本列的牌。留下的牌要保留当前间距、悬停和未结束的落牌动画。
         var toRemove = new List<CardData>();
         foreach (var kv in _viewDict)
         {
@@ -610,7 +610,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
             // 刚被拖进牌包的牌：View 留着别回收 —— 牌包只是换个位置摆，
             // 牌面（主花色 / 主点数）要保持原样，由 RefreshPocket 接手
-            if (IsInPocket(kv.Key)) continue;
+            if (IsInPocket(kv.Key) || column.Contains(kv.Key)) continue;
 
             CardPoolManager.Instance.Recycle(kv.Value);
             toRemove.Add(kv.Key);
@@ -620,10 +620,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
             _viewDict.Remove(key);
         }
 
-        // 重建该列
+        // 先移动留在本列的牌。新移入的牌由松手时记录的抓取位置接入落牌动画。
+        MoveColumnCards(columnIndex, column, firstMoved);
         for (int row = 0; row < column.Count; row++)
         {
             var cardData = column[row];
+            if (_viewDict.ContainsKey(cardData)) continue;
             var view = RentCard();
             if (view == null) continue;
 
@@ -931,7 +933,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
 
         view.columnIndex = -1;
-        view.SetExposure();
+        view.SetStack();
         view.transform.localScale = Vector3.one*_layout.SideScale;
         view.SetPosition(GetPocketPosition(pocketIndex));
         view.SetSortingOrder(PocketSortingOrder);
@@ -961,10 +963,24 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     private float PaperUnit => _layout.Scale * .01f;
 
-    private void SetExposure(CardView view, int col, List<CardData> column, int row)
+    // 碰撞体确定列，按上一帧的可见牌边判断。重排中的列尾下方可能还是空桌。
+    internal CardView ResolveStackHit(CardView hit, float y)
     {
-        var plan = _columns[col];
-        view.SetExposure(plan.Exposed(row),row > 0 && column[row-1].isFaceUp ? plan.Exposed(row-1) : 0);
+        var column = CardsStore.Instance.columns[hit.columnIndex];
+        for (int i = column.Count-1; i >= 0; i--)
+        {
+            var view = GetView(column[i]);
+            if (!view) continue;
+            if (view.StackShift == 0)
+            {
+                if (view.CurrentSortingOrder <= hit.CurrentSortingOrder) return view;
+                continue;
+            }
+            float center = view.StackedPosition.y;
+            if (i == column.Count-1 && y < center - CardHeight*.5f) return null;
+            if (y <= center + CardHeight*.5f) return view;
+        }
+        return hit;
     }
 
     private Vector3 GetCardPosition(int columnIndex, int rowIndex) =>
@@ -1015,8 +1031,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
             if (!_viewDict.TryGetValue(column[row], out var view) || view == null) continue;
 
             view.SetSortingOrder(GetSortingOrder(columnIndex, row));
-            AnimationHelper.MoveTo(view.transform, GetCardPosition(columnIndex, row),
-                CardAnimationHelper.FlyDuration);
+            var target = GetCardPosition(columnIndex, row);
+            if (_printed) view.ReflowTo(target);
+            else AnimationHelper.MoveTo(view.transform, target, CardAnimationHelper.FlyDuration);
         }
     }
 

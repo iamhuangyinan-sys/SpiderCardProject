@@ -26,7 +26,7 @@ public class CardController : MonoBehaviour
         if (!focus && _activeDrag == this) CancelDrag();
     }
 
-    /// <summary>手上新抓的牌始终在上一串回弹的牌之上。</summary>
+    /// <summary>新抓的牌始终在上一串落牌或回弹的牌之上。</summary>
     private const int DragSortingOffset = 2 * CardAnimationHelper.FlySortingOffset;
 
     private CardView _view;
@@ -116,6 +116,7 @@ public class CardController : MonoBehaviour
         _hitFrame = Time.frameCount;
         _top = null;
         int order = int.MinValue;
+        float hitY = 0;
         var ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
         int count = Physics.RaycastNonAlloc(ray, Hits);
         for (int i = 0; i < count; i++)
@@ -124,7 +125,10 @@ public class CardController : MonoBehaviour
             if (!view || view.CurrentSortingOrder <= order) continue;
             order = view.CurrentSortingOrder;
             _top = view;
+            hitY = Hits[i].point.y;
         }
+        if (_top && _top.columnIndex >= 0)
+            _top = CardViewManager.Instance.ResolveStackHit(_top,hitY);
         return _top;
     }
 
@@ -171,9 +175,7 @@ public class CardController : MonoBehaviour
             if (view == null) continue;
 
             view.IsHeld = true;
-            view.LandingTime = 0;
-            view.ShowLandingEffect = false;
-            view.LandingOffset = Vector3.zero;
+            view.ClearLanding();
             _dragStartPositions[i] = view.transform.position;
 
             // 记录原始排序，并临时抬到高层（避免拖拽时被其他牌遮挡）
@@ -255,7 +257,8 @@ public class CardController : MonoBehaviour
         {
             var view = GetDragView(i);
             if (!view) continue;
-            _releasePositions[i] = view.transform.position;
+            // 抓起时保留露牌间距，换列重建视图后也要从松手时实际看到的位置落下。
+            _releasePositions[i] = view.StackedPosition;
             CardAnimationHelper.DropCard(view);
         }
 
@@ -316,15 +319,16 @@ public class CardController : MonoBehaviour
             }
         }
 
-        // 移牌可能回收整列，落牌位置须按原数据找到新 View，避免把回弹留给下一张牌。
+        // 移牌可能更换视图。整串在拖动层下方按抓取顺序连续排列，直到一起落定。
         for (int i=0; i<_draggedCards.Count; i++)
         {
             var view = CardViewManager.Instance.FindOnTable(_draggedCards[i]);
             if (!view) continue;
             // 回弹也要用松手时间插值归位，只有移牌成功才触发落地特效。
             view.LandingTime = Time.unscaledTime;
+            view.LandingOrder = DragSortingOffset - _draggedCards.Count + i;
             view.ShowLandingEffect = moved;
-            view.LandingOffset = _releasePositions[i]-view.transform.position;
+            view.LandingOffset = _releasePositions[i]-view.StackedPosition;
         }
         ResetDragState();
     }

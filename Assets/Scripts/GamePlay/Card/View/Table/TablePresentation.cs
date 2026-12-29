@@ -82,7 +82,11 @@ namespace SpiderCard.Table
         private void Stop()
         {
             CardView.FaceChanged -= Bind;
-            foreach (var surface in _cards.Values) surface.Dispose();
+            foreach (var pair in _cards)
+            {
+                if (pair.Key) pair.Key.ResetStackShift();
+                pair.Value.Dispose();
+            }
             foreach (var surface in _table) surface.Dispose();
             _cards.Clear();
             _table.Clear();
@@ -126,11 +130,12 @@ namespace SpiderCard.Table
             }
             bool idle = Mouse.current != null && !CardController.Dragging && CardGameModule.Instance.CanCardInput;
             var hot = idle ? CardController.Topmost(_camera) : null;
+            if (hot && hot.data?.isFaceUp != true) hot = null;
             foreach (var surface in _table)
-                surface.Update(this,null,false);
+                surface.Update(this,null,null);
             foreach (var pair in _cards)
                 if (pair.Key && pair.Key.isActiveAndEnabled)
-                    pair.Value.Update(this,pair.Key,hot == pair.Key && pair.Key.data?.isFaceUp == true);
+                    pair.Value.Update(this,pair.Key,hot);
             _batch?.Draw(_camera);
         }
 
@@ -155,7 +160,6 @@ namespace SpiderCard.Table
             private bool _dirty = true, _fallback;
             private Vector2 _last;
             private readonly Transform _counter;
-            private float _exposed;
             private CardSurfaceMotion _motion;
             private CardData _owner;
             private float _printedLift, _nextTime;
@@ -249,11 +253,12 @@ namespace SpiderCard.Table
                 }
             }
 
-            internal void Update(TablePresentation table,CardView view,bool over)
+            internal void Update(TablePresentation table,CardView view,CardView hot)
             {
                 if (!_sprite || !_sprite.gameObject.activeInHierarchy) return;
                 if (_fallback)
                 {
+                    view.ResetStackShift();
                     table._batch?.BreakAt(_sprite);
                     return;
                 }
@@ -268,8 +273,21 @@ namespace SpiderCard.Table
                 _batched = batch != null;
                 if (batch == null && !_material) CreateStandalone(table._shader,table._grain);
                 bool held = view && view.IsHeld;
+                bool over = view && view == hot;
+                // 抓起时整串保留当前间距，松手后接着缓动。只改实例姿态，不触发整列重印。
+                if (view) view.StepStack(hot);
                 Vector2 pos = camera.WorldToViewportPoint(node.position);
                 float now = Time.unscaledTime;
+                // 只抬高印刷层，命中仍按落点计算。整串共用松手时间，零位移的牌也同步恢复。
+                if (view && view.LandingOrder is int order)
+                {
+                    if (now - view.LandingTime >= CardSurfaceMotion.ReturnTime)
+                    {
+                        view.LandingOrder = null;
+                        order = view.CurrentSortingOrder;
+                    }
+                    if (_sprite.sortingOrder != order) _sprite.sortingOrder = order;
+                }
                 int count = _kind == Kind.Stock ? CardsStore.Instance.drawPile.Count :
                     _kind == Kind.Waste ? CardsStore.Instance.discardPile.Count : 0;
                 if (felt && table._stock && table._stock.gameObject.activeInHierarchy)
@@ -289,16 +307,18 @@ namespace SpiderCard.Table
                 if (over && Mouse.current != null)
                 {
                     Vector3 local = node.InverseTransformPoint(camera.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
+                    if (view) local.y += view.StackShift;
                     point = new Vector2(local.x/CardTableLayout.Width,local.y/CardTableLayout.Height);
                 }
+                // 反向重排可能正好抵消旧偏移。即使本帧无需插值，也要把最后的位置提交出去。
                 if (_motion.Step(over,held,down,point,target,view && view.ShowLandingEffect ? view.LandingTime : 0) ||
-                    (view && view.LandingOffset != Vector3.zero))
+                    _dirty || (view && (_pose.y != -view.StackShift || view.LandingOffset != Vector3.zero)))
                 {
                     float hoverZoom = pile ? .043f : .027f;
                     float hoverRise = pile ? .06f : .055f;
                     // Centred zoom also moves the top edge. Keep it inside the preceding card's margin.
                     if (view) hoverRise = Mathf.Min(hoverRise,view.HoverRoom-hoverZoom*CardTableLayout.Height*.5f);
-                    float rise = _motion.Rise(hoverRise);
+                    float rise = _motion.Rise(hoverRise) - (view ? view.StackShift : 0);
                     float zoom = _motion.Zoom(hoverZoom);
                     var offset = Vector3.zero;
                     if (view && view.LandingOffset != Vector3.zero)
@@ -306,12 +326,6 @@ namespace SpiderCard.Table
                         float t = Mathf.Clamp01((now-view.LandingTime)/CardSurfaceMotion.ReturnTime);
                         offset = node.InverseTransformVector(view.LandingOffset)*Mathf.Pow(1-t,3);
                         rise += CardSurfaceMotion.Flex(t);
-                        // 碰撞体已归位，印刷牌面仍在飞。只抬高正在回弹的合成图，保留整串的先后顺序。
-                        if (!view.ShowLandingEffect)
-                        {
-                            int order = view.CurrentSortingOrder + (t < 1 ? CardAnimationHelper.FlySortingOffset : 0);
-                            if (_sprite.sortingOrder != order) _sprite.sortingOrder = order;
-                        }
                         if (t>=1) view.LandingOffset=Vector3.zero;
                     }
                     if (_counter) _counter.localPosition = new Vector3(0,rise-.58f*(1+zoom),-.02f);
@@ -323,8 +337,7 @@ namespace SpiderCard.Table
                 // 列槽和暂存槽的印刷与位置无关，悬停、目标描边等仍是独立的实例参数。
                 if (batch != null && !view && cached) return;
                 float illumination = _motion.Illumination;
-                float exposed = view && _def.IsValid ? view.ExposedHeight : CardHeaderLayout.Full;
-                if (!_dirty && cached && Mathf.Approximately(exposed,_exposed) && (pos-_last).sqrMagnitude < .000002f &&
+                if (!_dirty && cached && (pos-_last).sqrMagnitude < .000002f &&
                     Mathf.Abs(illumination-_printedLift) < .025f && count == _count &&
                     (_attributes.Count == 0 || now < _nextTime)) return;
                 var targetTexture = batch?.Scratch ?? _texture;
@@ -338,11 +351,10 @@ namespace SpiderCard.Table
                     case Kind.Column: painter.DrawSlot(targetTexture,_kind == Kind.Pocket); break;
                     case Kind.Stock:
                     case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination,_eyeLight); break;
-                    default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination,exposed); break;
+                    default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination); break;
                 }
                 if (batch != null) batch.Store(_slice);
                 else if (_dirty) _sprite.sharedMaterial = _material;
-                _exposed = exposed;
                 _last = pos;
                 _count = count;
                 _printedLift = illumination;

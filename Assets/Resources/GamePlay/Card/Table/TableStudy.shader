@@ -25,7 +25,7 @@ Shader "Hidden/SpiderCard/TableStudy"
             #include "UnityCG.cginc"
 
             sampler2D _Felt, _Back, _Court, _Emblems, _Ink, _Symbol, _Index;
-            float4 _CourtFit, _CornerFit, _Layout, _Tint, _Motion, _Style, _Box;
+            float4 _CourtFit, _Layout, _Tint, _Motion, _Style, _Box;
             int _Layer;
             float4 _State;  // poison, destroy, container, sunk
             float _StudyTime, _Gilding;
@@ -207,12 +207,10 @@ Shader "Hidden/SpiderCard/TableStudy"
                     // Special cards reserve the first 60/190 of the paper for game information.
                     if (_Layout.x > 0) uv = (uv - float2(.5,.586))*float2(1.14,1.14)+.5;
                     float rank = _Style.x;
-                    // Only the top-left index follows the space available in a long column.
-                    float4 fit = uv.y <= .5 && _CornerFit.x > 0 ? _CornerFit : float4(1,.106,.14,.249);
-                    float2 indexPos = float2(.14,fit.y);
-                    float2 suitPos = fit.zw;
-                    float2 st = float2(rank == 10 ? .268 : .227, .169)*fit.x;
-                    float2 iconSize = float2(.159,.118)*fit.x;
+                    float2 indexPos = float2(.14,.106);
+                    float2 suitPos = float2(.14,.249);
+                    float2 st = float2(rank == 10 ? .268 : .227, .169);
+                    float2 iconSize = float2(.159,.118);
                     float glyph = maskAt(_Index, q, indexPos, st);
                     float suit = maskAt(_Symbol, q, suitPos, iconSize);
                     float corner = max(glyph,suit);

@@ -86,7 +86,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     internal void RelightPrint(Vector2 viewport, float lift)
     {
-        _painter.DrawLive(_paper.BeginPrint(),viewport,Def,_printedSuits,_printedRanks,_printedAttributes,lift,CardHeaderLayout.Full);
+        _painter.DrawLive(_paper.BeginPrint(),viewport,Def,_printedSuits,_printedRanks,_printedAttributes,lift);
         _paper.EndPrint();
     }
 

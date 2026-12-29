@@ -53,12 +53,10 @@ internal readonly struct CardTableLayout
 /// <summary>牌头和叠放共用 140 × 190 的印刷坐标。右边每张书签占一格，双层回收书签仍为一格。</summary>
 internal readonly struct CardHeaderLayout
 {
-    internal const float Full = 190;
     internal const float RankY = 19, SuitY = 45, SealY = 19, SealPitch = 28;
     internal const float SealWidth = 25, RibbonHeight = 32, Padding = 4;
     internal readonly float Height;
     internal readonly int BadgeRows;
-    internal readonly bool FitsLine;
     private readonly float _extraDrop;
     internal readonly float LeftScale;
 
@@ -83,10 +81,6 @@ internal readonly struct CardHeaderLayout
             right = Mathf.Max(right,edge);
         }
         Height = Mathf.Max(left,right) + Padding;
-
-        // 一行时，点数、分隔线、花色在左，技能和属性从右侧向内排。
-        float lineWidth = 28 + 17*(ranks-1) + 8 + 18 + 15*Mathf.Max(0,suits-1);
-        FitsLine = lineWidth + 23*badges <= 128;
     }
 
     internal float BadgeY(int index, bool ribbon)
@@ -94,9 +88,6 @@ internal readonly struct CardHeaderLayout
         int row = index % BadgeRows;
         return SealY + row*SealPitch - (ribbon ? 2 : 0) + (row > 0 ? _extraDrop : 0);
     }
-    internal bool SingleLine(float exposed) => FitsLine && exposed < Mathf.Min(54,Height*.9f);
-    internal float Minimum => FitsLine ? 30 : Height*.76f;
-    internal static float HoverClearance(float above) => Mathf.Min(Padding*.5f,above*.03f);
 }
 
 /// <summary>每列复用一份排版结果。偏移、可读区域和拖牌跨度都从这里取。</summary>
@@ -112,9 +103,21 @@ internal sealed class CardColumnLayout
     private Row[] _rows = System.Array.Empty<Row>();
     private int _count;
     internal float Offset(int row) => _rows[row].Offset;
-    internal float Exposed(int row) => row+1 < _count ? Offset(row+1)-Offset(row) : CardHeaderLayout.Full;
+    internal float HoverClearance { get; private set; }
 
-    // 先压缩可换行的明牌，再收紧牌背。极端长列按最小可读高度同比缩放，末张始终完整。
+    // 从其余间距按比例借出当前牌缺的高度。上下两段分别向列首、列尾靠拢，两端不动。
+    internal float HoverShift(int row, int focus)
+    {
+        if (focus+1 >= _count) return 0;
+        float gap = Offset(focus+1)-Offset(focus);
+        float missing = _rows[focus].Natural + FaceGap - gap;
+        float span = Offset(_count-1);
+        if (missing <= 0 || span <= gap) return 0;
+        float distance = row <= focus ? -Offset(row) : span-Offset(row);
+        return distance * Mathf.Clamp01(missing/(span-gap));
+    }
+
+    // 明牌先收紧到点数行，再收紧牌背。极端长列同比压缩间距，末张始终完整。
     internal int Arrange(List<CardData> column, float available, bool printed)
     {
         int oldCount = _count;
@@ -141,7 +144,7 @@ internal sealed class CardColumnLayout
                         card.def, card.attributes, filterHidden:true);
                     var header = new CardHeaderLayout(card.ranks.Count,card.suits.Count,ribbons,stamps,doubled);
                     row.Natural = header.Height;
-                    row.Minimum = header.Minimum;
+                    row.Minimum = 30;
                 }
                 else
                 {
@@ -166,6 +169,8 @@ internal sealed class CardColumnLayout
         float scale = minimum > available ? available/minimum : 1;
         int firstMoved = _count;
         float offset = 0;
+        // 同一叠共用最紧的明牌间距来限制抬起幅度，首张明牌上方即使是牌背也一样。
+        HoverClearance = _count > 1 ? CardHeaderLayout.Padding*.5f : float.PositiveInfinity;
         for (int i=0; i<_count; i++)
         {
             ref Row row = ref _rows[i];
@@ -174,8 +179,13 @@ internal sealed class CardColumnLayout
             if (i+1 < _count)
             {
                 bool faceUp = column[i].isFaceUp;
-                offset += scale*Mathf.Lerp(row.Minimum,row.Natural,faceUp ? faceSpace : backSpace);
-                if (faceUp) offset += gap;
+                float spacing = scale*Mathf.Lerp(row.Minimum,row.Natural,faceUp ? faceSpace : backSpace);
+                if (faceUp)
+                {
+                    spacing += gap;
+                    HoverClearance = Mathf.Min(HoverClearance,spacing*.03f);
+                }
+                offset += spacing;
             }
         }
         return firstMoved;

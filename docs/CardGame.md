@@ -17,7 +17,9 @@
 
 牌桌使用 [CardTableLayout](../Assets/Scripts/GamePlay/Card/View/Table/CardTableLayout.cs) 统一计算相机下的列宽、列中心、发牌堆、弃牌堆和暂存槽。场景保留 13 个列锚点，按本关实际列数显示。牌包命中使用缩放后的矩形。左键点击发牌堆右上角的眼睛查看余牌，点击其余牌背发牌。弃牌堆整叠均可点开。右键点击任一牌堆可直接查看，拖牌时禁用。
 
-[TablePresentation](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 负责牌面、悬停与拖动状态，持有的材质和纹理跟随牌桌销毁。[CardPrints](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 和列布局共用 `CardHeaderLayout` 的印刷尺寸。列内逐张计算点数、花色、技能书签和局内可见印章的占用高度。`CardColumnLayout` 保存各行累计偏移，摆位、实际露出高度和拖牌投影跨度均由这份偏移计算。翻牌或复制可能改变整列的压缩比例，从第一个位置变化的行开始更新。对比图与参数见[牌桌美术](TableStudy.md)。
+[TablePresentation](../Assets/Scripts/GamePlay/Card/View/Table/TablePresentation.cs) 负责牌面、悬停与拖动状态，持有的材质和纹理跟随牌桌销毁。[CardPrints](../Assets/Scripts/GamePlay/Card/View/Table/CardPrints.cs) 和列布局共用 `CardHeaderLayout` 的印刷尺寸。列内逐张计算点数、花色、技能书签和局内可见印章的占用高度。`CardColumnLayout` 保存各行累计偏移，摆位、露出高度和拖牌投影跨度均由这份偏移计算。翻牌或复制可能改变整列的压缩比例，从第一个位置变化的行开始更新。
+
+悬停时，`CardColumnLayout.HoverShift` 计算每张牌为露出当前牌头需要移动的距离。列内增减牌时，`RebuildColumn` 保留仍在本列的视图，`CardView.ReflowTo` 把新旧位置差叠加到当前视觉偏移。逻辑位置和碰撞体直接归位，每帧由 `StepStack` 平滑更新 `StackShift`，印刷、命中和松手落点共用这个值。新移入的牌单独走落牌动画。对比图与参数见[牌桌美术](TableStudy.md)。
 
 下表路径相对于 [`Assets/Scripts/`](../Assets/Scripts/)。
 
