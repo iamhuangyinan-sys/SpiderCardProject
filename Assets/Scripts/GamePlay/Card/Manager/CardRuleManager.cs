@@ -5,7 +5,7 @@ using Framework.Mgr;
 /// 卡牌规则 —— 判断能否拖起、能否拖到目标列、能否发牌（蜘蛛纸牌规则）
 ///
 /// 花色 / 点数都是「列表」（支持多重花色、多重点数）：
-///   花色：两牌花色列表有交集才算同花；空列表 = 没有花色，跟谁都不同花
+///   花色：两牌有共同的普通花色才算同花。空列表和未变换的花色跟谁都不同花
 ///   点数：1-13 普通；-1 万能放下；-2 无视点数（但要同花）；-3 变换；空列表 = 没有点数
 ///
 /// 一条主线：列的排列是「从上往下点数逐张减 1」（9-8-7…），
@@ -29,7 +29,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
 
         foreach (int s in a.suits)
         {
-            if (b.suits.Contains(s)) return true;
+            if (CardSuitConst.IsStandard(s) && b.suits.Contains(s)) return true;
         }
         return false;
     }
@@ -116,19 +116,23 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         return result;
     }
 
+    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank)
+        => CanMove(draggedCards, targetColumnIndex, out transformedRank, out _);
+
     /// <summary>
-    /// 判断能否把一串牌移动到目标列：
+    /// 判断能否把一串牌移动到目标列。只预判锚点的变换结果，不修改牌面。
     /// - 空列：可直接移动
     /// - 目标列顶牌带容器：可直接移动
-    /// - 变换（-3）：目标有效点数为 2～K 时，返回落牌后的点数
+    /// - 变换点数（-3）：目标有效点数为 2～K 时，返回落牌后的点数
+    /// - 变换花色（-3）：沿用点数限制，按目标当前主花色判断蜘蛛同花
     /// - 万能放下（-1）：可落到任意牌上（不看点数也不看花色）
     /// - 涉及「无视点数」（-2）：只看花色（红心牌才能压到红心蜘蛛上）
     /// - 普通牌：只看点数（同花色不是落列的必要条件，同花顺才是）
     /// - 不能移回原列
     /// </summary>
-    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank)
+    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank, out int? transformedSuit)
     {
-        transformedRank = null;
+        transformedRank = transformedSuit = null;
         if (draggedCards == null || draggedCards.Count == 0) return false;
 
         var columns = CardsStore.Instance.columns;
@@ -144,24 +148,25 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (targetColumn.Count == 0) return true;   // 空列：任何牌都能放
 
         var top = targetColumn[targetColumn.Count - 1];
+        int? newSuit = top.isFaceUp && anchor.suits.Contains(CardSuitConst.Transform)
+            ? CardDisplayHelper.EffectiveSuit(top.displaySuits ?? top.suits) : null;
+        bool container = top.HasAttribute(E_CardAttributeEnum.Container);
         if (HasRankValue(anchor, CardRankConst.Transform))
         {
             int? topRank = top.isFaceUp ? CardDisplayHelper.EffectiveRank(top.displayRanks ?? top.ranks) : null;
             if (topRank is >= 2 and <= 13) transformedRank = topRank.Value - 1;
-            return transformedRank.HasValue || top.HasAttribute(E_CardAttributeEnum.Container);
+            if (!transformedRank.HasValue && !container) return false;
+        }
+        else if (!container && !HasRankValue(anchor, CardRankConst.Wild))
+        {
+            // 蜘蛛要求同花，主动落下的变换花色按即将获得的主花色匹配。
+            bool rankIgnored = HasRankValue(anchor, CardRankConst.Ignore) || HasRankValue(top, CardRankConst.Ignore);
+            if (rankIgnored && !newSuit.HasValue && !HasCommonSuit(anchor, top)) return false;
+            if (!RankLinks(top, anchor)) return false;
         }
 
-        if (top.HasAttribute(E_CardAttributeEnum.Container)) return true;
-
-        // 「任意放下」只对主动落下的牌生效，并且可以跳过蜘蛛的同花限制。
-        if (HasRankValue(anchor, CardRankConst.Wild)) return true;
-
-        // 只要涉及「无视点数」的牌（-2），就要求同花
-        bool rankIgnored = HasRankValue(anchor, CardRankConst.Ignore) || HasRankValue(top, CardRankConst.Ignore);
-        if (rankIgnored && !HasCommonSuit(anchor, top)) return false;
-
-        // 注意方向：anchor 会落到目标堆顶的「下方」，所以 top 是上方牌
-        return RankLinks(top, anchor);
+        transformedSuit = newSuit;
+        return true;
     }
 
     /// <summary>查找某张牌所在的列索引（找不到返回 -1）</summary>
@@ -214,6 +219,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     private static bool HasCommonSuitOfRange(List<CardData> column, int start, int count)
     {
         var common = new List<int>(column[start].suits);
+        common.Remove(CardSuitConst.Transform);
         if (common.Count == 0) return false;
 
         for (int i = 1; i < count; i++)
@@ -246,13 +252,16 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
 
     /// <summary>判断能否从牌包把牌移到目标列（复用单张牌移到列的规则）</summary>
     public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex, out int? transformedRank)
+        => CanMoveFromPocket(pocketIndex, targetColumnIndex, out transformedRank, out _);
+
+    public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex, out int? transformedRank, out int? transformedSuit)
     {
-        transformedRank = null;
+        transformedRank = transformedSuit = null;
         var store = CardsStore.Instance;
         if (pocketIndex < 0 || pocketIndex >= store.pockets.Count) return false;
         var card = store.pockets[pocketIndex];
         if (card == null) return false;
-        return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank);
+        return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank, out transformedSuit);
     }
 
     /// <summary>

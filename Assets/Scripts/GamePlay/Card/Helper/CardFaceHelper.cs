@@ -26,11 +26,17 @@ public class CardFace
     /// <summary>主花色（没有花色 = null）</summary>
     public Sprite MainSuit;
 
+    /// <summary>变换花色使用白色印模，普通花色保留原色。</summary>
+    public Color SuitColor = Color.white;
+
     /// <summary>其余花色 → 图标行（素材不存在的已跳过）</summary>
     public readonly List<Sprite> ExtraSuits = new();
 
     /// <summary>主点数（没有可显示的点数 = null）</summary>
     public Sprite MainRank;
+
+    public float RankScale => DisplayRanks is { Count: > 0 } && DisplayRanks[0] == CardRankConst.Transform
+        ? CardFaceHelper.TransformHatScale : 1f;
 
     /// <summary>其余点数 → 图标行（素材不存在的已跳过）</summary>
     public readonly List<Sprite> ExtraRanks = new();
@@ -47,10 +53,14 @@ public class CardFace
 
 public static class CardFaceHelper
 {
+    // 只收小点数位和提示标题的魔帽，花色位沿用较小的花色尺寸。
+    public const float TransformHatScale = 0.9f;
+
     private static readonly Color SpadesRankColor = new Color32(28, 28, 28, 255);
     private static readonly Color HeartsRankColor = new Color32(201, 63, 63, 255);
     private static readonly Color ClubsRankColor = new Color32(12, 43, 95, 255);
     private static readonly Color DiamondsRankColor = new Color32(191, 77, 42, 255);
+    private static readonly Color TransformSuitColor = new Color32(136, 74, 35, 255);
 
     /// <summary>该属性是否在牌桌和局内牌堆中显示</summary>
     public static bool IsAttributeVisibleInGame(E_CardAttributeEnum attribute)
@@ -97,7 +107,9 @@ public static class CardFaceHelper
         var suits = card.displaySuits ?? card.suits;
         var ranks = card.displayRanks ?? card.ranks;
         var face = Build(card.def, suits, ranks);
-        if (face.Face == null && (suits != card.suits || ranks != card.ranks))
+        // 变换牌在变换前没有普通牌心，详情仍需保留另一项对齐后的主值。
+        if (face.Face == null && (suits != card.suits || ranks != card.ranks) &&
+            card.suits?.Contains(CardSuitConst.Transform) != true && card.ranks?.Contains(CardRankConst.Transform) != true)
             return Build(card.def, card.suits, card.ranks);
 
         return face;
@@ -118,6 +130,7 @@ public static class CardFaceHelper
         if (suitCount > 0)
         {
             face.MainSuit = res.GetSuitSprite(suits[0]);
+            if (suits[0] == CardSuitConst.Transform) face.SuitColor = TransformSuitColor;
 
             for (int i = 1; i < suitCount; i++)
             {
@@ -183,6 +196,7 @@ public static class CardFaceHelper
     public static Color GetRankColor(IReadOnlyList<int> suits)
     {
         if (suits == null || suits.Count == 0) return SpadesRankColor;
+        if (suits[0] == CardSuitConst.Transform) return TransformSuitColor;
 
         return (E_CardSuitEnum)suits[0] switch
         {

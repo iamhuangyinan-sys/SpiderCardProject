@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 /// <summary>
 /// 卡牌悬停提示的组装 —— 由牌的「数据属性」推出该显示哪些条 tip。
@@ -18,8 +19,9 @@ public static class CardTipHelper
     /// <param name="def">牌定义（花色 / 点数 / 落牌技能）</param>
     /// <param name="attributes">牌的属性（null / 空 = 没有属性）</param>
     /// <param name="relatedCardIds">按技能和配表顺序收集的关联牌预设 ID</param>
+    /// <param name="transformColor">当前牌面魔帽的颜色。未指定时按定义的主花色取色。</param>
     public static List<HoverTipData> Build(CardDef def, IReadOnlyList<E_CardAttributeEnum> attributes,
-        out List<string> relatedCardIds)
+        out List<string> relatedCardIds, Color? transformColor = null)
     {
         relatedCardIds = null;
         var tips = new List<HoverTipData>();
@@ -49,7 +51,7 @@ public static class CardTipHelper
 
         if (HasRank(ranks, CardRankConst.Transform))
         {
-            AddTip(tips, E_CardTipEnum.RankTransform);
+            AddTip(tips, E_CardTipEnum.RankTransform, transformColor ?? CardFaceHelper.GetRankColor(suits));
         }
 
         // 没有点数
@@ -61,10 +63,12 @@ public static class CardTipHelper
         // ===== 2. 花色（配表 2xx）=====
 
         // 多重花色
-        if (suits != null && suits.Count > 1) AddTip(tips, E_CardTipEnum.MultiSuit);
+        if (suits.Count > 1) AddTip(tips, E_CardTipEnum.MultiSuit);
+        if (suits.Contains(CardSuitConst.Transform))
+            AddTip(tips, E_CardTipEnum.SuitTransform, transformColor ?? CardFaceHelper.GetRankColor(suits));
 
         // 没有花色（跟谁都不是同花，不参与花色判断）
-        if (suits == null || suits.Count == 0)
+        if (suits.Count == 0)
         {
             AddTip(tips, E_CardTipEnum.NoSuit);
         }
@@ -117,13 +121,16 @@ public static class CardTipHelper
     }
 
     /// <summary>按点数或花色提示的 Id 取文案和可选图标。</summary>
-    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type)
+    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type, Color? transformColor = null)
     {
         var cfg = ConfigHelper.Get<CardTipConfig>(((int)type).ToString());
         if (cfg != null)
         {
+            // 魔帽用牌面白色印模着色，其他提示继续使用彩色印章。
+            var res = CardResManager.Instance;
+            var icon = transformColor.HasValue ? res.GetRankSprite(CardRankConst.Transform) : res.GetTipIcon(cfg.Id);
             tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description),
-                CardResManager.Instance.GetTipIcon(cfg.Id)));
+                icon, transformColor, transformColor.HasValue ? CardFaceHelper.TransformHatScale : null));
         }
     }
 

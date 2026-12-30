@@ -468,7 +468,8 @@ public class CardsManager : ManagerBase<CardsManager>
     {
         var store = CardsStore.Instance;
         var rules = CardRuleManager.Instance;
-        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex, out var transformedRank)) return false;
+        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex, out var transformedRank, out var transformedSuit))
+            return false;
 
         int fromColumnIndex = rules.FindColumnIndex(draggedCards[0]);
         if (fromColumnIndex < 0) return false;
@@ -491,7 +492,7 @@ public class CardsManager : ManagerBase<CardsManager>
 
         fromColumn.RemoveRange(start, draggedCards.Count);
         targetColumn.AddRange(draggedCards);
-        if (transformedRank.HasValue) draggedCards[0].ApplyTransformedRank(transformedRank.Value);
+        draggedCards[0].ApplyTransformation(transformedRank, transformedSuit);
         if (usedFreeDrag) buffs.TryConsume(E_BuffEnum.FreeDrag);
 
         // 先整列重建（原列新顶牌此时仍是背面）
@@ -777,14 +778,15 @@ public class CardsManager : ManagerBase<CardsManager>
     public bool MoveFromPocket(int pocketIndex, int targetColumnIndex)
     {
         var store = CardsStore.Instance;
-        if (IsSettling || !CardRuleManager.Instance.CanMoveFromPocket(pocketIndex, targetColumnIndex, out var transformedRank))
+        if (IsSettling || !CardRuleManager.Instance.CanMoveFromPocket(pocketIndex, targetColumnIndex,
+                out var transformedRank, out var transformedSuit))
             return false;
 
         var card = store.pockets[pocketIndex];
         store.pockets[pocketIndex] = null;
         card.isFaceUp = true;
         store.columns[targetColumnIndex].Add(card);
-        if (transformedRank.HasValue) card.ApplyTransformedRank(transformedRank.Value);
+        card.ApplyTransformation(transformedRank, transformedSuit);
 
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, pocketIndex);
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, targetColumnIndex);
@@ -1008,7 +1010,7 @@ public class CardsManager : ManagerBase<CardsManager>
         var list = new List<CardData>(CardsStore.Instance.drawPile);
         list.Sort((a, b) =>
         {
-            int bySuit = MinSuit(a).CompareTo(MinSuit(b));
+            int bySuit = CardSuitConst.SortKey(a.suits).CompareTo(CardSuitConst.SortKey(b.suits));
             return bySuit != 0 ? bySuit : MinRank(a).CompareTo(MinRank(b));
         });
 
@@ -1025,17 +1027,6 @@ public class CardsManager : ManagerBase<CardsManager>
         foreach (int r in card.ranks)
         {
             if (r >= 1 && r <= 13 && r < min) min = r;
-        }
-        return min;
-    }
-
-    /// <summary>展示排序用的花色摘要：最小花色；没有花色的牌排最后</summary>
-    private static int MinSuit(CardData card)
-    {
-        int min = int.MaxValue;
-        foreach (int s in card.suits)
-        {
-            if (s < min) min = s;
         }
         return min;
     }

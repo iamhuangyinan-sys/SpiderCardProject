@@ -215,7 +215,7 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
         return order != 0 ? order : a.originalIndex.CompareTo(b.originalIndex);
     }
 
-    private static int GetSortSuit(CardDef def) => def.suits?.Count > 0 ? def.suits[0] : int.MaxValue;
+    private static int GetSortSuit(CardDef def) => CardSuitConst.SortKey(def.suits);
 
     private static int GetSortRank(CardDef def)
     {
@@ -230,7 +230,7 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
     private static bool IsSpecial(CardDef def) =>
         def.attributes?.Count > 0 || def.HasSkill || def.flipSkill != E_FlipSkillEnum.None
         || def.ranks?.Contains(CardRankConst.Ignore) == true || def.ranks?.Contains(CardRankConst.Wild) == true
-        || def.ranks?.Contains(CardRankConst.Transform) == true;
+        || def.ranks?.Contains(CardRankConst.Transform) == true || def.suits?.Contains(CardSuitConst.Transform) == true;
 
     /// <summary>详情面板翻页用：当前可展示的牌数量</summary>
     public int CardCount => _cards.Count;

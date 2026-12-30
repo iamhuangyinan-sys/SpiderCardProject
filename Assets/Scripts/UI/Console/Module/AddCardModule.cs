@@ -12,10 +12,11 @@ public partial class AddCardModule : BaseModule
     private readonly List<int> suits = new() { 0 };
     private readonly List<int> ranks = new() { 0 };
     private readonly List<int> attributes = new();
-    private readonly List<string> suitNames = new() { "红桃", "方块", "黑桃", "梅花" };
+    private readonly List<string> suitNames = new() { "红桃", "方块", "黑桃", "梅花", "" };
+    private readonly List<int> suitValues = new() { 0, 1, 2, 3, CardSuitConst.Transform };
     private readonly List<string> rankNames = new()
     {
-        "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "蜘蛛", "任意放下", "变换"
+        "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "蜘蛛", "任意放下", ""
     };
     private readonly List<int> rankValues = new()
     {
@@ -30,6 +31,8 @@ public partial class AddCardModule : BaseModule
 
     protected override void OnBind()
     {
+        suitNames[^1] = ConfigHelper.Get<LanguageConfig>("card_tip_name_203").Chinese;
+        rankNames[^1] = ConfigHelper.Get<LanguageConfig>("card_tip_name_105").Chinese;
         foreach (var cfg in ConfigHelper.GetAll<PlaceSkillConfig>().OrderBy(cfg => cfg.Id, StringComparer.Ordinal))
             AddConfigOption(typeof(E_PlaceSkillEnum), cfg.Id, cfg.Name, placeNames, placeValues);
         foreach (var cfg in ConfigHelper.GetAll<FlipSkillConfig>().OrderBy(cfg => cfg.Id, StringComparer.Ordinal))
@@ -145,9 +148,10 @@ public partial class AddCardModule : BaseModule
 
     private void Submit(E_ConsoleCardTarget target)
     {
+        var selectedSuits = suits.Select(index => suitValues[index]).ToList();
         var selectedRanks = ranks.Select(index => rankValues[index]).ToList();
         var selectedAttributes = attributes.Select(index => (E_CardAttributeEnum)attributeValues[index]).Distinct().ToList();
-        if (!CardDef.TryCreate(suits, selectedRanks, (E_PlaceSkillEnum)placeValues[comps.drpPlaceSkill.value],
+        if (!CardDef.TryCreate(selectedSuits, selectedRanks, (E_PlaceSkillEnum)placeValues[comps.drpPlaceSkill.value],
                 selectedAttributes, out var def, out string error,
                 (E_FlipSkillEnum)flipValues[comps.drpFlipSkill.value]))
         {

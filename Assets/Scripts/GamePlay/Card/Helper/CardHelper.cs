@@ -80,13 +80,14 @@ public static class CardHelper
         face = null;
         if (!TryGetPresetDef(id, resolveRandom: false, out def, out var cfg)) return false;
 
-        face = CardFaceHelper.Build(def, GetPreviewValues(cfg.Suit, def.suits), GetPreviewValues(cfg.Rank, def.ranks));
+        face = CardFaceHelper.Build(def, GetPreviewValues(cfg.Suit, def.suits, CardSuitConst.Transform),
+            GetPreviewValues(cfg.Rank, def.ranks, CardRankConst.Transform));
         return true;
     }
 
-    private static IReadOnlyList<int> GetPreviewValues(List<int> configured, List<int> fixedValues)
+    private static IReadOnlyList<int> GetPreviewValues(List<int> configured, List<int> fixedValues, int transform)
     {
-        if (configured == null || !configured.Contains(RandomValue)) return fixedValues;
+        if (configured == null || !configured.Contains(RandomValue) || fixedValues.Contains(transform)) return fixedValues;
 
         var values = new List<int>();
         foreach (int value in configured)
@@ -204,6 +205,7 @@ public static class CardHelper
         var values = new List<int>();
         int randomCount = 0;
         string label = isRank ? "点数" : "花色";
+        int transform = isRank ? CardRankConst.Transform : CardSuitConst.Transform;
 
         if (input != null)
         {
@@ -217,7 +219,7 @@ public static class CardHelper
                     continue;
                 }
 
-                bool valid = isRank ? CardDef.RankToChar(value) != '\0' : value >= min && value <= max;
+                bool valid = isRank ? CardDef.RankToChar(value) != '\0' : CardSuitConst.IsStandard(value) || value == transform;
                 if (!valid)
                 {
                     error = $"非法{label} {value}";
@@ -227,9 +229,9 @@ public static class CardHelper
             }
         }
 
-        if (isRank && values.Contains(CardRankConst.Transform))
+        if (values.Contains(transform))
         {
-            result = new List<int> { CardRankConst.Transform };
+            result = new List<int> { transform };
             return true;
         }
 

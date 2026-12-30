@@ -200,7 +200,7 @@ public partial class HoverTipPanel : BasePanel
             if (!used) continue;
 
             var tip = tips[i];
-            float width = _items[i].SetTip(tip.Title, tip.Content, tip.Icon, tip.IconColor);
+            float width = _items[i].SetTip(tip.Title, tip.Content, tip.Icon, tip.IconColor, tip.IconScale);
             if (width > maxWidth) maxWidth = width;
 
             shown++;

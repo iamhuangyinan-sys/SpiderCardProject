@@ -61,6 +61,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     /// <summary>图案节点的初始位置（只改 y，x / 其它保持预制体设置）</summary>
     private Vector2 _imgFaceBasePos;
+    private Vector3 _rankBaseScale;
 
     /// <summary>当前牌的属性（tip 与图标都用；Bind 时整体拷贝，外部改 List 不影响这里）</summary>
     private readonly List<E_CardAttributeEnum> _attributes = new();
@@ -102,6 +103,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
 
     protected override void OnBind()
     {
+        if (comps.imgRank) _rankBaseScale = comps.imgRank.rectTransform.localScale;
         if (comps.btnCard != null)
         {
             _rightClick = comps.btnCard.GetComponent<CardRightClick>();
@@ -219,7 +221,10 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
     private void ShowTip()
     {
         // 描述由牌的属性推导（可能多条；没有可说的属性时 helper 会直接收起）
-        var tips = CardTipHelper.Build(Def, _attributes, out var relatedCardIds);
+        var suits = _printedSuits ?? _displayFace?.DisplaySuits ?? Def.suits;
+        var ink = PrintedFace ? TablePainter.SuitInk(suits.Count > 0 ? suits[0] : -1).gamma
+            : CardFaceHelper.GetRankColor(suits);
+        var tips = CardTipHelper.Build(Def, _attributes, out var relatedCardIds, ink);
 
         // 对齐目标用「可见牌面」：模组根节点的 rect 不一定等于牌的实际大小
         var target = comps.btnCard != null && comps.btnCard.image != null
@@ -243,8 +248,9 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         var rankColor = face?.RankColor ?? Color.white;
 
         SetImage(comps.imgImg, face?.Face);
-        SetImage(comps.imgSuit, face?.MainSuit);
+        SetImage(comps.imgSuit, face?.MainSuit, face?.SuitColor ?? Color.white);
         SetImage(comps.imgRank, face?.MainRank, rankColor);
+        if (comps.imgRank) comps.imgRank.rectTransform.localScale = _rankBaseScale * (face?.RankScale ?? 1f);
 
         SetSlots(face?.ExtraSuits, comps.imgSuit1, comps.imgSuit2, comps.imgSuit3);
         SetSlots(face?.ExtraRanks, rankColor,

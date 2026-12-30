@@ -59,6 +59,13 @@ public static class CardDisplayHelper
         return ranks;
     }
 
+    /// <summary>只取牌面当前的主花色。未变换的花色和无花色都不能被复制。</summary>
+    public static int? EffectiveSuit(IReadOnlyList<int> displaySuits)
+    {
+        if (displaySuits == null || displaySuits.Count == 0 || !CardSuitConst.IsStandard(displaySuits[0])) return null;
+        return displaySuits[0];
+    }
+
     /// <summary>
     /// 这张牌「实际当成几点」—— 传给下面那张用（下面那张要正好比它小 1）。
     /// 蜘蛛、未变换和没有普通点数的牌不传递主点数。「任意放下」不影响同牌上的普通点数。

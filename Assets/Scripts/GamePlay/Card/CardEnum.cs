@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 /// <summary>
 /// 卡牌相关枚举集中定义文件
 /// 后续新增的卡牌枚举统一加在本文件内
@@ -21,6 +23,22 @@ public enum E_CardSuitEnum
 
     /// <summary>梅花</summary>
     Clubs = 3,
+}
+
+/// <summary>特殊花色不加入四种普通花色的枚举，避免进入初始牌组、选花色和随机花色池。</summary>
+public static class CardSuitConst
+{
+    public const int Transform = -3;
+
+    public static bool IsStandard(int suit) =>
+        suit >= (int)E_CardSuitEnum.Hearts && suit <= (int)E_CardSuitEnum.Clubs;
+
+    /// <summary>规范化后的主花色排序，四种普通花色之后依次为变换和无花色。</summary>
+    public static int SortKey(IReadOnlyList<int> suits)
+    {
+        if (suits == null || suits.Count == 0) return int.MaxValue;
+        return suits[0] == Transform ? 4 : suits[0];
+    }
 }
 
 /// <summary>
@@ -103,6 +121,9 @@ public enum E_CardTipEnum
 
     /// <summary>没有花色：跟谁都不是同花，不参与花色判断</summary>
     NoSuit = 202,
+
+    /// <summary>落牌后变为目标的当前主花色</summary>
+    SuitTransform = 203,
 }
 
 /// <summary>
@@ -141,10 +162,10 @@ public enum E_CardPreSetTypeEnum
     /// <summary>蜘蛛类（无视点数，靠花色连接）</summary>
     Spider = 2,
 
-    /// <summary>多重点数类</summary>
+    /// <summary>多重点数与变换点数</summary>
     Multi = 3,
 
-    /// <summary>多重花色类</summary>
+    /// <summary>多重花色与变换花色</summary>
     MultiSuit = 4,
 
     /// <summary>普通牌</summary>

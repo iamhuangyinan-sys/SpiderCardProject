@@ -46,11 +46,19 @@ public class CardData
     /// <summary>最近一次解析出来的「显示用」点数（同 displaySuits）</summary>
     public IReadOnlyList<int> displayRanks;
 
-    /// <summary>把场上这张牌的点数替换成变换结果，并清除旧的显示缓存</summary>
-    public void ApplyTransformedRank(int rank)
+    /// <summary>落牌成功后只更新本关这张牌，未变换的维度保留原来的主值。</summary>
+    public void ApplyTransformation(int? rank, int? suit)
     {
-        def.ranks = new List<int> { rank };
-        displayRanks = null;
+        if (rank.HasValue)
+        {
+            def.ranks = new List<int> { rank.Value };
+            displayRanks = null;
+        }
+        if (suit.HasValue)
+        {
+            def.suits = new List<int> { suit.Value };
+            displaySuits = null;
+        }
     }
 
     /// <summary>有没有某个属性</summary>

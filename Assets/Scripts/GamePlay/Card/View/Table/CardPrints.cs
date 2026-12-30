@@ -16,6 +16,9 @@ namespace SpiderCard.Table
             new(.009f,.013f,.017f), new(.008f,.038f,.115f)
         };
         private static readonly Color Bronze = new(.245f,.069f,.017f);
+        // 牌面印刷用线性墨色，悬停图标使用同一墨色的 sRGB 值。
+        internal static Color SuitInk(int suit) => CardSuitConst.IsStandard(suit) ? Pigments[suit] : Bronze;
+
         private static readonly Color Teal = new(.004f,.091f,.101f);
         private static readonly Color GoldLine = new(.45f,.258f,.07f,.76f);
         protected static readonly int Die = Shader.PropertyToID("_Die");
@@ -38,7 +41,7 @@ namespace SpiderCard.Table
             Quad(10,new Vector2(x,y),size,size,color,angle);
         }
         private readonly Texture2D _randomRank = Load(Prints+"Rank/random");
-        private readonly Texture2D _transformRank = Load(Prints+"Rank/T");
+        private readonly Texture2D _transformGlyph = Load(Prints+"Rank/T");
         private readonly Texture2D _randomSuit = Load(Prints+"Suit/random");
         private readonly Texture2D _deskTokens = Load(Root+"DeskTokens");
 
@@ -55,14 +58,19 @@ namespace SpiderCard.Table
             var texture = value switch
             {
                 CardHelper.RandomValue => _randomRank,
-                CardRankConst.Transform => _transformRank,
+                CardRankConst.Transform => _transformGlyph,
                 _ => _ranks[value]
             };
+            if (value == CardRankConst.Transform) size *= CardFaceHelper.TransformHatScale;
             Printed(texture,x,y,size,ink,angle);
         }
 
-        private Texture2D SuitGlyph(int value) =>
-            value == CardHelper.RandomValue ? _randomSuit : _suits[SuitToPrint[value]];
+        private Texture2D SuitGlyph(int value) => value switch
+        {
+            CardHelper.RandomValue => _randomSuit,
+            CardSuitConst.Transform => _transformGlyph,
+            _ => _suits[SuitToPrint[value]]
+        };
 
         protected void DrawSpecial(CardDef def, IReadOnlyList<int> suits, IReadOnlyList<int> ranks,
             List<Attr> attributes, Vector2 at, float lightLift=0)
@@ -75,7 +83,7 @@ namespace SpiderCard.Table
             var flip = _prints.Flip(def.flipSkill);
             int plate = suitedRank ? 1 : rank == CardRankConst.Ignore ? _prints.SpiderPlate :
                 place.Plate ?? flip.Plate ?? -1;
-            Color ink = suit < 0 ? Bronze : Pigments[suit];
+            Color ink = SuitInk(suit);
             _mat.SetVector(Layout,new Vector4(plate,ink.r,ink.g,ink.b));
             var state = new Vector4(
                 attributes.Contains(Attr.Poison) ? .62f+.38f*lightLift : 0,
@@ -112,7 +120,7 @@ namespace SpiderCard.Table
                 for (int i=1; i<suits.Count; i++)
                 {
                     float extraX = x+(43+(i-1)*19)*leftScale;
-                    var dye = suits[i] == CardHelper.RandomValue ? Bronze : Pigments[suits[i]];
+                    var dye = SuitInk(suits[i]);
                     Printed(SuitGlyph(suits[i]),extraX,suitY,15*leftScale,dye);
                 }
             }
@@ -162,7 +170,8 @@ namespace SpiderCard.Table
         {
             if (!def.IsValid || ranks == null || suits == null) return false;
             for (int i=0; i<suits.Count; i++)
-                if (suits[i] != CardHelper.RandomValue && (suits[i] < 0 || suits[i] >= SuitToPrint.Length)) return false;
+                if (suits[i] is not (CardHelper.RandomValue or CardSuitConst.Transform) &&
+                    (suits[i] < 0 || suits[i] >= SuitToPrint.Length)) return false;
             for (int i=0; i<ranks.Count; i++)
                 if (ranks[i] is not (>= 1 and <= 13 or CardHelper.RandomValue or
                     CardRankConst.Wild or CardRankConst.Ignore or CardRankConst.Transform)) return false;

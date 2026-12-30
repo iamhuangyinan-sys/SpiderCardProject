@@ -9,7 +9,7 @@ using UnityEngine;
 ///   本局牌组（RunStore.deck）、商店商品、关卡事件牌、存档
 /// 场上牌用 CardData（= 一个 CardDef + 关卡内状态），两者别混用。
 ///
-/// 规范化：构造一律走 <see cref="Create"/> —— 花色按 0-3、点数按 1234567890jqksmt 排序去重，
+/// 规范化：构造一律走 <see cref="Create"/> —— 普通花色按 0-3、点数按 1234567890jqksmt 排序去重，
 /// 点数上限 CardRankConst.MaxCount。好处：
 ///   1. 「第一个花色 / 第一个点数 = 主花色 / 主点数」的既有规则天然成立
 ///   2. 同一个组合只有一种表示 → 可以按值比较 / 从牌组里删
@@ -204,7 +204,7 @@ public struct CardDef : IEquatable<CardDef>
 
     // ==================== 规范化 ====================
 
-    /// <summary>花色：0-3 合法，排序升序 + 去重（空 = 没有花色）</summary>
+    /// <summary>普通花色升序去重，变换花色独占花色位（空 = 没有花色）。</summary>
     private static bool NormalizeSuits(IReadOnlyList<int> input, out List<int> result, out string error)
     {
         result = new List<int>();
@@ -216,13 +216,20 @@ public struct CardDef : IEquatable<CardDef>
         {
             int suit = input[i];
 
-            if (suit < (int)E_CardSuitEnum.Hearts || suit > (int)E_CardSuitEnum.Clubs)
+            if (!CardSuitConst.IsStandard(suit) && suit != CardSuitConst.Transform)
             {
-                error = $"非法花色 {suit}（只能是 0-3）";
+                error = $"非法花色 {suit}（只能是 0-3 或 {CardSuitConst.Transform}）";
                 return false;
             }
 
             if (!result.Contains(suit)) result.Add(suit);
+        }
+
+        if (result.Contains(CardSuitConst.Transform))
+        {
+            result.Clear();
+            result.Add(CardSuitConst.Transform);
+            return true;
         }
 
         result.Sort();

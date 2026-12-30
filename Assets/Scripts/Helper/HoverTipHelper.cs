@@ -100,20 +100,25 @@ public struct HoverTipData
     /// <summary>正文（可空）</summary>
     public string Content;
 
-    /// <summary>标题行左侧的图标（null = 不显示；目前只有牌属性描述用）</summary>
+    /// <summary>标题行左侧的图标（null = 不显示）</summary>
     public Sprite Icon;
 
     /// <summary>图标颜色（null = 使用预制体颜色）</summary>
     public Color? IconColor;
 
+    /// <summary>相对预制体的图标缩放，保留标题行的布局占位。</summary>
+    public float? IconScale;
+
     /// <summary>标题 / 正文 / 图标至少有一个（全空 = 这条不用显示）</summary>
     public bool HasAny => !string.IsNullOrEmpty(Title) || !string.IsNullOrEmpty(Content) || Icon != null;
 
-    public HoverTipData(string title, string content, Sprite icon = null, Color? iconColor = null)
+    public HoverTipData(string title, string content, Sprite icon = null, Color? iconColor = null,
+        float? iconScale = null)
     {
         Title = title;
         Content = content;
         Icon = icon;
         IconColor = iconColor;
+        IconScale = iconScale;
     }
 }

@@ -81,10 +81,11 @@ public class CardResManager : ManagerBase<CardResManager>
         return LoadSprite(CARD_DIR + "Image/" + imagePath.Trim());
     }
 
-    /// <summary>花色小图（Suit/{hearts|clubs|spades|diamonds}）</summary>
+    /// <summary>普通花色取 Suit 下的小图，变换花色与变换点数共用魔法帽。</summary>
     public Sprite GetSuitSprite(int suit)
     {
         if (suit == CardHelper.RandomValue) return LoadSprite(SUIT_DIR + "random");
+        if (suit == CardSuitConst.Transform) return GetRankSprite(CardRankConst.Transform);
 
         string name = GetSuitName(suit);
         return string.IsNullOrEmpty(name) ? null : LoadSprite(SUIT_DIR + name);

@@ -85,6 +85,7 @@ public class CardView : MonoBehaviour
     private SpriteRenderer _imageRenderer;
     private SpriteRenderer _suitRenderer;
     private SpriteRenderer _rankRenderer;
+    private Vector3 _rankBaseScale;
     private Color _bgBaseColor = Color.white;
 
     /// <summary>有多重花色时图案的 y（= UI 的 -10px，按 130px / 1.9 世界单位换算）</summary>
@@ -147,6 +148,7 @@ public class CardView : MonoBehaviour
         _imageRenderer = FindRenderer("Image");
         _suitRenderer = FindRenderer("Suit");
         _rankRenderer = FindRenderer("Rank");
+        if (_rankRenderer) _rankBaseScale = _rankRenderer.transform.localScale;
 
         _multiSuitGo = FindGo("MutipleSuit");
         _multiRankGo = FindGo("MutipleRank");
@@ -356,8 +358,9 @@ public class CardView : MonoBehaviour
         SetSprite(_bgRenderer, CardResManager.Instance.GetBgSprite(false));
 
         SetSprite(_imageRenderer, face.Face);
-        SetSprite(_suitRenderer, face.MainSuit);
+        SetSprite(_suitRenderer, face.MainSuit, face.SuitColor);
         SetSprite(_rankRenderer, face.MainRank, face.RankColor);
+        if (_rankRenderer) _rankRenderer.transform.localScale = _rankBaseScale * face.RankScale;
 
         // 没有布局组件就没有东西填图标，容器保持关闭（避免池复用时残留上一张牌的图标）
         if (_multiSuitGo != null) _multiSuitGo.SetActive(_multiSuitLayout != null && face.ExtraSuits.Count > 0);
