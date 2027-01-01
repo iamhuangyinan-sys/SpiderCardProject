@@ -194,9 +194,8 @@ namespace SpiderCard.Table
                     Quad(14,at+new Vector2(.19f*i,i*.96f),W,H,Color.white,blur:(i%2==0 ? .9f : .12f));
                 Card(0,at,ownShadow:false,lightLift:lift);
             }
-            // 与牌背共用印刷层，圆钮外沿留出悬停柔光和落影的空间。
             _mat.SetTexture(Ink,_deskTokens);
-            Quad(13,at+PileEyeCenter,94,96,Color.white,blur:eyeLight);
+            if (count > 0) Quad(13,at+PileEyeCenter,94,96,Color.white,blur:eyeLight);
             Quad(12,at+new Vector2(0,58),88,37,Color.white);
         }
 
@@ -222,14 +221,67 @@ namespace SpiderCard.Table
             }
         }
 
+        private Texture2D _eyeInk;
+
+        // 暗牌标记共用同一张透明度图。两段圆弧、实心瞳孔和衰减光晕一起印刷。
+        private static Texture2D MakeEye()
+        {
+            const int w = 256, h = 168;
+            var image = new Texture2D(w, h, TextureFormat.RGBA32, true, true)
+            {
+                name = "PeekEye", hideFlags = HideFlags.HideAndDontSave,
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear
+            };
+            var pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float u = (x + .5f - w / 2) * .25f;
+                float v = Mathf.Abs(y + .5f - h / 2) * .25f;
+                float lid = Mathf.Abs(Mathf.Sqrt(u * u + (v + 12) * (v + 12)) - 20) - 1.15f;
+                float pupil = Mathf.Sqrt(u * u + v * v) - 3.9f;
+                float d = Mathf.Max(0, Mathf.Min(lid, pupil));
+                float a = .52f * Mathf.Clamp01(1 - d * 1.8f) + .48f * Mathf.Exp(-d * .37f);
+                pixels[y * w + x] = new Color(1, 1, 1, a);
+            }
+            image.SetPixels32(pixels);
+            image.Apply(true, true);
+            return image;
+        }
+
+        private void PrintEye(Vector2 at, float scale, float light, bool known)
+        {
+            if (!_eyeInk) _eyeInk = MakeEye();
+            _mat.SetTexture(Ink, _eyeInk);
+            var gold = Color.Lerp(new Color(1, .60f, .095f), new Color(1, .85f, .38f), light);
+            if (!known && light == 0) gold.a = .42f;
+            float width = (64 + light * 6) * Mathf.Sqrt(scale);
+            Quad(4, at + Vector2.up, width + 4, 44 * scale, new Color(.04f, .013f, .001f, .85f));
+            Quad(4, at, width, 42 * scale, gold);
+        }
+
         internal void DrawLive(RenderTexture target, Vector2 viewport, CardDef def, IReadOnlyList<int> suits,
-            IReadOnlyList<int> ranks, List<Attr> attributes, float lift)
+            IReadOnlyList<int> ranks, List<Attr> attributes, float lift, CardView view = null)
         {
             using var drawing = new Drawing(target);
             Setup(Time.unscaledTime);
             var at = new Vector2(viewport.x*Width,(1-viewport.y)*Height);
             GL.LoadPixelMatrix(at.x-W*Extent/2,at.x+W*Extent/2,at.y+H*Extent/2,at.y-H*Extent/2);
-            if (!def.IsValid) Card(0,at,lightLift:lift);
+            if (view && view.PeekPose.HasValue)
+            {
+                Shadow(at, W, H, 0, .68f);
+                lift = 1;
+            }
+            if (!def.IsValid)
+            {
+                Card(0,at,lightLift:lift);
+                if (view && view.data is { isFaceUp: false } && view.EyeBand > 0)
+                {
+                    float band = view.EyeBand;
+                    PrintEye(at + new Vector2(0, (band - H) * .5f + 1.5f),
+                        Mathf.Min(1, band / 26f), view.EyeHot ? 1 : 0, view.data.isPeeked);
+                }
+            }
             else if (ranks.Count == 1 && suits.Count == 1 && ranks[0] > 0 && suits[0] >= 0 &&
                      !def.HasSkill && def.flipSkill == E_FlipSkillEnum.None && attributes.Count == 0)
                 Card(SuitToPrint[suits[0]]*100+ranks[0],at,lightLift:lift);

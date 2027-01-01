@@ -18,6 +18,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private Camera _camera;
     private SpiderCard.Table.TablePresentation _presentation;
     private bool _tableVisible;
+    private PeekController _peek;
+    internal bool PeekOwnsPointer => _peek != null && _peek.OwnsPointer;
     private readonly List<CardColumnLayout> _columns = new();
     private bool _printed;
 
@@ -37,6 +39,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     /// <summary>弃牌堆数量文本</summary>
     private TMP_Text _discardPileCountText;
+
+    private DrawPileInfoController _drawPileInfo;
+    private DiscardPileInfoController _discardPileInfo;
 
     /// <summary>牌包牌的渲染排序</summary>
     private const int PocketSortingOrder = 500;
@@ -100,7 +105,9 @@ public class CardViewManager : ManagerBase<CardViewManager>
         FindCardSpawnPos();
         _camera = Camera.main;
         _presentation = new SpiderCard.Table.TablePresentation(_camera, _drawPileTrans, _discardPileTrans, _emptySlots, _pocketSlots);
+        _peek = new PeekController(_camera);
         Framework.MonoManager.Instance.OnLateUpdate += CheckLayout;
+        Framework.MonoManager.Instance.OnLateUpdate += _peek.Tick;
     }
 
     protected override void OnDispose()
@@ -124,7 +131,13 @@ public class CardViewManager : ManagerBase<CardViewManager>
         EventManager.Instance.RemoveListener<int>(E_EventEnum.OnPocketChanged, OnPocketChanged);
 
         var mono = Framework.MonoManager.InstanceOrNull;
-        if (mono != null) mono.OnLateUpdate -= CheckLayout;
+        if (mono != null)
+        {
+            mono.OnLateUpdate -= CheckLayout;
+            if (_peek != null) mono.OnLateUpdate -= _peek.Tick;
+        }
+        _peek?.Clear();
+        _peek = null;
         _presentation?.Dispose();
         _presentation = null;
         ClearAllViews();
@@ -144,6 +157,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     public void SetTableVisible(bool visible)
     {
         _tableVisible = visible;
+        if (!visible) _peek?.Clear();
         foreach (var go in _tableObjects)
         {
             if (go != null) go.SetActive(visible);
@@ -213,6 +227,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private void OnTableChanged()
     {
         _nextCompletionSoundTime = 0;
+        OnDrawPileChanged(CardsStore.Instance.drawPile.Count);
+        OnDiscardPileChanged(CardsStore.Instance.discardPile.Count);
         ApplyLayout();
         ClearAllViews();
         RebuildAll();
@@ -428,22 +444,17 @@ public class CardViewManager : ManagerBase<CardViewManager>
         FlyViewAndRecycle(view, GetDiscardPilePosition(), GetDrawPilePosition());
     }
 
-    /// <summary>发牌堆数量变化：更新剩余数量文本</summary>
-    private void OnDrawPileChanged(int count)
-    {
-        if (_drawPileCountText != null)
-        {
-            _drawPileCountText.text = count.ToString();
-        }
-    }
+    private void OnDrawPileChanged(int count) => RefreshPile(_drawPileCountText, _drawPileInfo, count);
 
-    /// <summary>弃牌堆数量变化：更新数量文本</summary>
-    private void OnDiscardPileChanged(int count)
+    private void OnDiscardPileChanged(int count) => RefreshPile(_discardPileCountText, _discardPileInfo, count);
+
+    // 查看节点包含原生眼睛、碰撞体和悬停逻辑。空堆保留底槽和数字。
+    private static void RefreshPile(TMP_Text label, Component info, int count)
     {
-        if (_discardPileCountText != null)
-        {
-            _discardPileCountText.text = count.ToString();
-        }
+        if (label) label.text = count.ToString();
+        bool showEye = count > 0;
+        if (info && info.gameObject.activeSelf != showEye)
+            info.gameObject.SetActive(showEye);
     }
 
     /// <summary>牌包变化：刷新该牌包的牌显示</summary>
@@ -498,6 +509,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (controller != null)
         {
             _drawPileTrans = controller.transform;
+            _drawPileInfo = controller.GetComponentInChildren<DrawPileInfoController>(true);
             _tableObjects.Add(controller.gameObject);
         }
         else
@@ -519,6 +531,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (go != null)
         {
             _discardPileTrans = go.transform;
+            _discardPileInfo = go.GetComponentInChildren<DiscardPileInfoController>(true);
             _tableObjects.Add(go);
         }
         else
@@ -740,6 +753,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>回收所有 View 并清空索引</summary>
     private void ClearAllViews()
     {
+        _peek?.Clear();
         foreach (var view in _viewDict.Values)
         {
             CardPoolManager.Instance.Recycle(view);
@@ -930,6 +944,11 @@ public class CardViewManager : ManagerBase<CardViewManager>
             if (view == null) return;
 
             view.Bind(card);
+        }
+        else if (card.HasPendingDye)
+        {
+            // 复用原列的对象，入包新增的魔帽需立即重印，保留卡牌原有的显示顺序。
+            view.Refresh();
         }
 
         view.columnIndex = -1;

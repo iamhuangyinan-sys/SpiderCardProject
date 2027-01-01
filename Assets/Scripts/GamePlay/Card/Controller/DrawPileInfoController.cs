@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// 发牌堆信息 —— 点击展示发牌堆中的全部牌（按花色分组，组内按点数排列）
+/// 发牌堆信息 —— 点击展示发牌堆中的全部牌，持有窄缝镜时保留前三张的发牌顺序
 /// 挂在场景中的物体上（需要 Collider 接收点击），一般放在发牌堆附近
 /// </summary>
 public class DrawPileInfoController : MonoBehaviour
@@ -23,7 +23,7 @@ public class DrawPileInfoController : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null || !(mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
-            || _camera == null || _collider == null || CardController.Dragging || !CardGameModule.Instance.CanCardInput) return;
+            || _camera == null || _collider == null || CardController.Dragging || !CardGameModule.Instance.CanPileInput) return;
 
         var ray = _camera.ScreenPointToRay(mouse.position.ReadValue());
         if (!Physics.Raycast(ray, out var hit)) return;
@@ -32,13 +32,15 @@ public class DrawPileInfoController : MonoBehaviour
 
         UISoundEffect.PlaySound(pressClip);
 
-        var cards = CardsManager.Instance.GetDrawPileCards();
+        var cards = CardsManager.Instance.GetDrawPileCards(out int count);
         if (cards.Count == 0)
         {
             TipHelper.Show(LanguageHelper.Get("tip_draw_empty"));
             return;
         }
 
-        ShowCardsPanel.ShowCards(cards, LanguageHelper.Get("title_draw_list"));
+        string title = count == 0 ? LanguageHelper.Get("title_draw_list") :
+            LanguageHelper.Get(count == cards.Count ? "title_draw_ordered" : "title_draw_prefix", count);
+        ShowCardsPanel.ShowCards(cards, title, count);
     }
 }

@@ -252,7 +252,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
         SetImage(comps.imgRank, face?.MainRank, rankColor);
         if (comps.imgRank) comps.imgRank.rectTransform.localScale = _rankBaseScale * (face?.RankScale ?? 1f);
 
-        SetSlots(face?.ExtraSuits, comps.imgSuit1, comps.imgSuit2, comps.imgSuit3);
+        SetSlots(face?.ExtraSuits, face?.ExtraSuitColor ?? Color.white, comps.imgSuit1, comps.imgSuit2, comps.imgSuit3);
         SetSlots(face?.ExtraRanks, rankColor,
             comps.imgRank1, comps.imgRank2, comps.imgRank3, comps.imgRank4);
 

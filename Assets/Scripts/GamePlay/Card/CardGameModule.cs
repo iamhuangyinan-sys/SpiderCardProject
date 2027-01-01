@@ -51,6 +51,9 @@ public class CardGameModule : ManagerBase<CardGameModule>
 
     protected override void OnDispose()
     {
+#if UNITY_EDITOR
+        IsTablePreview = false;
+#endif
         // 按依赖反序销毁
         CardsManager.Instance.Dispose();
         BuffResManager.Instance.Dispose();
@@ -84,17 +87,31 @@ public class CardGameModule : ManagerBase<CardGameModule>
     /// 锁输入：非对局进行中（选关 / 商店界面）/ 收牌结算中 / 动画播放中 / 全屏面板遮挡中
     /// （最后一条必需：UI 只挡得住 UI，挡不住走 Physics.Raycast 的卡牌拾取）
     /// </summary>
-    public bool CanCardInput =>
-        CardsManager.Instance.IsPlaying
-        && !CardsManager.Instance.IsSettling
+    public bool CanCardInput => CardsManager.Instance.IsPlaying && TableReady && !PeekInput;
+
+    private static bool PeekInput => BuffManager.Instance.IsActivated(E_BuffEnum.Peek) ||
+        CardViewManager.Instance.PeekOwnsPointer;
+
+    private bool TableReady =>
+        !CardsManager.Instance.IsSettling
         && !CardsManager.Instance.IsResolvingBoard
         && !CardViewManager.Instance.IsAnimating
         && !SceneInputLock.IsLocked;
+
+#if UNITY_EDITOR
+    // 编辑器样桌停在开局前，开放窥视和牌堆输入，普通牌仍不可拖动。
+    public bool IsTablePreview { get; set; }
+    internal bool CanPeek => (CardsManager.Instance.IsPlaying || IsTablePreview) && TableReady;
+#else
+    internal bool CanPeek => CardsManager.Instance.IsPlaying && TableReady;
+#endif
+    internal bool CanPileInput => CanPeek && !PeekInput;
 
     /// <summary>开始一局新游戏（指定列数与牌包数）</summary>
     public void StartNewGame(int columnCount, int pocketCount)
     {
         BuffManager.Instance.Clear();
+        RelicManager.Instance.ApplyLevelBonuses();
         CardsManager.Instance.StartNewGame(columnCount, pocketCount);
     }
 

@@ -1,6 +1,6 @@
 ---
 name: project-management
-description: 在 SpiderCard 项目使用本地 TaskBoard 查询新旧版本、安排下一步、拆分需求、记录 Bug、整理所属系统与优先级或更新任务状态。适用于需要查看或维护项目任务列表的请求。
+description: 在 SpiderCard 项目使用本地 TaskBoard 查询新旧版本、安排下一步、拆分需求、记录 Bug、整理优先级、更新任务状态或维护网页想法与设计笔记。
 ---
 
 # SpiderCard 任务管理
@@ -9,4 +9,4 @@ description: 在 SpiderCard 项目使用本地 TaskBoard 查询新旧版本、�
 
 按 [项目管理流程](../../../.github/skills/project-management/SKILL.md) 查询、规划和更新任务。命令行工具位于 `F:\Workspace\SpiderCardBoard\tasks.js`，可在当前目录执行，无需打开网页。
 
-只在用户要求记录或改动任务时写入。需要核对游戏实现时遵循本仓库的 `AGENTS.md`。
+只在用户要求记录或改动任务、想法时写入。需要核对游戏实现时遵循本仓库的 `AGENTS.md`。

@@ -29,6 +29,18 @@ public class CardView : MonoBehaviour
     internal float LandingTime;
     internal int? LandingOrder;
     internal bool ShowLandingEffect;
+    internal Vector4? PeekPose;
+    internal float EyeBand;
+    internal bool EyeHot;
+
+    internal void SetPeekEye(float band, bool hot)
+    {
+        if (Mathf.Abs(EyeBand - band) < .1f && EyeHot == hot) return;
+        EyeBand = band;
+        EyeHot = hot;
+        // 翻开时由翻牌动画切换到正面，不能在这里提前翻开。
+        if (data is { isFaceUp: false }) Refresh();
+    }
 
     /// <summary>绑定的卡牌数据（单向引用）</summary>
     public CardData data { get; private set; }
@@ -285,6 +297,9 @@ public class CardView : MonoBehaviour
         Tilt = 0;
         ClearLanding();
         data = null;
+        PeekPose = null;
+        EyeBand = 0;
+        EyeHot = false;
         columnIndex = -1;
         SetStack();
     }
@@ -338,7 +353,7 @@ public class CardView : MonoBehaviour
     {
         if (card == null) return;
 
-        ShowFace(card.def, card.attributes);
+        ShowFace(card.PreviewDef, card.attributes);
     }
 
     /// <summary>直接显示一个牌定义（临时牌用，无需绑定数据）</summary>
@@ -366,7 +381,7 @@ public class CardView : MonoBehaviour
         if (_multiSuitGo != null) _multiSuitGo.SetActive(_multiSuitLayout != null && face.ExtraSuits.Count > 0);
         if (_multiRankGo != null) _multiRankGo.SetActive(_multiRankLayout != null && face.ExtraRanks.Count > 0);
 
-        _multiSuitLayout?.SetItems(face.ExtraSuits);
+        _multiSuitLayout?.SetItems(face.ExtraSuits, face.ExtraSuitColor);
         _multiRankLayout?.SetItems(face.ExtraRanks, face.RankColor);
 
         // 属性图标行（和 2D 牌一样：数据 → 图标，没属性就整行关掉）

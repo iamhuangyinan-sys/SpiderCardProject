@@ -61,13 +61,13 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
     }
 
     /// <summary>打开面板并展示指定牌（发牌堆 / 弃牌堆等带属性的场合）</summary>
-    public static void ShowCards(IReadOnlyList<CardData> cards, string info)
+    public static void ShowCards(IReadOnlyList<CardData> cards, string info, int orderedPrefix = 0)
     {
         var panel = UIManager.Instance.Show<ShowCardsPanel>();
         if (panel == null) return;
         panel._onPick = null;
         panel.SetInfo(info);
-        panel.SetCards(cards);
+        panel.SetCards(cards, orderedPrefix);
     }
 
     /// <summary>
@@ -130,7 +130,7 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
     }
 
     /// <summary>设置要展示的场上牌（带属性）</summary>
-    public void SetCards(IReadOnlyList<CardData> cards)
+    public void SetCards(IReadOnlyList<CardData> cards, int orderedPrefix = 0)
     {
         _useInGameAttributes = true;
         _cards.Clear();
@@ -139,11 +139,11 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
         {
             for (int i = 0; i < cards.Count; i++)
             {
-                _cards.Add(new CardShow { def = cards[i].def, attributes = cards[i].attributes });
+                _cards.Add(new CardShow { def = cards[i].PreviewDef, attributes = cards[i].attributes });
             }
         }
 
-        SetLayout(false);
+        SetLayout(false, orderedPrefix);
     }
 
     /// <summary>设置要展示的牌定义及其属性</summary>
@@ -165,11 +165,11 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
         SetLayout(showSort);
     }
 
-    private void SetLayout(bool showSort)
+    private void SetLayout(bool showSort, int orderedPrefix = 0)
     {
         comps.imgSort.gameObject.SetActive(showSort);
         if (showSort) SelectSort(SortMethod.Acquisition);
-        RebuildStacks();
+        RebuildStacks(orderedPrefix);
     }
 
     private void SortByAcquisition() => SortBy(SortMethod.Acquisition);
@@ -252,12 +252,13 @@ public partial class ShowCardsPanel : TableOverlayPanel, IScrollHandler
     }
 
     // 仅叠放连续且完全相同的牌，不跨过其它牌，也不吞掉局内附加的属性及其顺序。
-    private void RebuildStacks()
+    private void RebuildStacks(int orderedPrefix = 0)
     {
         _stackStarts.Clear();
         for (int i = 0; i < _cards.Count; i++)
         {
-            if (i == 0 || !_cards[i].def.Equals(_cards[i - 1].def)
+            // 预知区逐张保留，紧接其后的第一张也不能叠入预知区。
+            if (i == 0 || i <= orderedPrefix || !_cards[i].def.Equals(_cards[i - 1].def)
                 || !SameAttributes(_cards[i].attributes, _cards[i - 1].attributes))
                 _stackStarts.Add(i);
         }

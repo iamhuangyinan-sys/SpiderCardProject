@@ -262,7 +262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f58cb48a5c70c2488c75153c05e92ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuffItem
-  tipDirection: 3
+  tipDirection: 0
   tipExtraGap: 7
   activatedColor: {r: 1, g: 0.9254902, b: 0.7019608, a: 1}
   activationHintColor: {r: 0.5568628, g: 0.25490198, b: 0.09411765, a: 1}

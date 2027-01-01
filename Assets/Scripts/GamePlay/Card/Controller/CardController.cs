@@ -122,7 +122,7 @@ public class CardController : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             var view = Hits[i].collider.GetComponentInParent<CardView>();
-            if (!view || view.CurrentSortingOrder <= order) continue;
+            if (!view || view.PeekPose.HasValue || view.CurrentSortingOrder <= order) continue;
             order = view.CurrentSortingOrder;
             _top = view;
             hitY = Hits[i].point.y;
@@ -300,7 +300,7 @@ public class CardController : MonoBehaviour
                 moved = true;
             }
             else if (targetPocket >= 0 && _draggedCards.Count == 1 &&
-                     _draggedCards[0].HasAttribute(E_CardAttributeEnum.Poison))
+                     CardRuleManager.Instance.PoisonBlocksPocket(_draggedCards[0]))
             {
                 // 落在牌包上但被规则拒了：把原因说出来
                 TipHelper.Show(LanguageHelper.Get("tip_card_poison_no_pocket"));

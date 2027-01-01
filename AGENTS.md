@@ -6,6 +6,22 @@
 - 渲染资源在本次改动中完成合批接入和验证。复用适用的静态图集、动态牌面图集、共享材质或 GPU Instancing。需要独立绘制时说明原因和开销，不能因追求合批破坏采样、遮罩或透明排序。
 - 交付时说明资源归属、实际画面和批次检查结果。无法验证的项目说明阻塞原因和待测项。预制体与特效仍须遵守下方 Unity CLI 规则。
 
+## AI 美术出图
+
+- 生成、修改或验收游戏图片时，按 [SpiderCard 美术出图](.agents/skills/spidercard-art/SKILL.md) 查看同类定稿，分别遵循遗物、Buff、纸牌、UI 规范。整体偏写实的着色版画。简化造型时保留材质、光影和排线，接入后按实际显示尺寸检查。
+
+## 遗物设计与验收
+
+- 设计、修改、预览或接入遗物时，先用 [遗物技能](.agents/skills/spidercard-relic/SKILL.md)，按[遗物设计与验收](docs/Relics.md)衔接网页想法、Unity 实机预览和正式接入。只要方案或预览时停在相应阶段。正式接入后先完成自测，再默认留一局可操作的隔离牌局给用户验收。
+
+## 控制台自测
+
+- 需要通过游戏控制台复现或验证玩法时，用 [控制台自测](.agents/skills/console-test/SKILL.md) 的隔离测试局，检查命令输出与游戏状态。改命令本身仍按 [控制台命令](.agents/skills/console-command/SKILL.md) 处理。
+
+## 制作 UI
+
+- 新建或扩展面板、模组、列表项和控件时，按 [UI 制作技能](.agents/skills/ui-creation/SKILL.md) 复用项目模板，通过 Unity CLI 保存预制体，刷新 UIBinder 并生成绑定代码。检查多语言、交互、布局和合批效果。
+
 ## 修改预制体必须使用 Unity CLI
 
 - 新建或修改任何 `.prefab` 资产，以及修改场景中的预制体实例覆盖，都必须通过 Unity CLI 让 Unity 编辑器写入。适用范围包括层级、组件、参数和资源绑定。YAML 仅用于只读定位和差异检查。
@@ -33,6 +49,10 @@
 
 - 涉及界面、提示等玩家可见的具体文案时，按 [language-config 技能](.agents/skills/language-config/SKILL.md) 处理。保留用户给出的中文原文，将中文和对应译文写入 `Config/Excel/LanguageConfig.xlsx`，在游戏中使用多语言 ID，并用项目配表工具导出和校验。
 - 固定多语言文案通过 Unity CLI 在预制体文字节点挂载 `LocalizedText`。随状态变化或需要运行时参数的文案由代码调用 `LanguageHelper.Get(...)` 并更新文字，在数据、状态或语言变化时刷新。
+
+## 字体缺字与生成
+
+- 玩家文案新增字符、界面出现方框或 TMP 报缺字时，使用 [font-generation 技能](.agents/skills/font-generation/SKILL.md) 核对实际字体和码位。正文缺字先补 `Assets/ArtRes/Font/2500.txt`，再从原 TTF 生成并验证原静态 SDF，保留既有引用。不要擅自改写文案来掩盖缺字。
 
 ## 通用悬停提示
 

@@ -17,7 +17,7 @@ using UnityEngine.InputSystem;
 ///     子物体自己也挂了本组件且挡在前面 → 只算那个子物体悬停，自己不变
 ///
 /// 触发时机：
-///   只在 `CardGameModule.CanCardInput`（局内 && 非结算 && 非动画 && 无全屏面板）时响应；
+///   只在 `CardGameModule.CanPileInput` 允许牌堆交互时响应；
 ///   鼠标没移动时不重复打射线（静止零开销），输入被锁时立刻视为未悬停。
 /// </summary>
 public class HoverColliderBehaviour : MonoBehaviour
@@ -111,7 +111,7 @@ public class HoverColliderBehaviour : MonoBehaviour
     private void Update()
     {
         // 输入被锁（面板遮挡 / 收牌结算 / 发牌动画）→ 一律当作未悬停
-        bool canHover = !CardController.Dragging && CardGameModule.Instance != null && CardGameModule.Instance.CanCardInput;
+        bool canHover = !CardController.Dragging && CardGameModule.Instance != null && CardGameModule.Instance.CanPileInput;
         if (!canHover)
         {
             if (_hovering) SetHovering(false);

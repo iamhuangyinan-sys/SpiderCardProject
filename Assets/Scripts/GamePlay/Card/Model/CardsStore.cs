@@ -24,6 +24,19 @@ public class CardsStore : StoreBase<CardsStore>
     /// <summary>牌包（暂存区），每个位置存一张牌或 null</summary>
     public List<CardData> pockets = new List<CardData>();
 
+    // 每关一次的遗物按遗物 ID 计，不按牌包计，也不写入整局存档。
+    private readonly HashSet<E_RelicEnum> _usedRelics = new();
+
+    public bool IsRelicUsed(E_RelicEnum id) => _usedRelics.Contains(id);
+    internal void MarkRelicUsed(E_RelicEnum id) => _usedRelics.Add(id);
+
+    internal bool ResetUsedRelics()
+    {
+        if (_usedRelics.Count == 0) return false;
+        _usedRelics.Clear();
+        return true;
+    }
+
     /// <summary>当前接龙次数（本局 A-K 顺子收集次数）</summary>
     public int straightCount;
 
@@ -47,6 +60,7 @@ public class CardsStore : StoreBase<CardsStore>
         }
 
         pockets.Clear();
+        ResetUsedRelics();
         for (int i = 0; i < pocketCount; i++)
         {
             pockets.Add(null);
@@ -58,6 +72,7 @@ public class CardsStore : StoreBase<CardsStore>
         drawPile.Clear();
         discardPile.Clear();
         pockets.Clear();
+        ResetUsedRelics();
         columns.Clear();
     }
 

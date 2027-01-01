@@ -42,6 +42,11 @@ namespace SpiderCard.Table
         }
         public void Dispose()
         {
+            if (_eyeInk)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(_eyeInk);
+                else UnityEngine.Object.DestroyImmediate(_eyeInk);
+            }
             if (Application.isPlaying) UnityEngine.Object.Destroy(_mat);
             else UnityEngine.Object.DestroyImmediate(_mat);
         }

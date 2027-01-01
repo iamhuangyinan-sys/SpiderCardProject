@@ -62,9 +62,11 @@ public static class CardTipHelper
 
         // ===== 2. 花色（配表 2xx）=====
 
-        // 多重花色
-        if (suits.Count > 1) AddTip(tips, E_CardTipEnum.MultiSuit);
-        if (suits.Contains(CardSuitConst.Transform))
+        // 牌面第二个位置的魔帽属于染线梭。正式染色后再显示多重花色说明。
+        if (suits.Count == 2 && suits[1] == CardSuitConst.Transform)
+            AddTip(tips, E_CardTipEnum.SuitTransform, CardFaceHelper.TransformSuitColor, "card_tip_desc_pending_dye");
+        else if (suits.Count > 1) AddTip(tips, E_CardTipEnum.MultiSuit);
+        else if (suits.Contains(CardSuitConst.Transform))
             AddTip(tips, E_CardTipEnum.SuitTransform, transformColor ?? CardFaceHelper.GetRankColor(suits));
 
         // 没有花色（跟谁都不是同花，不参与花色判断）
@@ -121,7 +123,8 @@ public static class CardTipHelper
     }
 
     /// <summary>按点数或花色提示的 Id 取文案和可选图标。</summary>
-    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type, Color? transformColor = null)
+    private static void AddTip(List<HoverTipData> tips, E_CardTipEnum type, Color? transformColor = null,
+        string descriptionId = null)
     {
         var cfg = ConfigHelper.Get<CardTipConfig>(((int)type).ToString());
         if (cfg != null)
@@ -129,7 +132,7 @@ public static class CardTipHelper
             // 魔帽用牌面白色印模着色，其他提示继续使用彩色印章。
             var res = CardResManager.Instance;
             var icon = transformColor.HasValue ? res.GetRankSprite(CardRankConst.Transform) : res.GetTipIcon(cfg.Id);
-            tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(cfg.Description),
+            tips.Add(new HoverTipData(LanguageHelper.Get(cfg.Name), LanguageHelper.Get(descriptionId ?? cfg.Description),
                 icon, transformColor, transformColor.HasValue ? CardFaceHelper.TransformHatScale : null));
         }
     }

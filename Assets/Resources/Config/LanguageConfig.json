@@ -134,6 +134,27 @@
     {"Id": "ui_settings_sound_effects", "Chinese": "音效", "English": "Sound Effects"},
     {"Id": "ui_settings_volume_percent", "Chinese": "{0}%", "English": "{0}%"},
     {"Id": "card_tip_name_203", "Chinese": "变换花色", "English": "Transform suit"},
-    {"Id": "card_tip_desc_203", "Chinese": "放到有主花色的牌上时，自身花色变为目标牌当前的主花色，本关内不再改变", "English": "When placed on a card with a main suit, this card takes on that suit for the rest of the level"}
+    {"Id": "card_tip_desc_203", "Chinese": "放到有主花色的牌上时，自身花色变为目标牌当前的主花色，本关内不再改变", "English": "When placed on a card with a main suit, this card takes on that suit for the rest of the level"},
+    {"Id": "title_draw_prefix", "Chinese": "发牌堆   <color=#FFDC90>前 {0} 张从左到右依次发出</color>，其余按花色和点数排列", "English": "Draw pile   <color=#FFDC90>The first {0} cards are dealt from left to right</color>, the rest are sorted by suit and rank"},
+    {"Id": "title_draw_ordered", "Chinese": "发牌堆   剩余 {0} 张从左到右依次发出", "English": "Draw pile   The remaining cards ({0}) are dealt from left to right"},
+    {"Id": "relic_name_10004", "Chinese": "猫眼石", "English": "Cat's Eye"},
+    {"Id": "relic_desc_10004", "Chinese": "每关开始时，获得 2 层窥视", "English": "Gain 2 charges of Peek at the start of each level"},
+    {"Id": "buff_name_10002", "Chinese": "窥视", "English": "Peek"},
+    {"Id": "buff_desc_10002", "Chinese": "激活后点选一列，查看最靠近明牌的 1 张暗牌，翻开前可随时查看", "English": "Select a column to peek at its next face-down card and check it anytime until it flips"},
+    {"Id": "tip_peek_no_target", "Chinese": "没有可以窥视的暗牌", "English": "No face-down cards left to peek at"},
+    {"Id": "tip_peek_select", "Chinese": "选择一列窥视，右键取消", "English": "Select a column to peek, right-click to cancel"},
+    {"Id": "console_add_relic", "Chinese": "加遗物", "English": "Add relic"},
+    {"Id": "relic_name_10005", "Chinese": "窄缝镜", "English": "Slit Lens"},
+    {"Id": "relic_desc_10005", "Chinese": "查看发牌堆时，前 3 张按发牌顺序展示", "English": "When you view the draw pile, the first 3 cards appear in deal order"},
+    {"Id": "relic_name_10006", "Chinese": "启明星", "English": "Morning Star"},
+    {"Id": "relic_desc_10006", "Chinese": "每关开局获得 1 次自由抓取", "English": "Gain 1 use of Free Grab at the start of each level"},
+    {"Id": "relic_name_10007", "Chinese": "缺齿梳", "English": "Chipped Comb"},
+    {"Id": "relic_desc_10007", "Chinese": "手动发牌时允许留 1 个空列", "English": "You can deal manually with 1 empty column"},
+    {"Id": "relic_name_10008", "Chinese": "染线梭", "English": "Dye Shuttle"},
+    {"Id": "relic_desc_10008", "Chinese": "每关首次将单花普通牌存入牌包时，为它加 1 个变换花色", "English": "The first single-suit regular card you put in any pocket each level gains 1 transforming suit"},
+    {"Id": "tip_deal_extra_empty_columns", "Chinese": "手动发牌时最多只能留 1 个空列", "English": "You can't deal manually with 2 or more empty columns"},
+    {"Id": "card_tip_desc_pending_dye", "Chinese": "按正常规则放到其他花色的牌上时，保留原花色，并加上目标牌的主花色，本关内不再改变", "English": "When placed normally on a card of a different suit, this card keeps its original suit and gains the target's main suit for the rest of the level"},
+    {"Id": "relic_name_10009", "Chinese": "蜡布手套", "English": "Waxed Gloves"},
+    {"Id": "relic_desc_10009", "Chinese": "每关可将 1 张带毒的牌放入空牌包", "English": "Once per level, you can put a poisoned card in an empty pocket"}
   ]
 }

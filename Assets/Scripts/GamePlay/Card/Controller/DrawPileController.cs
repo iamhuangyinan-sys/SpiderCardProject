@@ -18,7 +18,7 @@ public class DrawPileController : MonoBehaviour
     private void Update()
     {
         if (Mouse.current == null || _camera == null || _collider == null) return;
-        if (CardController.Dragging || !CardGameModule.Instance.CanCardInput) return;
+        if (CardController.Dragging || !CardGameModule.Instance.CanPileInput) return;
 
         if (Mouse.current.leftButton.wasPressedThisFrame && !Mouse.current.rightButton.wasPressedThisFrame)
         {

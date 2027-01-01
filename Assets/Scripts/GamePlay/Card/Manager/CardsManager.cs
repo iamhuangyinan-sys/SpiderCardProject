@@ -39,6 +39,36 @@ public class CardsManager : ManagerBase<CardsManager>
     /// <summary>是否正在一局对局中（发牌开始 → 收牌结算结束）</summary>
     public bool IsPlaying { get; private set; }
 
+    public void TogglePeek()
+    {
+        var buffs = BuffManager.Instance;
+        if (buffs.IsActivated(E_BuffEnum.Peek))
+        {
+            buffs.ToggleActivation(E_BuffEnum.Peek);
+            return;
+        }
+        if (!CardGameModule.Instance.CanPeek || CardController.Dragging) return;
+        for (int col = 0; col < CardsStore.Instance.columns.Count; col++)
+        {
+            if (CardRuleManager.Instance.PeekTarget(col) == null) continue;
+            if (buffs.ToggleActivation(E_BuffEnum.Peek))
+                TipHelper.Show(LanguageHelper.Get("tip_peek_select"));
+            return;
+        }
+        TipHelper.Show(LanguageHelper.Get("tip_peek_no_target"));
+    }
+
+    public CardData TryPeekColumn(int columnIndex)
+    {
+        var buffs = BuffManager.Instance;
+        if (!CardGameModule.Instance.CanPeek || CardController.Dragging ||
+            !buffs.IsActivated(E_BuffEnum.Peek)) return null;
+        var target = CardRuleManager.Instance.PeekTarget(columnIndex);
+        if (target == null || !buffs.TryConsume(E_BuffEnum.Peek)) return null;
+        target.isPeeked = true;
+        return target;
+    }
+
     protected override void OnDispose()
     {
         var mono = MonoManager.InstanceOrNull;
@@ -215,9 +245,11 @@ public class CardsManager : ManagerBase<CardsManager>
             return;
         }
 
-        if (!CardRuleManager.Instance.CanDeal())
+        var rules = CardRuleManager.Instance;
+        if (!rules.CanDeal())
         {
-            TipHelper.Show(LanguageHelper.Get("tip_deal_empty_column"));
+            TipHelper.Show(LanguageHelper.Get(rules.ManualDealEmptyColumnLimit > 0
+                ? "tip_deal_extra_empty_columns" : "tip_deal_empty_column"));
             return;
         }
 
@@ -284,6 +316,7 @@ public class CardsManager : ManagerBase<CardsManager>
     private void PlaceDealtCard(int columnIndex, CardData card, bool faceUp)
     {
         var store = CardsStore.Instance;
+        card.isPeeked = false;
         card.isFaceUp = faceUp;
 
         if (card.HasAttribute(E_CardAttributeEnum.Sunk))
@@ -304,6 +337,7 @@ public class CardsManager : ManagerBase<CardsManager>
     private void FlipCardUp(CardData card)
     {
         if (card == null || card.isFaceUp) return;
+        card.isPeeked = false;
         card.isFaceUp = true;
         EnqueueFlipSkill(card);
         EventManager.Instance.Dispatch<CardData>(E_EventEnum.OnCardChanged, card);
@@ -452,12 +486,9 @@ public class CardsManager : ManagerBase<CardsManager>
                 yield break;
             }
         }
-        else if (CheckAndDiscard(columnIndex))
-        {
-            // 回收技能：把堆顶的牌撑走后，这列可能才凑成顺子
-            // （后续含洗回交给顺子回收协程收尾）
-            yield break;
-        }
+
+        // 无论是技能回收还是接龙，露出的下一组都要继续检查。已达标时在上面直接收牌。
+        CheckAndDiscard(columnIndex);
     }
 
     /// <summary>
@@ -692,6 +723,7 @@ public class CardsManager : ManagerBase<CardsManager>
 
         IsSettling = false;
         IsPlaying = false;
+        if (store.ResetUsedRelics()) RelicManager.Instance.RefreshAvailability();
 
         // 收牌结束后发放金币，随后由场景入口展示选花色或选关界面。
         LevelManager.Instance.SettleCompletedLevel();
@@ -747,31 +779,26 @@ public class CardsManager : ManagerBase<CardsManager>
     public void MoveToPocket(CardData card, int pocketIndex)
     {
         var store = CardsStore.Instance;
-        if (!CardRuleManager.Instance.CanMoveToPocket(card, pocketIndex)) return;
+        var rules = CardRuleManager.Instance;
+        if (IsSettling || !rules.CanMoveToPocket(card, pocketIndex)) return;
+        int fromColumn = rules.FindColumnIndex(card);
+        if (fromColumn < 0) return;
+        var column = store.columns[fromColumn];
+        if (column[^1] != card) return;
 
-        // 从原列移除
-        int fromColumn = CardRuleManager.Instance.FindColumnIndex(card);
-        if (fromColumn >= 0)
-        {
-            store.columns[fromColumn].Remove(card);
-        }
-
-        card.isFaceUp = true;
+        column.RemoveAt(column.Count - 1);
         store.pockets[pocketIndex] = card;
 
-        if (fromColumn >= 0)
-        {
-            // 先整列重建（原列新顶牌此时仍是背面）
-            EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, fromColumn);
+        // 毒属性保留。符合染色条件的毒牌能同时触发两件遗物，合并刷新一次。
+        bool usedGloves = card.HasAttribute(E_CardAttributeEnum.Poison);
+        bool usedShuttle = rules.CanUsePocketRelic(E_RelicEnum.DyeShuttle) && card.TryPrepareDye();
+        if (usedGloves) store.MarkRelicUsed(E_RelicEnum.WaxedGloves);
+        if (usedShuttle) store.MarkRelicUsed(E_RelicEnum.DyeShuttle);
+        if (usedGloves || usedShuttle) RelicManager.Instance.RefreshAvailability();
 
-            // 原列新顶牌若为反面，播放翻牌动画
-            var fromCol = store.columns[fromColumn];
-            if (fromCol.Count > 0)
-            {
-                FlipCardUp(fromCol[fromCol.Count - 1]);
-            }
-        }
+        EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, fromColumn);
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, pocketIndex);
+        if (!CheckAndDiscard(fromColumn) && column.Count > 0) FlipCardUp(column[^1]);
     }
 
     /// <summary>从牌包把牌移到目标列</summary>
@@ -1004,15 +1031,17 @@ public class CardsManager : ManagerBase<CardsManager>
 
     // ==================== 牌堆展示 ====================
 
-    /// <summary>取发牌堆展示副本，按花色分组，组内按点数（A→K）排列</summary>
-    public List<CardData> GetDrawPileCards()
+    /// <summary>保留可预知的前几张发牌顺序，只对其余牌的展示副本按花色和点数排序。</summary>
+    public List<CardData> GetDrawPileCards(out int orderedPrefix)
     {
+        // Stack 的枚举顺序与实际 Pop 顺序一致，沉底牌也占一次发牌位置。
         var list = new List<CardData>(CardsStore.Instance.drawPile);
-        list.Sort((a, b) =>
+        orderedPrefix = RelicManager.Instance.Has(E_RelicEnum.SlitLens) ? Mathf.Min(3, list.Count) : 0;
+        list.Sort(orderedPrefix, list.Count - orderedPrefix, Comparer<CardData>.Create((a, b) =>
         {
             int bySuit = CardSuitConst.SortKey(a.suits).CompareTo(CardSuitConst.SortKey(b.suits));
             return bySuit != 0 ? bySuit : MinRank(a).CompareTo(MinRank(b));
-        });
+        }));
 
         return list;
     }

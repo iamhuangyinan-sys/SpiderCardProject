@@ -40,6 +40,8 @@ public static class ConsoleCommandRegistry
 
         // coin <数量> —— 增加金币（调试用，商店里也能加）
         cmd.Register("coin *", CmdAddCoin, "增加金币（* = 数量，如 coin 60）");
+        cmd.Register("add relic *", CmdAddRelic, "为本局添加遗物（* = 遗物 ID，如 add relic 10004）");
+        cmd.Register("add relic", CmdAddRelic, "查看添加遗物的用法");
 
         // ===== 示例（后续按需开启）=====
         // cmd.Register("card add *", CmdCardAdd, "向场上添加一张牌（* = 牌 id）");
@@ -126,6 +128,21 @@ public static class ConsoleCommandRegistry
 
         RunManager.Instance.AddCoin(amount);
         return $"已增加金币：{amount}（当前 {RunManager.Instance.Coin}）";
+    }
+
+    private static string CmdAddRelic(string[] args)
+    {
+        if (args.Length < 3) return "执行失败：用法为 add relic <id>（如 add relic 10004）";
+        if (!RelicHelper.TryGetId(args[2], out var id)) return $"执行失败：遗物 ID 无效（{args[2]}）";
+        if (!CardGameEntry.IsInCardScene || !RunManager.Instance.HasStarted) return "执行失败：请先开始或继续一局游戏";
+        if (CardsManager.Instance.IsSettling) return "执行失败：正在结算收牌";
+
+        string name = LanguageHelper.Get(RelicHelper.GetConfig(id).Name);
+        var relics = RelicManager.Instance;
+        if (relics.Has(id)) return $"执行失败：已持有遗物 {name}（{args[2]}）";
+        return relics.TryGrant(id)
+            ? $"已添加遗物：{name}（{args[2]}）"
+            : $"执行失败：无法添加遗物 {name}（{args[2]}）";
     }
 }
 #endif

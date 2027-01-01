@@ -210,11 +210,6 @@ namespace SpiderCard.Table
                 _material.SetTexture("_Grain",grain);
                 _material.SetFloat("_Extent",scale);
                 _material.SetFloat("_Screen",felt ? 1 : 0);
-                if (_kind == Kind.Stock || _kind == Kind.Waste)
-                {
-                    var eye = TablePainter.PileEyeCenter;
-                    _material.SetVector("_PileEye",new Vector4(eye.x,-eye.y,TablePainter.PileEyeRadius,0));
-                }
                 _motion.Apply(_material,_pose);
                 _dirty = true;
             }
@@ -229,7 +224,7 @@ namespace SpiderCard.Table
                     if (_material) _motion.Apply(_material,_pose);
                 }
                 _def = def;
-                _suits = view.data?.displaySuits ?? def.suits;
+                _suits = view.data?.FaceSuits ?? def.suits;
                 _ranks = view.data?.displayRanks ?? def.ranks;
                 _attributes.Clear();
                 if (attributes != null)
@@ -295,9 +290,17 @@ namespace SpiderCard.Table
                 bool down = pile && count != _count && _count >= 0;
                 if (pile)
                 {
-                    bool inspect = _eye && _eye.IsHovering;
-                    over = inspect || (_hover && _hover.IsHovering);
-                    float light = Mathf.MoveTowards(_eyeLight, inspect ? 1f : 0f, Time.unscaledDeltaTime * 9f);
+                    bool hasCards = count > 0;
+                    if (hasCards != (_count > 0))
+                    {
+                        // 仅有查看按钮时才遮住其下方的牌边反光。
+                        var eye = TablePainter.PileEyeCenter;
+                        _material.SetVector("_PileEye", hasCards
+                            ? new Vector4(eye.x,-eye.y,TablePainter.PileEyeRadius,0) : Vector4.zero);
+                    }
+                    bool inspect = hasCards && _eye && _eye.IsHovering;
+                    over = hasCards && (inspect || (_hover && _hover.IsHovering));
+                    float light = hasCards ? Mathf.MoveTowards(_eyeLight, inspect ? 1f : 0f, Time.unscaledDeltaTime * 9f) : 0f;
                     if (_eyeLight != light) _dirty = true;
                     _eyeLight = light;
                 }
@@ -332,6 +335,12 @@ namespace SpiderCard.Table
                     _pose = new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom);
                     if (_material) _motion.Apply(_material,_pose);
                 }
+                // 悬浮只更新实例姿态，牌面和投影无需逐帧重新印刷。
+                if (view && view.PeekPose is Vector4 pose)
+                {
+                    _pose = pose;
+                    if (_material) _motion.Apply(_material, _pose);
+                }
                 batch?.Add(_sprite,_slice,_pose,_motion);
                 bool cached = batch != null ? batch.IsPrinted(_slice) : _texture.IsCreated();
                 // 列槽和暂存槽的印刷与位置无关，悬停、目标描边等仍是独立的实例参数。
@@ -351,7 +360,7 @@ namespace SpiderCard.Table
                     case Kind.Column: painter.DrawSlot(targetTexture,_kind == Kind.Pocket); break;
                     case Kind.Stock:
                     case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination,_eyeLight); break;
-                    default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination); break;
+                    default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination,view); break;
                 }
                 if (batch != null) batch.Store(_slice);
                 else if (_dirty) _sprite.sharedMaterial = _material;

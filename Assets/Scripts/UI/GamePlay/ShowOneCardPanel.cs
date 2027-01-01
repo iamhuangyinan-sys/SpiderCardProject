@@ -64,7 +64,7 @@ public partial class ShowOneCardPanel : NormalPanel, ISceneInputBlockPanel
         if (card == null || !card.isFaceUp || !card.def.IsValid) return;
 
         var face = CardFaceHelper.Build(card);
-        UIManager.Instance.Show<ShowOneCardPanel>(p => p.SetupSingle(card.def, card.attributes, true, face));
+        UIManager.Instance.Show<ShowOneCardPanel>(p => p.SetupSingle(card.PreviewDef, card.attributes, true, face));
     }
 
     /// <summary>

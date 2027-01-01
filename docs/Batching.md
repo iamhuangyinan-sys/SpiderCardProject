@@ -22,13 +22,14 @@
 
 ### 静态图集的收录范围
 
-当前三张图集随包构建，均关闭旋转和紧密打包。下表路径相对项目根目录。**目录项会收录其中符合条件的新 Sprite，逐项加入的图片不会带入同目录的其他图片。**
+当前四张图集随包构建，均关闭旋转和紧密打包。下表路径相对项目根目录。**目录项会收录其中符合条件的新 Sprite，逐项加入的图片不会带入同目录的其他图片。**
 
 | 图集 | 目录项 | 逐项加入 | 当前设置 |
 | --- | --- | --- | --- |
 | [CommonUI](../Assets/ArtRes/Atlases/CommonUI.spriteatlasv2) | `Assets/ArtRes/Common/` | `Assets/ArtRes/Icon/` 的 ArrowIcon、BuildIcon、CopyIcon、LevelIcon、SettingIcon，以及 `Assets/ArtRes/Img/Cards/` 的 cardShadow、cardGlow | 最大 1024，双线性，无 mip，间距 4 |
 | [CardSymbols](../Assets/ArtRes/Atlases/CardSymbols.spriteatlasv2) | `Assets/Resources/GamePlay/Card/Rank/` 和 `Suit/` 两个同级目录 | 无 | 最大 1024，三线性，有 mip，间距 8 |
 | [BuildCards](../Assets/ArtRes/Atlases/BuildCards.spriteatlasv2) | `Assets/Resources/GamePlay/CardBuild/Illustrated/` | 无 | 最大 4096，三线性，有 mip，间距 8 |
+| [RelicBuff](../Assets/ArtRes/Atlases/RelicBuff.spriteatlasv2) | `Assets/Resources/GamePlay/Relic/` 和 `Assets/Resources/GamePlay/Buff/` | 无 | 最大 2048，三线性，有 mip，间距 8 |
 
 1. **先检查 UV。** 标准 Image 可以使用图集子区域。[SoftButton](../Assets/ArtRes/Img/Buttons/SoftButton.shader) 依赖以 0.5 为中心的坐标和偏移采样，[StudySurface](../Assets/Resources/GamePlay/Card/Table/StudySurface.shader) 的精灵路径依赖完整 UV。保留相应按钮图、牌底和槽位的独立采样。不要把整个 `Icon/`、`Card/Bg/` 或 `Card/Table/` 直接加入图集。需要完整 UV 的新图应放在自动收录目录外，或先实现并验证局部坐标和边缘采样。
 2. **选复用组。** 优先合并同屏出现、过滤方式和色彩空间相容的资源。核对 Sprite 类型、切片、边框、像素密度、透明边缘和压缩。替换时保持现有 GUID 与引用。新增 `Icon/` 下的普通控件图标，确认适用后将该图片单独加入 CommonUI。新增类别牌放进 Illustrated 后验证目录收录即可。
@@ -36,6 +37,8 @@
 4. **保留加载约定。** CardSymbols 的 Rank 和 Suit 有同名的 `none`、`random`，继续按完整资源路径加载。[TablePainter](../Assets/Scripts/GamePlay/Card/View/Table/TablePainter.cs) 还会读取原始 Texture2D。新增图集或扩页时记录实际尺寸、格式和页数，检查构建报告中 Resources 原图与图集并存的占用。
 
 ### 动态绘制与排序
+
+- **本关已用的遗物**仍采样 RelicBuff 图集。顶栏由 [RelicResManager](../Assets/Scripts/GamePlay/Relic/RelicResManager.cs) 共享一份 [SpentRelic](../Assets/Resources/GamePlay/SpentRelic.shader) 灰度材质，避免另存灰色图片。彩色和灰色材质需要分开提交，复测时比较使用前、用完和过关恢复后的静止帧。详情、阴影和点击沿用原路径。
 
 - **UI 合批**需要同页图片共用兼容的材质和裁剪状态。先检查 Canvas 边界、重叠控件、Mask、RectMask2D 和材质实例。保持点击、悬停、裁剪及显示顺序。每页可容纳 15 张小牌。主菜单交互牌需要独立光照，单牌详情需要高清纹理，两者沿用独立路径。滚动、重绑、关闭和返回时检查串图、残影和资源释放。
 - **场上新牌面**尽量接入现有印刷层。位置、色调、光照等差异通过实例参数传递，保留 [CardBatch](../Assets/Resources/GamePlay/Card/Table/CardBatch.mat) 的 GPU Instancing 开关。印刷层和屏幕显示分别计数，避免为每张普通牌额外创建常驻材质或 RenderTexture。新增会与纸牌穿插的独立渲染器时，检查 `BreakAt` 分界和实际 `sortingOrder`，让上层牌继续通过 SpriteRenderer 排序。保留不支持纹理数组、复制或实例化时的回退。

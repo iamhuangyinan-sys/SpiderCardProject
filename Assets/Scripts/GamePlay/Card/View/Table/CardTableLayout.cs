@@ -138,11 +138,11 @@ internal sealed class CardColumnLayout
             else
             {
                 faceRows++;
-                if (printed && card.def.IsValid && SpiderCard.Table.TablePainter.CanPrint(card.def,card.suits,card.ranks))
+                if (printed && card.def.IsValid && SpiderCard.Table.TablePainter.CanPrint(card.def,card.FaceSuits,card.ranks))
                 {
                     var (ribbons, stamps, doubled) = CardResManager.Instance.PrintCatalog.Header(
                         card.def, card.attributes, filterHidden:true);
-                    var header = new CardHeaderLayout(card.ranks.Count,card.suits.Count,ribbons,stamps,doubled);
+                    var header = new CardHeaderLayout(card.ranks.Count,card.FaceSuits.Count,ribbons,stamps,doubled);
                     row.Natural = header.Height;
                     row.Minimum = 30;
                 }

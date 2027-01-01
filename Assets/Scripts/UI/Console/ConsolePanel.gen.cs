@@ -22,7 +22,9 @@ public partial class ConsolePanel
         public Button btnAddCoin;
         public TMP_InputField iptAddCoin;
         public Toggle togTest;
-        public Button btnClose;
         public AddCardModule modAddCard;
+        public Button btnClose;
+        public Button btnAddRelic;
+        public TMP_Dropdown drpRelic;
     }
 }

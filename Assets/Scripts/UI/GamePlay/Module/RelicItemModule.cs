@@ -16,6 +16,9 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
         _config = RelicHelper.GetConfig(state.Id);
         var sprite = RelicResManager.Instance.GetIcon(state.Id);
         comps.imgIcon.sprite = comps.imgShadow.sprite = sprite;
+        // 只灰显图标，保留悬停和详情按钮，重新绑定时恢复原色。
+        comps.imgIcon.material = CardsStore.Instance.IsRelicUsed(state.Id)
+            ? RelicResManager.Instance.SpentIcon : null;
         comps.imgIcon.enabled = comps.imgShadow.enabled = sprite != null;
 
         bool showCount = _config?.IsCount == true;

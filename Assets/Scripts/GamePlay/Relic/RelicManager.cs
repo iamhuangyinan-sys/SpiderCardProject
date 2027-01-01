@@ -17,6 +17,36 @@ public class RelicManager : ManagerBase<RelicManager>
 
     public bool Has(E_RelicEnum id) => FindIndex(id) >= 0;
 
+    // 使用次数只属于当前牌桌。刷新遗物栏，不写入整局持有状态。
+    internal void RefreshAvailability() => NotifyChanged();
+
+    /// <summary>局中获得遗物。已开桌时当场领一次本关效果，读档不走这个入口。</summary>
+    public bool TryGrant(E_RelicEnum id)
+    {
+        if (!RunManager.Instance.HasStarted || CardsManager.Instance.IsSettling || !Add(id)) return false;
+        if (CardsManager.Instance.IsPlaying) ApplyLevelBonus(id);
+        CardGameModule.Instance.SaveRun();
+        return true;
+    }
+
+    internal void ApplyLevelBonuses()
+    {
+        foreach (var relic in Relics) ApplyLevelBonus(relic.Id);
+    }
+
+    private static void ApplyLevelBonus(E_RelicEnum id)
+    {
+        switch (id)
+        {
+            case E_RelicEnum.CatEye:
+                BuffManager.Instance.Add(E_BuffEnum.Peek, 2);
+                break;
+            case E_RelicEnum.MorningStar:
+                BuffManager.Instance.Add(E_BuffEnum.FreeDrag);
+                break;
+        }
+    }
+
     public int GetCount(E_RelicEnum id)
     {
         int index = FindIndex(id);

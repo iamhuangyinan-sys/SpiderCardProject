@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExitHandler
 {
     [SerializeField, Tooltip("提示框首选方向，空间不足时自动换方向")]
-    private E_TipDirection tipDirection = E_TipDirection.Left;
+    private E_TipDirection tipDirection = E_TipDirection.Down;
 
     [SerializeField, Min(0f), Tooltip("提示框额外间距，Canvas 单位")]
     private float tipExtraGap = 0f;
@@ -61,7 +61,9 @@ public partial class BuffItem : BaseListItem, IPointerEnterHandler, IPointerExit
 
     private void ToggleActivation()
     {
-        if (_config?.CanActivate == true) BuffManager.Instance.ToggleActivation(_id);
+        if (_config?.CanActivate != true) return;
+        if (_id == E_BuffEnum.Peek) CardsManager.Instance.TogglePeek();
+        else BuffManager.Instance.ToggleActivation(_id);
     }
 
     public void OnPointerEnter(PointerEventData eventData)

@@ -16,6 +16,9 @@ public class CardData
     /// <summary>是否正面朝上（false = 牌背朝上）</summary>
     public bool isFaceUp;
 
+    /// <summary>本关已窥视。只跟随这一张暗牌，复制牌定义时不继承。</summary>
+    public bool isPeeked;
+
     /// <summary>
     /// 属性列表（枚举值就是配表 CardAttributeConfig 的主键）：
     ///   空        = 没有任何属性
@@ -46,6 +49,33 @@ public class CardData
     /// <summary>最近一次解析出来的「显示用」点数（同 displaySuits）</summary>
     public IReadOnlyList<int> displayRanks;
 
+    // 染线梭的魔帽只占一个印刷位置，尚未染上的花色不参与连接、收牌和复制。
+    private List<int> _pendingDyeSuits;
+    public bool HasPendingDye => _pendingDyeSuits != null;
+    internal IReadOnlyList<int> FaceSuits => _pendingDyeSuits ?? displaySuits ?? suits;
+
+    /// <summary>供牌堆、窥视及详情显示的副本。不要传回建牌或存档。</summary>
+    internal CardDef PreviewDef
+    {
+        get
+        {
+            var preview = def;
+            if (HasPendingDye) preview.suits = _pendingDyeSuits;
+            return preview;
+        }
+    }
+
+    internal bool TryPrepareDye()
+    {
+        if (HasPendingDye || suits.Count != 1 || !CardSuitConst.IsStandard(suits[0]) ||
+            ranks.Count != 1 || ranks[0] is < 1 or > 13 ||
+            placeSkill != E_PlaceSkillEnum.None || flipSkill != E_FlipSkillEnum.None)
+            return false;
+
+        _pendingDyeSuits = new List<int> { suits[0], CardSuitConst.Transform };
+        return true;
+    }
+
     /// <summary>落牌成功后只更新本关这张牌，未变换的维度保留原来的主值。</summary>
     public void ApplyTransformation(int? rank, int? suit)
     {
@@ -56,7 +86,14 @@ public class CardData
         }
         if (suit.HasValue)
         {
-            def.suits = new List<int> { suit.Value };
+            if (HasPendingDye)
+            {
+                if (!CardSuitConst.IsStandard(suit.Value) || suits.Contains(suit.Value)) return;
+                def.suits = new List<int> { suits[0], suit.Value };
+                def.suits.Sort(); // 保持 CardDef 的花色规范顺序，主花色仍由目标列对齐。
+                _pendingDyeSuits = null;
+            }
+            else def.suits = new List<int> { suit.Value };
             displaySuits = null;
         }
     }
@@ -93,6 +130,7 @@ public class CardData
         if (other == null) return;
 
         def = other.def.Clone();
+        _pendingDyeSuits = null;
         attributes = new List<E_CardAttributeEnum>(other.attributes);
 
         // 牌面换了（花色 / 点数 / 技能都变），旧的显示用值是上一张牌的，作废重算

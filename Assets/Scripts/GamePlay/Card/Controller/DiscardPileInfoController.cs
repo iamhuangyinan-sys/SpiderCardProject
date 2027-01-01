@@ -21,7 +21,7 @@ public class DiscardPileInfoController : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null || !(mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)
-            || CardController.Dragging || !CardGameModule.Instance.CanCardInput) return;
+            || CardController.Dragging || !CardGameModule.Instance.CanPileInput) return;
 
         // 整叠牌和眼睛共用同一处悬停与点击判定。
         if (!_eye || !_eye.Contains(mouse.position.ReadValue())) return;

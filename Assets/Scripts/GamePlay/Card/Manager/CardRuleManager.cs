@@ -14,6 +14,19 @@ using Framework.Mgr;
 /// </summary>
 public class CardRuleManager : ManagerBase<CardRuleManager>
 {
+    internal static int NextHiddenRow(List<CardData> column) => column.FindLastIndex(card => !card.isFaceUp);
+
+    /// <summary>只返回下一张会翻开的暗牌。已看过时不能越过它继续看更深一层。</summary>
+    public CardData PeekTarget(int columnIndex)
+    {
+        var columns = CardsStore.Instance.columns;
+        if ((uint)columnIndex >= (uint)columns.Count) return null;
+        var column = columns[columnIndex];
+        int row = NextHiddenRow(column);
+        if (row < 0 || row + 1 >= column.Count || column[row].isPeeked) return null;
+        return column[row];
+    }
+
     /// <summary>判断某张牌能否作为锚点被拖起（必须正面朝上）</summary>
     public bool CanDrag(CardData anchor)
     {
@@ -148,8 +161,9 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (targetColumn.Count == 0) return true;   // 空列：任何牌都能放
 
         var top = targetColumn[targetColumn.Count - 1];
-        int? newSuit = top.isFaceUp && anchor.suits.Contains(CardSuitConst.Transform)
+        int? newSuit = top.isFaceUp && (anchor.HasPendingDye || anchor.suits.Contains(CardSuitConst.Transform))
             ? CardDisplayHelper.EffectiveSuit(top.displaySuits ?? top.suits) : null;
+        if (anchor.HasPendingDye && newSuit.HasValue && anchor.suits.Contains(newSuit.Value)) newSuit = null;
         bool container = top.HasAttribute(E_CardAttributeEnum.Container);
         if (HasRankValue(anchor, CardRankConst.Transform))
         {
@@ -157,12 +171,17 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
             if (topRank is >= 2 and <= 13) transformedRank = topRank.Value - 1;
             if (!transformedRank.HasValue && !container) return false;
         }
-        else if (!container && !HasRankValue(anchor, CardRankConst.Wild))
+        else if (!HasRankValue(anchor, CardRankConst.Wild))
         {
             // 蜘蛛要求同花，主动落下的变换花色按即将获得的主花色匹配。
             bool rankIgnored = HasRankValue(anchor, CardRankConst.Ignore) || HasRankValue(top, CardRankConst.Ignore);
-            if (rankIgnored && !newSuit.HasValue && !HasCommonSuit(anchor, top)) return false;
-            if (!RankLinks(top, anchor)) return false;
+            bool suitAllowed = !rankIgnored || newSuit.HasValue || HasCommonSuit(anchor, top);
+            if (!suitAllowed || !RankLinks(top, anchor))
+            {
+                if (!container) return false;
+                // 只靠容器落下时，染线梭保留待染位置。普通变换牌仍按原规则变色。
+                if (anchor.HasPendingDye) newSuit = null;
+            }
         }
 
         transformedSuit = newSuit;
@@ -180,13 +199,18 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         return -1;
     }
 
-    /// <summary>判断当前能否从发牌堆发牌（存在空列则不能发）</summary>
+    /// <summary>只约束手动发牌，缺齿梳每轮都可留一个空列。</summary>
+    public int ManualDealEmptyColumnLimit => RelicManager.Instance.Has(E_RelicEnum.ChippedComb) ? 1 : 0;
+
     public bool CanDeal()
     {
-        var columns = CardsStore.Instance.columns;
-        foreach (var column in columns)
+        var store = CardsStore.Instance;
+        if (store.drawPile.Count == 0) return false;
+        int limit = ManualDealEmptyColumnLimit;
+        int empty = 0;
+        foreach (var column in store.columns)
         {
-            if (column.Count == 0) return false;
+            if (column.Count == 0 && ++empty > limit) return false;
         }
         return true;
     }
@@ -237,17 +261,19 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         return true;
     }
 
-    /// <summary>判断能否把某张牌移到指定牌包（单张即可，且该牌包为空、且牌不带「毒」）</summary>
+    internal bool CanUsePocketRelic(E_RelicEnum id) =>
+        !CardsStore.Instance.IsRelicUsed(id) && RelicManager.Instance.Has(id);
+
+    internal bool PoisonBlocksPocket(CardData card) =>
+        card.HasAttribute(E_CardAttributeEnum.Poison) && !CanUsePocketRelic(E_RelicEnum.WaxedGloves);
+
+    /// <summary>只预判单张明牌能否入空包。蜡布手套只豁免毒，实际存入时才扣次。</summary>
     public bool CanMoveToPocket(CardData card, int pocketIndex)
     {
-        if (card == null) return false;
+        if (!CanDrag(card)) return false;
         var pockets = CardsStore.Instance.pockets;
         if (pocketIndex < 0 || pocketIndex >= pockets.Count) return false;
-
-        // 毒：不能放入额外牌包（全部「放入牌包」都走这里，所以只挡一次）
-        if (card.HasAttribute(E_CardAttributeEnum.Poison)) return false;
-
-        return pockets[pocketIndex] == null;
+        return pockets[pocketIndex] == null && !PoisonBlocksPocket(card);
     }
 
     /// <summary>判断能否从牌包把牌移到目标列（复用单张牌移到列的规则）</summary>

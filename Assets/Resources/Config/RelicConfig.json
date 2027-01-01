@@ -2,6 +2,12 @@
   "items": [
     {"Id": "10001", "Name": "relic_name_10001", "Description": "relic_desc_10001", "Icon": "spider", "IsCount": false},
     {"Id": "10002", "Name": "relic_name_10002", "Description": "relic_desc_10002", "Icon": "multipleRank", "IsCount": false},
-    {"Id": "10003", "Name": "relic_name_10003", "Description": "relic_desc_10003", "Icon": "multipleSuit", "IsCount": false}
+    {"Id": "10003", "Name": "relic_name_10003", "Description": "relic_desc_10003", "Icon": "multipleSuit", "IsCount": false},
+    {"Id": "10004", "Name": "relic_name_10004", "Description": "relic_desc_10004", "Icon": "catEye", "IsCount": false},
+    {"Id": "10005", "Name": "relic_name_10005", "Description": "relic_desc_10005", "Icon": "slitLens", "IsCount": false},
+    {"Id": "10006", "Name": "relic_name_10006", "Description": "relic_desc_10006", "Icon": "morningStar", "IsCount": false},
+    {"Id": "10007", "Name": "relic_name_10007", "Description": "relic_desc_10007", "Icon": "chippedComb", "IsCount": false},
+    {"Id": "10008", "Name": "relic_name_10008", "Description": "relic_desc_10008", "Icon": "dyeShuttle", "IsCount": false},
+    {"Id": "10009", "Name": "relic_name_10009", "Description": "relic_desc_10009", "Icon": "waxedGloves", "IsCount": false}
   ]
 }

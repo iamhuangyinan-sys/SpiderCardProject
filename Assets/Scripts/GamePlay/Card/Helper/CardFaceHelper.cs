@@ -31,6 +31,7 @@ public class CardFace
 
     /// <summary>其余花色 → 图标行（素材不存在的已跳过）</summary>
     public readonly List<Sprite> ExtraSuits = new();
+    public Color ExtraSuitColor = Color.white;
 
     /// <summary>主点数（没有可显示的点数 = null）</summary>
     public Sprite MainRank;
@@ -60,7 +61,7 @@ public static class CardFaceHelper
     private static readonly Color HeartsRankColor = new Color32(201, 63, 63, 255);
     private static readonly Color ClubsRankColor = new Color32(12, 43, 95, 255);
     private static readonly Color DiamondsRankColor = new Color32(191, 77, 42, 255);
-    private static readonly Color TransformSuitColor = new Color32(136, 74, 35, 255);
+    internal static readonly Color TransformSuitColor = new Color32(136, 74, 35, 255);
 
     /// <summary>该属性是否在牌桌和局内牌堆中显示</summary>
     public static bool IsAttributeVisibleInGame(E_CardAttributeEnum attribute)
@@ -104,11 +105,11 @@ public static class CardFaceHelper
     /// <summary>按场上牌的显示顺序计算牌面，缺图时沿用牌桌的原始牌面回退规则。</summary>
     public static CardFace Build(CardData card)
     {
-        var suits = card.displaySuits ?? card.suits;
+        var suits = card.FaceSuits;
         var ranks = card.displayRanks ?? card.ranks;
         var face = Build(card.def, suits, ranks);
         // 变换牌在变换前没有普通牌心，详情仍需保留另一项对齐后的主值。
-        if (face.Face == null && (suits != card.suits || ranks != card.ranks) &&
+        if (face.Face == null && !card.HasPendingDye && (suits != card.suits || ranks != card.ranks) &&
             card.suits?.Contains(CardSuitConst.Transform) != true && card.ranks?.Contains(CardRankConst.Transform) != true)
             return Build(card.def, card.suits, card.ranks);
 
@@ -134,6 +135,7 @@ public static class CardFaceHelper
 
             for (int i = 1; i < suitCount; i++)
             {
+                if (suits[i] == CardSuitConst.Transform) face.ExtraSuitColor = TransformSuitColor;
                 var sprite = res.GetSuitSprite(suits[i]);
                 if (sprite != null) face.ExtraSuits.Add(sprite);   // 素材缺失就当没这个花色
             }

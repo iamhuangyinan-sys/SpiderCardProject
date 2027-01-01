@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpiderCard 遗物设计与验收"
+  short_description: "从网页想法和修改到 Unity 预览、接入、控制台测试与留场验收"
+  default_prompt: "用 $spidercard-relic 处理我选中的遗物想法，接入后在 Unity 里测试并留给我验收。"

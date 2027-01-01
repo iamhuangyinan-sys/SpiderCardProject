@@ -1,5 +1,6 @@
 ﻿{
   "items": [
-    {"Id": "10001", "Name": "buff_name_10001", "Description": "buff_desc_10001", "Icon": "freeDrag", "IsCount": true, "CanActivate": true}
+    {"Id": "10001", "Name": "buff_name_10001", "Description": "buff_desc_10001", "Icon": "freeDrag", "IsCount": true, "CanActivate": true},
+    {"Id": "10002", "Name": "buff_name_10002", "Description": "buff_desc_10002", "Icon": "peek", "IsCount": true, "CanActivate": true}
   ]
 }
