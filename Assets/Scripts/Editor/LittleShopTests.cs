@@ -14,13 +14,15 @@ public class LittleShopTests
     public void FourLeafTrayOnlyExtendsCombatRewards(E_LevelTypeEnum type, string eventId, bool ownTray, int count)
     {
         var shop = LittleShopManager.Instance;
-        var levels = LevelStore.Instance.allLevels;
+        var levels = LevelStore.Instance;
         var relics = RelicManager.Instance;
         const E_RelicEnum tray = E_RelicEnum.FourLeafTray;
         Assert.IsFalse(Application.isPlaying || RunManager.Instance.HasStarted || shop.IsPending || relics.Has(tray));
         Assert.IsEmpty(shop.Goods);
-        var level = new RunLevelData { Id = "test-reward", LevelType = (int)type, RandomEventId = eventId };
-        levels.Add(level.Id, level);
+        Assert.IsNull(levels.map);
+        var level = new RunLevelData { Id = "01030101", LevelType = (int)type, RandomEventId = eventId };
+        levels.allLevels.Add(level.Id, level);
+        levels.map = new RunMapData { seed = -415 };
         try
         {
             if (ownTray) Assert.IsTrue(relics.Add(tray));
@@ -40,12 +42,19 @@ public class LittleShopTests
             shop.Prepare(level.Id);
             CollectionAssert.AreEqual(offered, shop.Goods.Select(g => (g.def, g.FinalPrice)));
             Assert.IsFalse(shop.TryBuy(count));
+
+            // 从同一个节点重新生成，去掉第四格时前三个选项也应完全一致。
+            shop.ResetForNewRun();
+            if (ownTray) Assert.IsTrue(relics.Remove(tray));
+            shop.Prepare(level.Id);
+            CollectionAssert.AreEqual(offered.Take(3), shop.Goods.Select(g => (g.def, g.FinalPrice)));
         }
         finally
         {
             shop.ResetForNewRun();
-            levels.Remove(level.Id);
-            if (ownTray) relics.Remove(tray);
+            levels.allLevels.Remove(level.Id);
+            levels.map = null;
+            if (ownTray && relics.Has(tray)) relics.Remove(tray);
         }
     }
 }

@@ -8,17 +8,17 @@ using UnityEngine;
 /// </summary>
 public static class LevelEventRegistry
 {
-    public delegate IEnumerator LevelEventRoutine();
+    public delegate IEnumerator LevelEventRoutine(CardTableRandom random);
 
     private static readonly Dictionary<int, LevelEventRoutine> Routines = new()
     {
-        { 10001, () => WashIn("210007", 1) },
-        { 20001, () => WashIn("710001", 2) },
-        { 20002, () => WashIn("710001", 3) },
-        { 20003, () => WashIn("710002", 3) },
-        { 30001, () => WashIn("710011", 1) },
-        { 30002, () => WashIn("710011", 2) },
-        { 30003, () => WashIn("710011", 3) }
+        { 10001, random => WashIn("210007", 1, random) },
+        { 20001, random => WashIn("710001", 2, random) },
+        { 20002, random => WashIn("710001", 3, random) },
+        { 20003, random => WashIn("710002", 3, random) },
+        { 30001, random => WashIn("710011", 1, random) },
+        { 30002, random => WashIn("710011", 2, random) },
+        { 30003, random => WashIn("710011", 3, random) }
     };
 
     public static bool HasHandler(int eventId) => Routines.ContainsKey(eventId);
@@ -32,12 +32,12 @@ public static class LevelEventRegistry
         return null;
     }
 
-    private static IEnumerator WashIn(string cardPresetId, int count)
+    private static IEnumerator WashIn(string cardPresetId, int count, CardTableRandom random)
     {
         var defs = new List<CardDef>(count);
         for (int i = 0; i < count; i++)
         {
-            if (!CardHelper.TryGetDef(cardPresetId, out var def, out _)) yield break;
+            if (!random.TryCreateEventCard(cardPresetId, out var def)) yield break;
             defs.Add(def);
         }
 

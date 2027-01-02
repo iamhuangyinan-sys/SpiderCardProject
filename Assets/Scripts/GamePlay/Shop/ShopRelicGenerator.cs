@@ -34,6 +34,7 @@ public static class ShopRelicGenerator
             if (entry.Value.Price > 0 && entry.Value.Weight > 0 && !excluded.Contains(entry.Key))
                 available.Add(entry.Key);
         }
+        available.Sort();
 
         var goods = new List<ShopRelicGoods>(SlotCount);
         while (goods.Count < SlotCount && available.Count > 0)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 internal static class AddCardRewardGenerator
 {
@@ -37,12 +38,12 @@ internal static class AddCardRewardGenerator
         if (!suit.HasValue && !type.HasValue) return false;
 
         var pool = new WeightedPool<CardPreSetConfig>();
-        foreach (var preset in CardHelper.GetAll())
+        foreach (var preset in CardHelper.GetAll().OrderBy(row => row.Id, StringComparer.Ordinal))
         {
             int weight = suit.HasValue
                 ? preset.Suit != null && preset.Suit.Contains((int)suit.Value) ? preset.SuitWeight : 0
                 : preset.Type == (int)type.Value ? preset.Weight : 0;
-            if (weight > 0 && CardHelper.TryToDef(preset, out _, out _)) pool.Add(preset, weight);
+            if (weight > 0 && CardHelper.TryValidatePreset(preset, out _)) pool.Add(preset, weight);
         }
         if (pool.Count == 0) return false;
 
@@ -50,7 +51,7 @@ internal static class AddCardRewardGenerator
         for (int attempt = 0; attempt < MaxDrawAttempts && candidates.Count < count; attempt++)
         {
             var preset = pool.Draw(random);
-            if (!CardHelper.TryToDef(preset, out var card, out _)) continue;
+            if (!CardHelper.TryToDef(preset, random, out var card, out _)) continue;
             attributes.Apply(card, random);
             if (!candidates.Contains(card)) candidates.Add(card);
         }

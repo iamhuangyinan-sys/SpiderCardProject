@@ -11,6 +11,7 @@ public partial class BeginPanel : NormalPanel
 
     private const string GameSceneName = "CardGameScene";
     private const string HangingCardPresetId = "100005";
+    private readonly System.Random hangingCardRandom = new();
 
     [SerializeField] private SceneCurtain sceneCurtain;
     [SerializeField, Tooltip("确认开始新游戏时随合幕播放，继续游戏不触发")]
@@ -58,7 +59,7 @@ public partial class BeginPanel : NormalPanel
         var card = comps.modHangingCard;
         if (card == null) return;
 
-        if (CardHelper.TryGetDef(HangingCardPresetId, out var def, out _))
+        if (CardHelper.TryGetDef(HangingCardPresetId, hangingCardRandom, out var def, out _))
             card.Bind(def);
         else
             card.Clear();

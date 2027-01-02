@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Framework.Mgr;
 
@@ -12,7 +11,6 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
         E_CardPreSetTypeEnum.MultiSuit,
     };
 
-    private readonly Random random = new();
     public bool IsPending => LittleShopStore.Instance.pending;
     public IReadOnlyList<ShopGoods> Goods => LittleShopStore.Instance.goods;
     protected override void OnInit() { }
@@ -28,17 +26,24 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
         var pricing = level.RandomEventId == RandomEventLevelRules.LittleShop
             ? E_ShopPricingEnum.StandaloneLittleShop
             : E_ShopPricingEnum.LevelReward;
-        var generator = new ShopGoodsGenerator(random, pricing);
+        var generator = new ShopGoodsGenerator(pricing);
+        var purpose = pricing == E_ShopPricingEnum.LevelReward
+            ? E_RunRandomEnum.RewardCard
+            : E_RunRandomEnum.LittleShopCard;
         var store = LittleShopStore.Instance;
         store.goods.Clear();
-        store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.Multi));
-        store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.MultiSuit));
         bool hasExtraChoice = pricing == E_ShopPricingEnum.LevelReward && RelicManager.Instance.Has(E_RelicEnum.FourLeafTray);
-        int mixedCount = hasExtraChoice ? 2 : 1;
-        for (int i = 0; i < mixedCount; i++)
+        int count = hasExtraChoice ? 4 : 3;
+        for (int slot = 0; slot < count; slot++)
         {
-            var type = MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)];
-            store.goods.Add(generator.Draw(type));
+            var random = RunRandomHelper.ForLevel(levelId, purpose, slot);
+            var type = slot switch
+            {
+                0 => E_CardPreSetTypeEnum.Multi,
+                1 => E_CardPreSetTypeEnum.MultiSuit,
+                _ => MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)]
+            };
+            store.goods.Add(generator.Draw(type, random));
         }
         store.pending = true;
     }

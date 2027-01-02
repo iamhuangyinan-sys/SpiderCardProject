@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using Random = System.Random;
 
@@ -11,7 +12,7 @@ internal sealed class CardAttributeRoller
     public CardAttributeRoller(Func<CardAttributeConfig, int> getWeight)
     {
         _pool.Add(default, NoAttributeWeight);
-        foreach (var cfg in ConfigHelper.GetAll<CardAttributeConfig>())
+        foreach (var cfg in ConfigHelper.GetAll<CardAttributeConfig>().OrderBy(row => row?.Id, StringComparer.Ordinal))
         {
             if (cfg == null) continue;
             int weight = getWeight(cfg);

@@ -31,7 +31,6 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private int difficultyIndex;
     private List<BeginBuildConfig> builds;
     private readonly List<BeginBuildItemModule> items = new();
-    private readonly Dictionary<string, List<CardDef>> baseDecks = new();
     private GameObject itemPrefab;
     private List<CardDef> preview;
     private int selectedIndex;
@@ -64,7 +63,6 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
 
     protected override void OnShow()
     {
-        baseDecks.Clear();
         comps.iptSeed.SetTextWithoutNotify(string.Empty);
         StartGenerationSession();
         RefreshBuild();
@@ -98,7 +96,6 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         foreach (var item in items)
             if (item != null) Destroy(item.gameObject);
         items.Clear();
-        baseDecks.Clear();
         if (itemPrefab != null) ResManager.Instance.UnloadAsset<GameObject>(ItemPath);
         itemPrefab = null;
         preview = null;
@@ -138,7 +135,6 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         SetArrow(comps.btnDifRight, difficultyIndex < difficulties.Count - 1);
         SetArrow(comps.btnLeft, selectedIndex > 0);
         SetArrow(comps.btnRight, selectedIndex < builds.Count - 1);
-        comps.btnContinue.interactable = preview != null && config != null;
     }
 
     private void SetArrow(UnityEngine.UI.Button button, bool visible)
@@ -181,17 +177,23 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private void RefreshDeckPreview()
     {
         preview = null;
-        if (builds.Count > 0 && difficulties.Count > 0 && TryGetBaseDeck(builds[selectedIndex], out var baseDeck))
-            BeginBuildHelper.TryBuildForDifficulty(baseDeck, difficulties[difficultyIndex].Id, out preview);
+        bool validSeed = TryReadSeed(out int? seed);
+        if (validSeed && builds.Count > 0 && difficulties.Count > 0)
+            BeginBuildHelper.TryBuildForDifficulty(builds[selectedIndex], difficulties[difficultyIndex].Id,
+                seed ?? randomSeed, out preview);
         comps.btnCheck.interactable = preview != null;
+        // 非法输入仍允许点击继续，由确认流程提示并清空输入框。
+        comps.btnContinue.interactable = !validSeed || preview != null;
         PrefetchCurrentDifficulty();
     }
 
-    private bool TryGetBaseDeck(BeginBuildConfig config, out List<CardDef> deck)
+    private bool TryReadSeed(out int? seed)
     {
-        if (baseDecks.TryGetValue(config.Id, out deck)) return true;
-        if (!BeginBuildHelper.TryBuildBaseDeck(config, out deck)) return false;
-        baseDecks.Add(config.Id, deck);
+        seed = null;
+        string text = comps.iptSeed.text.Trim();
+        if (text.Length == 0) return true;
+        if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value)) return false;
+        seed = value;
         return true;
     }
 
@@ -279,7 +281,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
     private void OnSeedChanged(string value)
     {
         CancelConfirmation();
-        PrefetchCurrentDifficulty();
+        RefreshDeckPreview();
     }
 
     private void PrefetchCurrentDifficulty()
@@ -324,20 +326,15 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
 
     private async void OnContinue()
     {
-        if (!IsOpen || generationSession == null || confirming || preview == null || OnConfirm == null) return;
+        if (!IsOpen || generationSession == null || confirming || OnConfirm == null) return;
         var wait = Stopwatch.StartNew();
-        string seedText = comps.iptSeed.text.Trim();
-        int? seed = null;
-        if (seedText.Length > 0)
+        if (!TryReadSeed(out int? seed))
         {
-            if (!int.TryParse(seedText, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsedSeed))
-            {
-                comps.iptSeed.text = string.Empty;
-                TipHelper.Show(LanguageHelper.Get("tip_beginbuild_seed_invalid"));
-                return;
-            }
-            seed = parsedSeed;
+            comps.iptSeed.text = string.Empty;
+            TipHelper.Show(LanguageHelper.Get("tip_beginbuild_seed_invalid"));
+            return;
         }
+        if (preview == null) return;
         string buildId = builds[selectedIndex].Id;
         string difficultyId = difficulties[difficultyIndex].Id;
         if (!int.TryParse(difficultyId, NumberStyles.None, CultureInfo.InvariantCulture, out int difficulty) || difficulty < 1)

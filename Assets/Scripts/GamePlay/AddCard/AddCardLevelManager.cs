@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Framework.Event;
 using Framework.Mgr;
 using UnityEngine;
-using Random = System.Random;
 
 public sealed class AddCardLevelManager : ManagerBase<AddCardLevelManager>
 {
@@ -17,7 +16,6 @@ public sealed class AddCardLevelManager : ManagerBase<AddCardLevelManager>
         (75, 20), (30, 55), (15, 30),
     };
 
-    private readonly Random _random = new();
     public IReadOnlyList<AddCardOffer> Offers => AddCardLevelStore.Instance.offers;
     public AddCardRewardSelection Selection => AddCardLevelStore.Instance.selection;
 
@@ -40,16 +38,18 @@ public sealed class AddCardLevelManager : ManagerBase<AddCardLevelManager>
             return;
         }
 
+        types.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        var random = RunRandomHelper.ForLevel(levelId, E_RunRandomEnum.AddCardOffer);
         var (single, two) = CountWeights[chapter - 1];
         for (int i = 0; i < OfferCount; i++)
         {
-            int index = _random.Next(types.Count);
+            int index = random.Next(types.Count);
             var type = types[index];
             types.RemoveAt(index);
 
-            int roll = _random.Next(100);
+            int roll = random.Next(100);
             int count = roll < single ? 1 : roll < single + two ? 2 : 3;
-            double factor = MinPriceFactor + _random.NextDouble() * PriceFactorRange;
+            double factor = MinPriceFactor + random.NextDouble() * PriceFactorRange;
             int price = (int)Math.Round(type.Price * count * factor, MidpointRounding.AwayFromZero);
             var relics = RelicManager.Instance;
             bool hasVoucher = type.Id switch
@@ -70,8 +70,10 @@ public sealed class AddCardLevelManager : ManagerBase<AddCardLevelManager>
 
         var offer = Offers[index];
         var run = RunManager.Instance;
-        if (!run.IsEnough(offer.price) || !AddCardRewardGenerator.TryGenerate(offer.typeId, offer.count + 1,
-                _random, out var candidates)) return false;
+        if (!run.IsEnough(offer.price)) return false;
+        // 续玩可以直接从已保存的报价进入开包，不能依赖生成报价时抽了多少次。
+        var random = RunRandomHelper.ForLevel(store.levelId, E_RunRandomEnum.AddCardPack, index);
+        if (!AddCardRewardGenerator.TryGenerate(offer.typeId, offer.count + 1, random, out var candidates)) return false;
 
         store.selection = new AddCardRewardSelection { offerIndex = index, candidates = candidates };
         if (!run.TrySpend(offer.price))

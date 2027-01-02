@@ -19,8 +19,6 @@ public class ShopManager : ManagerBase<ShopManager>
     /// <summary>删牌单次费用（暂写死）</summary>
     private const int DefaultDeletePrice = 20;
 
-    private readonly System.Random _random = new System.Random();
-
     /// <summary>本关商店的商品是否已备好（防止退出重进刷商品）</summary>
     private bool _goodsPrepared;
 
@@ -63,8 +61,8 @@ public class ShopManager : ManagerBase<ShopManager>
 
         if (!_goodsPrepared)
         {
-            RandomizeGoods();
-            ShopRelicGenerator.Stock(_random);
+            RandomizeGoods(levelId);
+            ShopRelicGenerator.Stock(RunRandomHelper.ForLevel(levelId, E_RunRandomEnum.MapShopRelic));
             _goodsPrepared = true;
         }
 
@@ -75,31 +73,37 @@ public class ShopManager : ManagerBase<ShopManager>
     // ==================== 刷新商品 ====================
 
     /// <summary>仅在商店尚未备货时按卡位顺序生成商品</summary>
-    private void RandomizeGoods()
+    private static void RandomizeGoods(string levelId)
     {
         var goods = ShopStore.Instance.goods;
         goods.Clear();
-        var generator = new ShopGoodsGenerator(_random, E_ShopPricingEnum.Map);
+        var generator = new ShopGoodsGenerator(E_ShopPricingEnum.Map);
+        // 只给基础货位编号，蜘蛛券额外插入的牌不改变后面商品的牌面、价格或折扣。
+        int slot = 0;
+        System.Random NextCard() => RunRandomHelper.ForLevel(levelId, E_RunRandomEnum.MapShopCard, slot++);
 
         AddGoods(E_CardPreSetTypeEnum.Skill, 2);
-        goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider));
-        if (RelicManager.Instance.Has(E_RelicEnum.SpiderVoucher) && _random.Next(2) == 0)
-            goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider));
+        goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider, NextCard()));
+        if (RelicManager.Instance.Has(E_RelicEnum.SpiderVoucher)
+            && RunRandomHelper.ForLevel(levelId, E_RunRandomEnum.SpiderVoucher).Next(2) == 0)
+            goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider,
+                RunRandomHelper.ForLevel(levelId, E_RunRandomEnum.ExtraSpiderCard)));
 
         AddGoods(E_CardPreSetTypeEnum.Multi, 2);
         AddGoods(E_CardPreSetTypeEnum.MultiSuit, 2);
-        goods.Add(generator.DrawRandomNormal());
+        goods.Add(generator.DrawRandomNormal(NextCard()));
 
         for (int i = 0; i < 3; i++)
         {
-            var type = MixedGoodsTypes[_random.Next(MixedGoodsTypes.Length)];
-            goods.Add(generator.Draw(type));
+            var random = NextCard();
+            var type = MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)];
+            goods.Add(generator.Draw(type, random));
         }
 
         void AddGoods(E_CardPreSetTypeEnum type, int count)
         {
             for (int i = 0; i < count; i++)
-                goods.Add(generator.Draw(type));
+                goods.Add(generator.Draw(type, NextCard()));
         }
     }
 

@@ -59,6 +59,45 @@ public class ShopRelicTests
     }
 
     [Test]
+    public void SpiderVoucherInsertsOneCardWithoutChangingBaseGoodsOrRelics()
+    {
+        const string levelId = "02030101";
+        var shop = ShopManager.Instance;
+        var store = ShopStore.Instance;
+        var run = RunStore.Instance;
+        var relics = RelicManager.Instance;
+        Assert.IsFalse(Application.isPlaying || run.hasStarted || shop.IsInShop);
+        Assert.IsEmpty(relics.Relics);
+        Assert.IsEmpty(run.offeredRelics);
+        Assert.IsNull(LevelStore.Instance.map);
+
+        // 此种子在 02030101 触发蜘蛛券，直接比较插入前后的基础货位。
+        LevelStore.Instance.map = new RunMapData { seed = 0 };
+        try
+        {
+            shop.EnterShop(levelId);
+            var cards = store.goods.Select(g => (g.def, g.price, g.discount)).ToArray();
+            var items = store.relicGoods.Select(g => (g.id, g.price)).ToArray();
+            Assert.AreEqual(11, cards.Length);
+
+            shop.ResetForNewRun();
+            run.offeredRelics.Clear();
+            Assert.IsTrue(relics.Add(E_RelicEnum.SpiderVoucher));
+            shop.EnterShop(levelId);
+            Assert.AreEqual(12, store.goods.Count);
+            CollectionAssert.AreEqual(cards, store.goods.Where((_, i) => i != 3).Select(g => (g.def, g.price, g.discount)));
+            CollectionAssert.AreEqual(items, store.relicGoods.Select(g => (g.id, g.price)));
+        }
+        finally
+        {
+            shop.ResetForNewRun();
+            run.offeredRelics.Clear();
+            relics.Remove(E_RelicEnum.SpiderVoucher);
+            LevelStore.Instance.map = null;
+        }
+    }
+
+    [Test]
     public void RestoredShopKeepsPricesAndReservesEvenUnsoldOffersUntilNewRun()
     {
         var shop = ShopManager.Instance;
@@ -67,6 +106,7 @@ public class ShopRelicTests
         var state = RunStore.Instance;
         var relics = RelicManager.Instance;
         Assert.IsFalse(Application.isPlaying || run.HasStarted || shop.IsInShop);
+        Assert.IsNull(LevelStore.Instance.map);
         Assert.IsEmpty(relics.Relics);
 
         var available = new HashSet<E_RelicEnum>();
@@ -79,9 +119,10 @@ public class ShopRelicTests
 
         try
         {
+            LevelStore.Instance.map = new RunMapData { seed = 9173 };
             state.hasStarted = true;
             Assert.IsTrue(relics.Add(owned));
-            shop.EnterShop("020101");
+            shop.EnterShop("02010101");
             Assert.AreEqual(3, goods.Count);
             Assert.IsFalse(shop.TryBuyRelic(0));
             Assert.AreEqual(0, run.Coin);
@@ -96,7 +137,7 @@ public class ShopRelicTests
             Assert.IsFalse(goods[0].sold);
 
             goods[0].sold = true;
-            var saved = new RunSaveData { selectedLevelId = "020101" };
+            var saved = new RunSaveData { selectedLevelId = "02010101" };
             run.ExportTo(saved);
             shop.ExportTo(saved);
             var expected = goods.Select(g => (g.id, g.price, g.sold)).ToArray();
@@ -115,7 +156,7 @@ public class ShopRelicTests
             var seen = new HashSet<E_RelicEnum>(state.offeredRelics);
             for (int i = 0; i < available.Count; i += 3)
             {
-                shop.EnterShop("next" + i);
+                shop.EnterShop($"02{i / 3 + 2:D2}0101");
                 Assert.AreEqual(Math.Min(3, available.Count - seen.Count), goods.Count);
                 foreach (var item in goods) Assert.IsTrue(seen.Add(item.id));
             }
@@ -131,6 +172,7 @@ public class ShopRelicTests
         finally
         {
             shop.ResetForNewRun();
+            LevelStore.Instance.map = null;
             state.Reset();
             foreach (var relic in relics.Relics.ToArray()) relics.Remove(relic.Id);
         }

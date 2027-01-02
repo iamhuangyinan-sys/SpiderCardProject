@@ -25,7 +25,7 @@
 | 模块 | 入口 |
 | --- | --- |
 | 主菜单和场景分流 | `UI/Main/BeginPanel.cs` 发出开始新局或继续的入口，`GamePlay/Card/CardGameEntry.cs` 负责进入初始牌组选择、选关、打牌关或商店 |
-| 初始牌组与难度 | `UI/GamePlay/BeginBuildPanel.cs` 接收初始牌组、难度和可选地图种子，`Helper/BeginBuildHelper.cs` 按 `BeginBuildConfig`、`DifficultyConfig` 构建牌组，`GamePlay/Run/RunManager.cs` 创建整局 |
+| 初始牌组与难度 | `UI/GamePlay/BeginBuildPanel.cs` 接收初始牌组、难度和可选[整局种子](RandomLevels.md#整局种子)，`Helper/BeginBuildHelper.cs` 按种子、组号及难度构建预览，`GamePlay/Run/RunManager.cs` 用预览牌组创建整局 |
 | 整局资产 | `GamePlay/Run/` 下的 `RunStore.cs` 持有金币、牌组和难度，`RunManager.cs` 负责资产读写与变更通知 |
 | 地图和选关 | `GamePlay/Level/` 下的 `LevelManager.cs`、`LevelStore.cs` 管理路线、解锁、当前关与奖励。`RunLevelData.cs` 定义节点与地图快照，`LevelGenerationHelper.cs`、`LevelGenerationSettings.cs` 管理生成和调参。界面在 `UI/GamePlay/LevelPanel.cs`，可选关或只读查看地图 |
 | 地图商店 | `GamePlay/Shop/` 下的 `ShopManager.cs`、`ShopStore.cs` 管理纸牌与遗物购买、删牌和商店关完成。遗物由 `ShopRelicGenerator.cs` 备货，界面在 `UI/GamePlay/ShopPanel.cs` |
@@ -40,7 +40,7 @@
 - 主界面有存档时，选择「新游戏」并确认后会删除旧档，再进入初始牌组选择。取消确认时保留存档。
 - 修改整局存档前，先删除本地 `Application.persistentDataPath/Saves/run_data.json`，再改代码。具体约定见 [框架指南的本地存档规则](Framework.md#5-本地存档frameworksave)。
 - 新局在初始牌组界面预生成随机种子的三张地图，手输种子在确认时生成。确认成功后装载地图。续玩恢复三张地图的快照和当前大关。地图生成、调参与验证见 [随机关卡](RandomLevels.md)。
-- 存档保存牌组、金币、难度、地图、选关轨迹、进行中的关卡、待发奖励与两类商店状态。进行中的打牌关凭关卡 ID 重开，场上的 `CardData`、牌堆和 Buff 每关重新创建。
+- 存档保存牌组、金币、难度、地图、选关轨迹、进行中的关卡、待发奖励、两类商店及加牌状态。进行中的打牌关按 `map.seed`、节点 ID 和有序牌组重建相同开局，场上的 `CardData`、牌堆和 Buff 每关重新创建。已生成的商品、报价或开包候选直接恢复。
 - `RunSaveData.offeredRelics` 记录整局已上架的遗物 ID，包含未购买的遗物。由 `RunManager` 随整局资产读写，离店、跨章、续玩及调试跳关均保留，新局清空。
 - `shopRelicGoods` 只保存当前地图商店的遗物、售价和售出标记。进店备货后保存，购买时连同金币及持有遗物一起保存。续玩直接恢复该批商品，离店后清空本店货位。
 - 选中打牌关后，由关卡内系统将整局牌组实例化为本关牌桌。买牌或删牌写回整局牌组，后续开局从更新后的牌组组牌。

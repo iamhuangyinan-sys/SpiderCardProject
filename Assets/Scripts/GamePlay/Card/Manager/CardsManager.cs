@@ -11,7 +11,11 @@ using UnityEngine;
 /// </summary>
 public class CardsManager : ManagerBase<CardsManager>
 {
-    private readonly System.Random _random = new System.Random();
+#if UNITY_EDITOR
+    private CardTableRandom _random = CardTableRandom.ForPreview();
+#else
+    private CardTableRandom _random;
+#endif
 
     private readonly Queue<E_FlipSkillEnum> _flipSkills = new();
     private Coroutine _initialDeal;
@@ -22,9 +26,6 @@ public class CardsManager : ManagerBase<CardsManager>
     private int _activeRecycles;
 
     public bool IsResolvingBoard => _dealing || _resolvingFlipSkills || _activeRecycles > 0 || _shufflingBack;
-
-    /// <summary>牌收入弃牌堆时被打上沉底标记的概率。</summary>
-    private const float SunkProbability = 0.8f;
 
 #if UNITY_EDITOR
     /// <summary>测试模式：跳过开局洗牌。编辑器默认开启。</summary>
@@ -88,6 +89,7 @@ public class CardsManager : ManagerBase<CardsManager>
     /// <summary>开始一局新游戏：设置列数/牌包数 → 清空数据 → 组牌 → 洗牌 → 发牌</summary>
     public void StartNewGame(int columnCount, int pocketCount)
     {
+        _random = CardTableRandom.ForLevel(LevelStore.Instance.selectedLevelId);
         var store = CardsStore.Instance;
 
         // 读取当前关卡所需接龙次数，清零当前次数
@@ -113,10 +115,10 @@ public class CardsManager : ManagerBase<CardsManager>
 #if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
         if (!isTestMode)
         {
-            Shuffle(deck);          // 3. 洗牌（测试模式下跳过）
+            _random.ShuffleOpening(deck); // 3. 洗牌（测试模式下跳过）
         }
 #else
-        Shuffle(deck);              // 3. 洗牌
+        _random.ShuffleOpening(deck); // 3. 洗牌
 #endif
 
         StoreToDrawPile(deck);      // 4. 压入发牌堆
@@ -154,16 +156,6 @@ public class CardsManager : ManagerBase<CardsManager>
         }
 
         return deck;
-    }
-
-    /// <summary>Fisher-Yates 洗牌（O(n)，等概率生成任意排列）</summary>
-    private void Shuffle(List<CardData> deck)
-    {
-        for (int i = deck.Count - 1; i > 0; i--)
-        {
-            int j = _random.Next(i + 1);
-            (deck[i], deck[j]) = (deck[j], deck[i]);
-        }
     }
 
     /// <summary>把一副牌压入发牌堆（栈）</summary>
@@ -416,7 +408,7 @@ public class CardsManager : ManagerBase<CardsManager>
         {
             // 关闭概率判定时保留牌现有的沉底属性。
             if (rollSunk)
-                card.SetAttribute(E_CardAttributeEnum.Sunk, _random.NextDouble() < SunkProbability);
+                card.SetAttribute(E_CardAttributeEnum.Sunk, _random.RollSunk());
 
             discardPile.Add(card);
         }
@@ -447,7 +439,7 @@ public class CardsManager : ManagerBase<CardsManager>
         yield return RecycleFromColumnRoutine(columnIndex, count, countAsStraight);
 
         // 回收后展示空白牌再飞入弃牌堆，不判定沉底；整段动画结束前保持回收状态。
-        if (addBlankToDiscard && !IsSettling && CardHelper.TryGetDef("710001", out var blank, out _))
+        if (addBlankToDiscard && !IsSettling && _random.TryCreateSkillCard("710001", out var blank))
         {
             yield return ShowAndAddToDiscard(blank, rollSunk: false);
         }
@@ -769,7 +761,7 @@ public class CardsManager : ManagerBase<CardsManager>
         while (CardViewManager.Instance.IsAnimating) yield return null;
 
         // 局中分批洗回，结算整堆直飞。真实牌都在落地后统一洗牌、转移一次。
-        Shuffle(store.discardPile);
+        _random.ShuffleDiscard(store.discardPile);
         foreach (var card in store.discardPile)
         {
             store.drawPile.Push(card);
@@ -899,7 +891,7 @@ public class CardsManager : ManagerBase<CardsManager>
     /// </summary>
     private IEnumerator StartWithLevelEventRoutine(LevelEventRegistry.LevelEventRoutine routine)
     {
-        yield return routine();
+        yield return routine(_random);
 
         if (IsSettling)
         {
@@ -1002,7 +994,7 @@ public class CardsManager : ManagerBase<CardsManager>
             }
             else
             {
-                InsertIntoDrawPileRandom(card);
+                _random.InsertIntoDrawPile(CardsStore.Instance.drawPile, card);
                 EventManager.Instance.Dispatch<CardData>(E_EventEnum.OnCardWashIn, card);
                 EventManager.Instance.Dispatch<int>(E_EventEnum.OnDrawPileChanged, CardsStore.Instance.drawPile.Count);
             }
@@ -1016,21 +1008,6 @@ public class CardsManager : ManagerBase<CardsManager>
 
         _washInQueue.Clear();
         _washingIn = false;
-    }
-
-    /// <summary>把一张牌随机插进发牌堆（栈只能后进先出，整体摊开 → 插入 → 反向压回）</summary>
-    private void InsertIntoDrawPileRandom(CardData card)    {
-        var pile = CardsStore.Instance.drawPile;
-
-        // Stack 的枚举顺序是「栈顶 → 栈底」，插在 index 0 = 下次先发，插在最末 = 最后才发
-        var list = new List<CardData>(pile);
-        list.Insert(_random.Next(list.Count + 1), card);
-
-        pile.Clear();
-        for (int i = list.Count - 1; i >= 0; i--)
-        {
-            pile.Push(list[i]);
-        }
     }
 
     // ==================== 牌堆展示 ====================

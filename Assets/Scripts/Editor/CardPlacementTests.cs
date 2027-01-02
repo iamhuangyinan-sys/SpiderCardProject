@@ -529,7 +529,7 @@ public class CardPlacementTests
         WithTableRelics(new[] { gloves }, (store, cards) =>
         {
             var rules = CardRuleManager.Instance;
-            Assert.IsTrue(CardHelper.TryGetDef("710002", out var def, out _));
+            Assert.IsTrue(CardHelper.TryGetDef("710002", new System.Random(8291), out var def, out _));
             var blank = CardFactory.Create(def);
             store.columns[0].Add(blank);
             Assert.IsFalse(rules.CanMoveToPocket(blank, 0));
@@ -868,7 +868,7 @@ public class CardPlacementTests
         Assert.IsNotNull(preset, id);
         Assert.AreEqual((int)type, preset.Type);
         Assert.Greater(preset.Weight, 0);
-        Assert.IsTrue(CardHelper.TryToDef(preset, out var def, out string error), error);
+        Assert.IsTrue(CardHelper.TryToDef(preset, new System.Random(8291), out var def, out string error), error);
 
         bool transformRank = type == E_CardPreSetTypeEnum.Multi;
         int transform = transformRank ? CardRankConst.Transform : CardSuitConst.Transform;
@@ -891,7 +891,7 @@ public class CardPlacementTests
     [Test]
     public void DualTransformPresetTakesBothDisplayedValuesOnlyOnce()
     {
-        Assert.IsTrue(CardHelper.TryGetDef("220086", out var def, out _));
+        Assert.IsTrue(CardHelper.TryGetDef("220086", new System.Random(8291), out var def, out _));
         var card = CardFactory.Create(def);
         card.isFaceUp = true;
         var above = FaceUp(Club, 7);
@@ -958,13 +958,13 @@ public class CardPlacementTests
             Rank = new List<int> { -9, CardRankConst.Transform, 7 },
             Suit = new List<int> { Heart, CardSuitConst.Transform, -9 }
         };
-        Assert.IsTrue(CardHelper.TryToDef(preset, out var def, out string error), error);
+        Assert.IsTrue(CardHelper.TryToDef(preset, new System.Random(8291), out var def, out string error), error);
         CollectionAssert.AreEqual(new[] { CardRankConst.Transform }, def.ranks);
         CollectionAssert.AreEqual(new[] { CardSuitConst.Transform }, def.suits);
         preset.Suit.Add(4);
-        Assert.IsFalse(CardHelper.TryToDef(preset, out _, out _));
+        Assert.IsFalse(CardHelper.TryToDef(preset, new System.Random(8291), out _, out _));
         preset.Suit.Remove(4);
         preset.Rank.Add(14);
-        Assert.IsFalse(CardHelper.TryToDef(preset, out _, out _));
+        Assert.IsFalse(CardHelper.TryToDef(preset, new System.Random(8291), out _, out _));
     }
 }

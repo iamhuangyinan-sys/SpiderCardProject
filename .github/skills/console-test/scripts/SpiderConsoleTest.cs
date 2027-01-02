@@ -23,6 +23,7 @@ public static class SpiderConsoleTest
         public bool freePlaceDemo, checkFreePlace;
         public bool relicShopDemo, checkRelicShop;
         public bool pileFlightDemo, checkPileFlights;
+        public bool checkRunSeed;
     }
     [Serializable] class Report
     {
@@ -93,6 +94,18 @@ public static class SpiderConsoleTest
         SceneController.Instance.LoadScene("CardGameScene");
         while (!CardGameEntry.IsInCardScene || !ui.IsOpen<BeginBuildPanel>() || SceneController.Instance.IsLoading)
             yield return null;
+
+        if (request.checkRunSeed)
+        {
+            var check = CheckRunSeed(report);
+            while (check.MoveNext()) yield return check.Current;
+            if (request.capture)
+            {
+                yield return new WaitForEndOfFrame();
+                Capture(Path.Combine(dir, "game.png"));
+            }
+            yield break;
+        }
 
         var deck = Enumerable.Range(0, 92).Select(i => CardDef.Create(i % 4, i % 13 + 1)).ToList();
         Check(!RunManager.Instance.HasStarted && RunManager.Instance.StartNewRun("101", "001", deck, 8291), "开局失败");
@@ -255,6 +268,71 @@ public static class SpiderConsoleTest
         report.drawCalls = UnityStats.drawCalls;
         report.setPassCalls = UnityStats.setPassCalls;
         if (request.capture) Capture(Path.Combine(dir, "game.png"));
+    }
+
+    static IEnumerator CheckRunSeed(Report report)
+    {
+        var ui = UIManager.Instance;
+        var build = ui.GetPanel<BeginBuildPanel>();
+        while (build.IsTransitioning) yield return null;
+        var controls = build.comps;
+        controls.btnRight.onClick.Invoke(); // 102
+        var previews = new List<CardDef[]>();
+        foreach (var input in new[] { "", "123456", "-731", "", "123456" })
+        {
+            controls.iptSeed.text = input;
+            if (previews.Count == 4)
+            {
+                controls.btnRight.onClick.Invoke();
+                controls.btnLeft.onClick.Invoke();
+            }
+            Check(controls.btnCheck.interactable, "合法种子无法查看");
+            controls.btnCheck.onClick.Invoke();
+            while (!ui.IsOpen<ShowCardsPanel>() || ui.GetPanel<ShowCardsPanel>().IsTransitioning) yield return null;
+            var view = ui.GetPanel<ShowCardsPanel>();
+            var cards = new CardDef[view.CardCount];
+            for (int i = 0; i < cards.Length; i++)
+                Check(view.TryGetCard(i, out cards[i], out _), "无法读取预览牌");
+            previews.Add(cards);
+            report.steps.Add($"102 预览 {input} → {string.Join("/", cards.Last().ranks)}");
+            view.comps.btnClose.onClick.Invoke();
+            while (ui.IsOpen<ShowCardsPanel>() || view.IsTransitioning) yield return null;
+        }
+        Check(previews[0].SequenceEqual(previews[3]), "清空种子未恢复会话牌组");
+        Check(!previews[1].SequenceEqual(previews[2]), "切换样本种子后预览未变化");
+        Check(previews[1].SequenceEqual(previews[4]), "输入相同种子后牌组不一致");
+        controls.btnContinue.onClick.Invoke();
+        while (!ui.IsOpen<LevelPanel>() || ui.GetPanel<LevelPanel>().IsTransitioning) yield return null;
+        Check(LevelManager.Instance.GetMapSeed() == 123456 && RunManager.Instance.Deck.SequenceEqual(previews[4]),
+              "开局种子或实际牌组与预览不符");
+
+        CardsManager.Instance.isTestMode = false;
+        string levelId = LevelStore.Instance.unlockedIds.Single();
+        LevelManager.Instance.SelectLevel(levelId);
+        while (!CardGameModule.Instance.CanCardInput) yield return null;
+        string Snapshot()
+        {
+            var store = CardsStore.Instance;
+            string Pile(IEnumerable<CardData> pile) => string.Join("|", pile.Select(c => JsonUtility.ToJson(c.def) + c.isFaceUp));
+            return string.Join(";", store.columns.Select(c => Pile(c))) + "#" + Pile(store.drawPile);
+        }
+        string first = Snapshot();
+        var saved = SaveManager.Instance.Load<RunSaveData>(Key);
+        Check(saved.selectedLevelId == levelId && saved.deck.SequenceEqual(previews[4]), "隔离档中进关信息不符");
+        void EnableShuffle(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+        {
+            if (scene.name == "CardGameScene") CardsManager.Instance.isTestMode = false;
+        }
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += EnableShuffle;
+        try
+        {
+            SceneController.Instance.LoadScene(SceneController.Instance.CurrentScene);
+            while (SceneController.Instance.IsLoading || !CardGameModule.Instance.CanCardInput) yield return null;
+        }
+        finally { UnityEngine.SceneManagement.SceneManager.sceneLoaded -= EnableShuffle; }
+        Check(!CardsManager.Instance.isTestMode && LevelStore.Instance.selectedLevelId == levelId &&
+              first == Snapshot(), "续玩重开时，牌列、朝向或发牌堆顺序改变");
+        report.steps.Add($"种子 123456 · {levelId} 预览、开局、存档和续玩牌序一致，已启用真实洗牌");
     }
 
     static void Capture(string path)
@@ -716,7 +794,7 @@ public static class SpiderConsoleTest
         var table = CardsStore.Instance;
         Check(table.columns.Count >= 3 && table.columns.Take(3).All(c => c.Count > 0 && c.Last().isFaceUp)
               && table.pockets.Any(p => p == null), "缺少演示所需的明牌或空牌包");
-        Check(CardHelper.TryGetDef("710002", out var blank, out _), "未找到第三章毒空白牌");
+        Check(CardHelper.TryGetDef("710002", new System.Random(8291), out var blank, out _), "未找到第三章毒空白牌");
         var seven = CardFactory.Create((int)E_CardSuitEnum.Spades, 7);
         seven.SetAttribute(E_CardAttributeEnum.Poison, true);
         var cards = new[] { seven, CardFactory.Create((int)E_CardSuitEnum.Hearts, 8), CardFactory.Create(blank) };
@@ -762,7 +840,7 @@ public static class SpiderConsoleTest
         SetTail(3, Card(h, 4));
         void Hide(int index, string preset, E_CardSuitEnum suit)
         {
-            Check(CardHelper.TryGetDef(preset, out var def, out _), "未找到翻牌预设 " + preset);
+            Check(CardHelper.TryGetDef(preset, new System.Random(8291), out var def, out _), "未找到翻牌预设 " + preset);
             var column = CardsStore.Instance.columns[index];
             column.Clear();
             column.Add(CardFactory.Create(def));

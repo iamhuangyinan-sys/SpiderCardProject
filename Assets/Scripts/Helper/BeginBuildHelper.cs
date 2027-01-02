@@ -1,22 +1,26 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-/// <summary>构建初始牌组，选组时解析预设里的随机槽位。</summary>
+/// <summary>初始预设按本局种子和组号解析，切换难度只影响难度补牌。</summary>
 public static class BeginBuildHelper
 {
-    public static bool TryBuildForDifficulty(IReadOnlyList<CardDef> baseDeck, string difficultyId, out List<CardDef> deck)
+    public static bool TryBuildForDifficulty(BeginBuildConfig config, string difficultyId, int seed, out List<CardDef> deck)
     {
         deck = null;
-        if (!int.TryParse(difficultyId, NumberStyles.None, CultureInfo.InvariantCulture, out int difficulty)
+        if (config == null || !int.TryParse(config.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int buildId)
+            || !int.TryParse(difficultyId, NumberStyles.None, CultureInfo.InvariantCulture, out int difficulty)
             || difficulty < 1) return false;
 
-        var cards = new List<CardDef>(baseDeck);
-        if (difficulty >= 2 && !AddPreset(cards, "710003")) return false;
+        var random = RunRandomHelper.Create(seed, buildId, E_RunRandomEnum.StartingDeck);
+        if (!TryBuildBaseDeck(config, random, out var cards)) return false;
+        if (difficulty >= 2 && !AddPreset(cards, "710003",
+                RunRandomHelper.Create(seed, difficulty, E_RunRandomEnum.DifficultyCard))) return false;
         deck = cards;
         return true;
     }
 
-    public static bool TryBuildBaseDeck(BeginBuildConfig config, out List<CardDef> deck)
+    private static bool TryBuildBaseDeck(BeginBuildConfig config, Random random, out List<CardDef> deck)
     {
         deck = new List<CardDef>();
         var firstSuit = (E_CardSuitEnum)config.Suit.x;
@@ -33,32 +37,32 @@ public static class BeginBuildHelper
         switch (config.Id)
         {
             case "101":
-                return AddPreset(deck, "210001");
+                return AddPreset(deck, "210001", random);
             case "102":
-                return ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 5, "220031")
-                    && ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 8, "220041")
-                    && AddPreset(deck, "220051");
+                return ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 5, "220031", random)
+                    && ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 8, "220041", random)
+                    && AddPreset(deck, "220051", random);
             case "103":
-                return ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 1, "230005")
-                    && ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 13, "230006")
-                    && AddPreset(deck, "230001");
+                return ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 1, "230005", random)
+                    && ReplaceWithPreset(deck, E_CardSuitEnum.Hearts, 13, "230006", random)
+                    && AddPreset(deck, "230001", random);
             default:
                 UnityEngine.Debug.LogError($"[BeginBuildHelper] 初始牌组 {config.Id} 尚未配置代码配方");
                 return false;
         }
     }
 
-    private static bool AddPreset(List<CardDef> deck, string presetId)
+    private static bool AddPreset(List<CardDef> deck, string presetId, Random random)
     {
-        if (!CardHelper.TryGetDef(presetId, out var def, out _)) return false;
+        if (!CardHelper.TryGetDef(presetId, random, out var def, out _)) return false;
         deck.Add(def);
         return true;
     }
 
     /// <summary>只替换一份普通牌，保持牌组总张数不变。</summary>
-    private static bool ReplaceWithPreset(List<CardDef> deck, E_CardSuitEnum suit, int rank, string presetId)
+    private static bool ReplaceWithPreset(List<CardDef> deck, E_CardSuitEnum suit, int rank, string presetId, Random random)
     {
-        if (!CardHelper.TryGetDef(presetId, out var replacement, out _)) return false;
+        if (!CardHelper.TryGetDef(presetId, random, out var replacement, out _)) return false;
         int index = deck.IndexOf(CardDef.Create((int)suit, rank));
         if (index < 0) return false;
         deck[index] = replacement;

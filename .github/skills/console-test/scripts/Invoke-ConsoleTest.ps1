@@ -17,6 +17,7 @@ param(
     [switch]$CheckRelicShop,
     [switch]$PileFlightDemo,
     [switch]$CheckPileFlights,
+    [switch]$CheckRunSeed,
     [ValidateRange(15,300)][int]$TimeoutSeconds = 90
 )
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,8 @@ if ($CheckPileFlights) {
     if ($LeaveForReview) { throw '牌堆动画自测会过关，留场请单独用 -PileFlightDemo。' }
     $PileFlightDemo = $true
 }
-if (!$PileFlightDemo -and !$Command) { throw '请指定 -Command 或使用牌堆动画场景。' }
+if (!$CheckRunSeed -and !$PileFlightDemo -and !$Command) { throw '请指定 -Command 或使用内置测试场景。' }
+if ($CheckRunSeed -and ($Command -or $LeaveForReview)) { throw '种子回归使用独立牌局，不能同时执行命令或留场。' }
 if ($PileFlightDemo -and ($Command -match '^\s*(skip|goto)\b')) { throw '牌堆动画必须在打牌关中测试。' }
 if ($CheckRelicShop) {
     if ($LeaveForReview) { throw '商店自测会购买并离店，留场请单独用 -RelicShopDemo。' }
@@ -44,7 +46,7 @@ if ($CheckRankRelics) {
 }
 if (([int]$WaxedGlovesDemo.IsPresent + [int]$BridgeClaspDemo.IsPresent +
      [int]$SequenceRewardsDemo.IsPresent + [int]$RankRelicsDemo.IsPresent + [int]$FreePlaceDemo.IsPresent +
-     [int]$RelicShopDemo.IsPresent + [int]$PileFlightDemo.IsPresent) -gt 1) {
+     [int]$RelicShopDemo.IsPresent + [int]$PileFlightDemo.IsPresent + [int]$CheckRunSeed.IsPresent) -gt 1) {
     throw '一次只能使用一种验收场景。'
 }
 if ($Expect -and $Expect.Count -ne $Command.Count) { throw '每条命令各给一个 -Expect 前缀，或整个省略。' }
@@ -107,6 +109,7 @@ $savePath = Join-Path $info.root 'Saves/run_data.json'
 $before = Get-RunFingerprint
 New-Item -ItemType Directory -Path $dir | Out-Null
 @{ commands = $Command; expect = $Expect; capture = ($Capture -or $LeaveForReview)
+   checkRunSeed = $CheckRunSeed.IsPresent
    waxedGlovesDemo = $WaxedGlovesDemo.IsPresent; bridgeClaspDemo = $BridgeClaspDemo.IsPresent
    rankRelicsDemo = $RankRelicsDemo.IsPresent; checkRankRelics = $CheckRankRelics.IsPresent
    freePlaceDemo = $FreePlaceDemo.IsPresent; checkFreePlace = $CheckFreePlace.IsPresent

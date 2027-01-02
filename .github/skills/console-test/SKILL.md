@@ -24,6 +24,14 @@ $test = './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1'
 - [编辑器脚本](scripts/SpiderConsoleTest.cs)通过 Unity CLI 临时编译，走 `ConsoleCommandManager.Instance.Execute`。返回 true 只说明命中命令。核对金币、遗物持有与落盘、打牌时的自由抓取、自由放下与窥视次数、发牌堆顺序、跳关后所在层与资源。重复、缺参和无效 ID 还应保持状态不变。增加新命令时补对应业务断言。
 - 结果在本次 `Temp/ConsoleTest-<GUID>/result.json`。加 `-Capture` 会另存 `game.png`。查看实图和错误日志，交付前将需要保留的截图复制到稳定位置。控制台调用只覆盖命令入口，面板点击、悬停、排版等另做真实交互实测。
 
+## 整局种子
+
+```powershell
+& './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1' -CheckRunSeed -TimeoutSeconds 140
+```
+
+此项用初始牌组 102，通过输入框和「查看牌组」检查留空、输入、切换牌组及恢复种子，再点击「继续」核对整副牌。进入教学关和重新加载场景时均关闭跳过洗牌，比较每列的牌面、朝向及发牌堆顺序。另用编辑器测试核对商店加位、遗物上架、加牌开包、精英洗入、沉底和洗回。
+
 ## 蜡布手套验收牌面
 
 ```powershell

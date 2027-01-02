@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Random = System.Random;
 
@@ -16,21 +17,19 @@ internal sealed class ShopGoodsGenerator
     private const string RandomNormalPresetId = "100005";
     private const double DiscountChance = 0.1;
 
-    private readonly Random _random;
     private readonly E_ShopPricingEnum _pricing;
     private readonly bool _hasRankVoucher;
     private readonly bool _hasSuitVoucher;
     private readonly Dictionary<E_CardPreSetTypeEnum, WeightedPool<CardPreSetConfig>> _presetsByType = new();
     private readonly CardAttributeRoller _attributes;
 
-    public ShopGoodsGenerator(Random random, E_ShopPricingEnum pricing)
+    public ShopGoodsGenerator(E_ShopPricingEnum pricing)
     {
-        _random = random;
         _pricing = pricing;
         _hasRankVoucher = RelicManager.Instance.Has(E_RelicEnum.MultipleRankVoucher);
         _hasSuitVoucher = RelicManager.Instance.Has(E_RelicEnum.MultipleSuitVoucher);
 
-        foreach (var cfg in CardHelper.GetAll())
+        foreach (var cfg in CardHelper.GetAll().OrderBy(row => row?.Id, StringComparer.Ordinal))
         {
             if (cfg == null || cfg.Weight <= 0) continue;
 
@@ -38,7 +37,7 @@ internal sealed class ShopGoodsGenerator
             if (type < E_CardPreSetTypeEnum.Skill || type > E_CardPreSetTypeEnum.MultiSuit) continue;
 
             // 先排除无效预设，实际抽中时再单独解析这张牌的随机槽。
-            if (!CardHelper.TryToDef(cfg, out _, out string error))
+            if (!CardHelper.TryValidatePreset(cfg, out string error))
             {
                 Debug.LogWarning($"[ShopGoodsGenerator] 预设 {cfg.Id} 无效：{error}");
                 continue;
@@ -55,13 +54,13 @@ internal sealed class ShopGoodsGenerator
         _attributes = new CardAttributeRoller(cfg => cfg.Weight);
     }
 
-    public ShopGoods Draw(E_CardPreSetTypeEnum type)
+    public ShopGoods Draw(E_CardPreSetTypeEnum type, Random random)
     {
         if (_presetsByType.TryGetValue(type, out var pool))
         {
-            var preset = pool.Draw(_random);
-            if (CardHelper.TryToDef(preset, out var def, out string error))
-                return CreateGoods(def, preset.Price);
+            var preset = pool.Draw(random);
+            if (CardHelper.TryToDef(preset, random, out var def, out string error))
+                return CreateGoods(def, preset.Price, random);
 
             Debug.LogWarning($"[ShopGoodsGenerator] 预设 {preset.Id} 无效：{error}");
         }
@@ -70,20 +69,20 @@ internal sealed class ShopGoodsGenerator
             Debug.LogWarning($"[ShopGoodsGenerator] Type={(int)type} 没有可抽的商品预设");
         }
 
-        return DrawRandomNormal();
+        return DrawRandomNormal(random);
     }
 
-    public ShopGoods DrawRandomNormal()
+    public ShopGoods DrawRandomNormal(Random random)
     {
-        if (CardHelper.TryGetDef(RandomNormalPresetId, out var def, out int price))
-            return CreateGoods(def, price);
+        if (CardHelper.TryGetDef(RandomNormalPresetId, random, out var def, out int price))
+            return CreateGoods(def, price, random);
 
-        return CreateGoods(CardDef.Create(_random.Next(4), _random.Next(1, 14)), 0);
+        return CreateGoods(CardDef.Create(random.Next(4), random.Next(1, 14)), 0, random);
     }
 
-    private ShopGoods CreateGoods(CardDef def, int basePrice)
+    private ShopGoods CreateGoods(CardDef def, int basePrice, Random random)
     {
-        basePrice += _attributes.Apply(def, _random);
+        basePrice += _attributes.Apply(def, random);
 
         var goods = new ShopGoods { def = def };
         if (basePrice <= 0) return goods;
@@ -95,7 +94,7 @@ internal sealed class ShopGoodsGenerator
             E_ShopPricingEnum.StandaloneLittleShop => 80,
             _ => throw new ArgumentOutOfRangeException(nameof(_pricing)),
         };
-        double percent = minPercent + _random.NextDouble() * 20;
+        double percent = minPercent + random.NextDouble() * 20;
         int price = (int)Math.Round(basePrice * percent / 100, MidpointRounding.AwayFromZero);
 
         // 牌面中的万能落牌标记不占一个可见点数。
@@ -104,7 +103,7 @@ internal sealed class ShopGoodsGenerator
             price = RelicHelper.ApplyCardVoucherDiscount(price);
 
         goods.price = price;
-        goods.discount = _pricing == E_ShopPricingEnum.Map && price > 0 && _random.NextDouble() < DiscountChance;
+        goods.discount = _pricing == E_ShopPricingEnum.Map && price > 0 && random.NextDouble() < DiscountChance;
         return goods;
     }
 
