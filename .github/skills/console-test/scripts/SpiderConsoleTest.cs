@@ -10,6 +10,8 @@ using Framework.UI;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using Events = Framework.Event.EventManager;
 using GameEvent = Framework.Event.E_EventEnum;
 
@@ -23,6 +25,7 @@ public static class SpiderConsoleTest
         public bool freePlaceDemo, checkFreePlace;
         public bool relicShopDemo, checkRelicShop;
         public bool pileFlightDemo, checkPileFlights;
+        public bool pocketDemo, checkPocket;
         public bool checkRunSeed;
     }
     [Serializable] class Report
@@ -208,6 +211,18 @@ public static class SpiderConsoleTest
             yield return null;
         }
 
+        if (request.checkPocket)
+        {
+            var check = CheckPocket(report, request.capture ? dir : null);
+            while (check.MoveNext()) yield return check.Current;
+        }
+        else if (request.pocketDemo)
+        {
+            var run = PreparePocket(5);
+            Check(CardsManager.Instance.MoveToPocket(run) && CardsStore.Instance.pockets.SequenceEqual(run),
+                "演示牌串未按顺序存入牌包");
+            report.steps.Add("牌包 5/5，黑桃 9 到 5。可将中间的 7 拖到第二列红心 8 上，再拖回牌包。");
+        }
         if (request.pileFlightDemo)
         {
             PreparePileFlights();
@@ -534,6 +549,235 @@ public static class SpiderConsoleTest
         }
     }
 
+    // 只替换隔离牌桌前五列的明牌，保留原有暗牌、两堆和其余列。
+    static List<CardData> PreparePocket(int capacity)
+    {
+        var table = CardsStore.Instance;
+        Check(table.columns.Count >= 5 && CardGameModule.Instance.CanCardInput, "牌桌未就绪");
+        table.pocketCount = capacity;
+        table.pockets.Clear();
+        for (int i = 0; i < capacity; i++) table.pockets.Add(null);
+        void Tail(int index, E_CardSuitEnum suit, int rank)
+        {
+            var column = table.columns[index];
+            while (column.Count > 0 && column[^1].isFaceUp) column.RemoveAt(column.Count - 1);
+            var card = Card(suit, rank);
+            card.isFaceUp = true;
+            column.Add(card);
+        }
+        Tail(0, E_CardSuitEnum.Spades, 10);
+        Tail(1, E_CardSuitEnum.Hearts, 8);
+        Tail(2, E_CardSuitEnum.Diamonds, 7);
+        Tail(3, E_CardSuitEnum.Hearts, 6);
+        Tail(4, E_CardSuitEnum.Clubs, 9);
+        var run = new List<CardData>();
+        for (int rank = 9; rank >= 5; rank--)
+        {
+            var card = Card(E_CardSuitEnum.Spades, rank);
+            card.isFaceUp = true;
+            run.Add(card);
+        }
+        table.columns[0].AddRange(run);
+        Events.Instance.Dispatch(GameEvent.OnTableChanged);
+        return run;
+    }
+
+    // 测试局换牌后，一次重印会交替画新点阵和暗牌。检查每一层，避免漏掉局部发青。
+    static void CheckPrintedBacks(Report report, object presentation, IDictionary surfaces)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        object Read(object obj, string field) => obj.GetType().GetField(field, flags).GetValue(obj);
+        var batch = Read(presentation, "_batch");
+        if (batch == null || !SystemInfo.supportsAsyncGPUReadback)
+        {
+            report.steps.Add("未启用纹理数组或 GPU 回读，请用截图核对暗牌底色");
+            return;
+        }
+        var ink = (RenderTexture)Read(batch, "_array");
+        // 牌背上缘靠左的纯底色，避开金线和眼睛。正常 G 约 34～44，异常时超过 95。
+        int x = Mathf.RoundToInt(ink.width * .423f), y = Mathf.RoundToInt(ink.height * .848f);
+        var sample = UnityEngine.Rendering.AsyncGPUReadback.Request(ink, 0, x, 1, y, 1, 0, ink.volumeDepth);
+        sample.WaitForCompletion();
+        Check(!sample.hasError, "读取暗牌印刷层失败");
+        int checkedCount = 0;
+        foreach (var card in CardsStore.Instance.columns.SelectMany(column => column))
+        {
+            if (card.isFaceUp) continue;
+            var view = CardViewManager.Instance.GetView(card);
+            int slice = (int)Read(surfaces[view], "_slice");
+            var color = sample.GetData<Color32>(slice)[0];
+            Check(color.a == 255 && color.g < 75, $"第 {view.columnIndex + 1} 列暗牌底色异常 {color}");
+            checkedCount++;
+        }
+        Check(checkedCount > 0, "没有可供核对的暗牌");
+        report.steps.Add($"已核对 {checkedCount} 张暗牌的印刷底色");
+    }
+
+    static IEnumerator CheckPocket(Report report, string dir)
+    {
+        var table = CardsStore.Instance;
+        var views = CardViewManager.Instance;
+        var camera = Camera.main;
+        var slot = GameObject.Find("PocketEmpty").transform.GetChild(0);
+        var label = GameObject.Find("PocketCountText").GetComponent<TMPro.TMP_Text>();
+        var frame = new WaitForEndOfFrame();
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        var presentation = typeof(CardViewManager).GetField("_presentation", flags).GetValue(views);
+        var surfaces = (IDictionary)presentation.GetType().GetField("_cards", flags).GetValue(presentation);
+        var held = typeof(CardView).GetField("IsHeld", flags);
+        var accepts = typeof(CardController).GetProperty("Accepts", flags | System.Reflection.BindingFlags.Static);
+        var run = PreparePocket(3);
+        CardView View(int rank) => views.GetView(run[9 - rank]);
+        Vector2 ScreenPoint(Vector3 p) => camera.WorldToScreenPoint(p);
+        Vector2 Head(int rank) => ScreenPoint(View(rank).transform.TransformPoint(Vector3.up * .73f));
+        Vector2 Column(int i) => ScreenPoint(views.GetView(table.columns[i][^1]).transform.position);
+        Vector4 Pose(CardView view)
+        {
+            var surface = surfaces[view];
+            return (Vector4)surface.GetType().GetField("_pose", flags).GetValue(surface);
+        }
+        void Shot(string name)
+        {
+            report.steps.Add($"{name} Draw Calls {UnityStats.drawCalls}，SetPass {UnityStats.setPassCalls}");
+            if (dir != null) Capture(Path.Combine(dir, name + ".png"));
+        }
+        void Verify(string name, params int[] order)
+        {
+            string count = $"{order.Length}/{table.pockets.Count}";
+            Check(CardGameModule.Instance.CanCardInput && slot.gameObject.activeInHierarchy &&
+                  table.PocketUsed == order.Length && label.text == count &&
+                  table.pockets.Take(order.Length).SequenceEqual(order.Select(r => run[9 - r])) &&
+                  table.pockets.Skip(order.Length).All(c => c == null),
+                  $"{name} 预期 {count}，实际 {label.text}，请检查包内顺序、留空或输入锁");
+            float y = slot.TransformPoint(Vector3.up * .95f).y;
+            foreach (int rank in order)
+            {
+                var view = View(rank);
+                var p = view.transform;
+                Check(view.isActiveAndEnabled && view.columnIndex < 0 &&
+                      Mathf.Abs(p.position.x - slot.position.x) < .002f &&
+                      p.TransformPoint(Vector3.up * .95f).y < y &&
+                      p.TransformPoint(Vector3.down * .95f).y > label.transform.position.y &&
+                      Mathf.Abs(Pose(view).x) < .002f, $"{name} 黑桃 {rank} 位置越界或动画未落定");
+                y = p.TransformPoint(Vector3.up * .95f).y;
+            }
+            Shot(name);
+        }
+
+        // 临时虚拟鼠标走正常 Update、拾取和放下路径。仅写入游戏的动态输入帧，不移动系统指针。
+        var original = Mouse.current;
+        var mouse = InputSystem.AddDevice<Mouse>();
+        var away = new Vector2(Screen.width * .65f, Screen.height * .12f);
+        var point = away;
+        bool down = false;
+        void Feed()
+        {
+            if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
+            mouse.MakeCurrent();
+            InputState.Change(mouse, new MouseState { position = point }.WithButton(MouseButton.Left, down));
+        }
+        IEnumerable Drag(int rank, Vector2 target, bool allowed, string stage, bool hover = false)
+        {
+            var view = View(rank);
+            var start = point = Head(rank);
+            for (int i = 0; i < 9; i++) yield return frame;
+            if (hover)
+            {
+                var pose = Pose(view);
+                float rise = pose.y + .95f * pose.w;
+                Check(Mathf.Abs(pose.x) < .001f && rise > .001f, $"悬停牌头未垂直上浮，姿态 {pose:F4}");
+                report.steps.Add($"黑桃 {rank} 悬停横移 {pose.x:F4}，上缘抬升 {rise:F4}");
+                Shot(stage + "-hover");
+            }
+            down = true;
+            yield return frame;
+            Check((bool)held.GetValue(view), $"{stage} 未抓起黑桃 {rank}，目标 {start}，鼠标 {Mouse.current?.position.ReadValue()}");
+            int peakDraw = 0, peakPass = 0;
+            void Peak()
+            {
+                peakDraw = Math.Max(peakDraw, UnityStats.drawCalls);
+                peakPass = Math.Max(peakPass, UnityStats.setPassCalls);
+            }
+            for (int i = 1; i <= 9; i++)
+            {
+                point = Vector2.Lerp(start, target, i / 9f);
+                yield return frame;
+                Peak();
+            }
+            // 在目标上停稳再取预判，避免截图或录屏当帧还在使用前一处指针位置。
+            for (int i = 0; i < 4; i++) yield return frame;
+            Check((bool)held.GetValue(view) && (bool)accepts.GetValue(null) == allowed,
+                $"{stage} 拖动预判不符，落点 {target}，实际 {Mouse.current?.position.ReadValue()}，抓取 {held.GetValue(view)}，焦点 {Application.isFocused}，可操作 {CardGameModule.Instance.CanCardInput}");
+            Shot(stage + "-drag");
+            down = false;
+            yield return frame;
+            Check(!(bool)held.GetValue(view), $"{stage} 松手未释放");
+            point = away;
+            for (int i = 0; i < 25; i++)
+            {
+                yield return frame;
+                Peak();
+                if (i == 2 && dir != null) Capture(Path.Combine(dir, stage + "-motion.png"));
+            }
+            report.steps.Add($"{stage} 动画峰值 Draw Calls {peakDraw}，SetPass {peakPass}");
+        }
+        float previous = Time.captureDeltaTime;
+        try
+        {
+            Time.captureDeltaTime = .02f;
+            InputSystem.onAfterUpdate += Feed;
+            for (int i = 0; i < 15; i++) yield return frame;
+            var center = ScreenPoint(slot.position);
+            Verify("pocket-3-empty");
+            CheckPrintedBacks(report, presentation, surfaces);
+            foreach (var step in Drag(8, center, false, "pocket-3-overflow")) yield return step;
+            Check(table.columns[0].Skip(table.columns[0].Count - 5).SequenceEqual(run), "容量不足未整串退回");
+            Verify("pocket-3-return");
+            foreach (var step in Drag(7, center, true, "pocket-3-in")) yield return step;
+            Verify("pocket-3-full", 7, 6, 5);
+            foreach (var step in Drag(6, Column(2), true, "pocket-3-out")) yield return step;
+            Check(table.columns[2][^1] == run[3], "黑桃 6 未落到第三列");
+            Verify("pocket-3-reflow", 7, 5);
+
+            run = PreparePocket(4);
+            for (int i = 0; i < 10; i++) yield return frame;
+            foreach (var step in Drag(8, center, true, "pocket-4-in")) yield return step;
+            Verify("pocket-4-full", 8, 7, 6, 5);
+
+            run = PreparePocket(5);
+            for (int i = 0; i < 10; i++) yield return frame;
+            Verify("pocket-5-empty");
+            // 存一张时槽底中央仍露在外面，可对照空包截图检查双牌压印。
+            foreach (var step in Drag(5, center, true, "pocket-5-single-in")) yield return step;
+            Verify("pocket-5-single", 5);
+            CheckPrintedBacks(report, presentation, surfaces);
+            foreach (var step in Drag(5, Column(0), true, "pocket-5-single-out")) yield return step;
+            Verify("pocket-5-cleared");
+            Check(table.columns[0].Skip(table.columns[0].Count - 5).SequenceEqual(run) && CardRuleManager.Instance.CanMoveToPocket(run),
+                  "取回黑桃 5 后原列应可再次整串存入");
+            foreach (var step in Drag(9, center, true, "pocket-5-in")) yield return step;
+            Verify("pocket-5-full", 9, 8, 7, 6, 5);
+            foreach (var step in Drag(7, Column(4), false, "pocket-5-return", true)) yield return step;
+            Verify("pocket-5-restored", 9, 8, 7, 6, 5);
+            foreach (var step in Drag(9, Head(8), true, "pocket-5-swap")) yield return step;
+            Verify("pocket-5-swapped", 8, 9, 7, 6, 5);
+            foreach (var step in Drag(7, Column(1), true, "pocket-5-out")) yield return step;
+            Check(table.columns[1][^1] == run[2], "黑桃 7 未落到第二列");
+            Verify("pocket-5-reflow", 8, 9, 6, 5);
+            foreach (var step in Drag(7, center, true, "pocket-5-append")) yield return step;
+            Verify("pocket-5-appended", 8, 9, 6, 5, 7);
+        }
+        finally
+        {
+            InputSystem.onAfterUpdate -= Feed;
+            Time.captureDeltaTime = previous;
+            InputSystem.RemoveDevice(mouse);
+            if (original != null && original.added) original.MakeCurrent();
+        }
+    }
+
     // 发出最后一张黑桃 A 补全第一列，自动洗回。再把第四列的红心 A 拖到第三列完成通关。
     static void PreparePileFlights()
     {
@@ -588,9 +832,59 @@ public static class SpiderConsoleTest
         }
         yield return frame;
         Shot("pile-ready");
-        table.drawPile.Clear();
-        Events.Instance.Dispatch(GameEvent.OnTableChanged);
-        Counts(0, 0);
+        // 两堆均从固定槽底向上叠。最后一张与空槽同高，整叠纸边和眼睛都应能点到。
+        var camera = Camera.main;
+        var pocket = GameObject.Find("PocketEmpty").transform.GetChild(0);
+        var body = draw.GetComponent<BoxCollider>();
+        var eye = drawEye.GetComponent<Collider>();
+        var inspect = discardEye.GetComponent<HoverColliderBehaviour>();
+        float ScreenY(Vector3 p) => camera.WorldToViewportPoint(p).y * 1080;
+        bool Hits(Vector3 point, Collider expected) =>
+            Physics.Raycast(camera.ScreenPointToRay(camera.WorldToScreenPoint(point)), out var hit) && hit.collider == expected;
+        float single = 0, previous = 0;
+        Vector3 collectSource = default, collectTarget = default, wasteBottom = default;
+        foreach (int count in new[] { 1, 13, 26, 63, 0 })
+        {
+            if (count == 0)
+            {
+                table.drawPile.Clear();
+                table.discardPile.Clear();
+            }
+            while (table.drawPile.Count < count) table.drawPile.Push(Card(E_CardSuitEnum.Clubs, 8));
+            while (table.discardPile.Count < count) table.discardPile.Add(Card(E_CardSuitEnum.Hearts, 7));
+            Events.Instance.Dispatch(GameEvent.OnTableChanged);
+            yield return new WaitForSecondsRealtime(.55f);
+            yield return frame;
+            Counts(count, count);
+            var bottom = new Vector3(draw.position.x, body.bounds.min.y, draw.position.z);
+            float gap = ScreenY(bottom) - ScreenY(pocket.TransformPoint(Vector3.up * .95f));
+            float top = ScreenY(draw.TransformPoint(Vector3.up * .95f));
+            var wasteTop = discard.TransformPoint(Vector3.up * .95f);
+            float lowerGap = ScreenY(pocket.TransformPoint(Vector3.down * .95f)) - ScreenY(wasteTop);
+            if (count == 1)
+            {
+                single = top;
+                wasteBottom = discard.TransformPoint(Vector3.down * .95f);
+            }
+            // 通关时弃牌堆的 13 张飞向已有 13 张的发牌堆，记录实际起点和终点。
+            if (count == 13) collectSource = discard.position;
+            if (count == 26) collectTarget = draw.position;
+            Check(Mathf.Abs(gap - 24) < .1f && (count == 0 ? Mathf.Abs(top-single) < .1f : top > previous),
+                $"发牌堆 {count} 张时边界不符，间距 {gap:F2}，顶边 {top:F2}");
+            Check(Hits(bottom + Vector3.up * .01f, body) && (count == 0 || Hits(draw.TransformPoint(new Vector3(.44f,.68f)),eye)),
+                $"发牌堆 {count} 张时底边或查看区域未命中");
+            float wasteRise = ScreenY(discard.TransformPoint(Vector3.down * .95f)) - ScreenY(wasteBottom);
+            Check(Mathf.Abs(wasteRise - (top-single)) < .1f && lowerGap >= 19 && lowerGap <= 29,
+                $"弃牌堆 {count} 张时上叠高度 {wasteRise:F2}，间距 {lowerGap:F2}");
+            if (count > 0)
+                Check(inspect.Contains(camera.WorldToScreenPoint(wasteBottom + Vector3.up * .01f)) &&
+                      !inspect.Contains(camera.WorldToScreenPoint(wasteBottom - Vector3.up * .01f)) &&
+                      inspect.Contains(camera.WorldToScreenPoint(discard.TransformPoint(new Vector3(.44f,.68f)))),
+                      $"弃牌堆 {count} 张的底部纸边或查看区域异常");
+            previous = top;
+            report.steps.Add($"两堆各 {count} 张，按 1080 高度计，上叠 {top-single:F1}，牌包上下间距 {gap:F1}/{lowerGap:F1}");
+            Shot($"pile-both-{count}");
+        }
 
         var destroyed = Card(E_CardSuitEnum.Hearts, 9);
         destroyed.SetAttribute(E_CardAttributeEnum.Destroy, true);
@@ -737,12 +1031,12 @@ public static class SpiderConsoleTest
                     {
                         var back = backs[0];
                         var pose = back.transform;
-                        var path = draw.position - discard.position;
-                        float progress = Vector3.Dot(pose.position - discard.position, path) / path.sqrMagnitude;
+                        var path = collectTarget - collectSource;
+                        float progress = Vector3.Dot(pose.position - collectSource, path) / path.sqrMagnitude;
                         Check(back.BgRenderer.sprite == CardResManager.Instance.GetBgSprite(true) &&
                             Mathf.Abs(pose.lossyScale.y - draw.lossyScale.y) < .001f &&
                             Quaternion.Angle(pose.rotation, Quaternion.identity) < .01f &&
-                            Vector3.Distance(pose.position, discard.position + progress * path) < .001f &&
+                            Vector3.Distance(pose.position, collectSource + progress * path) < .001f &&
                             progress >= lastProgress - .001f && progress <= 1.001f,
                             "通关收牌应保持侧栏尺寸，单张牌背不旋转、不横移，沿直线飞向发牌堆");
                         lastProgress = progress;
@@ -762,6 +1056,7 @@ public static class SpiderConsoleTest
                 if (finish)
                 {
                     float elapsed = Time.time - started;
+                    Check(Vector3.Distance(draw.position,collectTarget) < .001f, "收牌后顶牌未对齐 26 张时的落点");
                     Check(lastProgress > .9f && Mathf.Abs(elapsed - .25f) <= 2 * Time.captureDeltaTime,
                         $"通关回堆应在 0.25 秒内直飞落地，实测 {elapsed:F3} 秒，末帧进度 {lastProgress:P1}");
                 }

@@ -8,6 +8,10 @@ namespace SpiderCard.Editor.Study
         private readonly Texture2D _map, _coins, _deck, _menu, _level;
         internal StudyPainter()
         {
+            // 编辑器样板直接按牌号绘制，不经过实战的绑定流程。
+            for (int suit = 1; suit <= 4; suit++)
+                for (int rank = 2; rank <= 10; rank++)
+                    LoadPips(suit,rank);
             const string icons = "Assets/ArtRes/Icon/";
             Texture2D IconAsset(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(icons+name+".png");
             _map = IconAsset("MapIcon");

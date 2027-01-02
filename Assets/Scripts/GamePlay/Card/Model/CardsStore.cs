@@ -18,11 +18,23 @@ public class CardsStore : StoreBase<CardsStore>
     /// <summary>弃牌堆（已完成收走的 A-K 同花顺）</summary>
     public List<CardData> discardPile = new List<CardData>();
 
-    /// <summary>牌包数量（开始新游戏时设置）</summary>
+    /// <summary>牌包容量（开始新游戏时设置）</summary>
     public int pocketCount = 2;
 
-    /// <summary>牌包（暂存区），每个位置存一张牌或 null</summary>
+    /// <summary>牌包中的牌从前向后连续存放，末尾的 null 为剩余容量。</summary>
     public List<CardData> pockets = new List<CardData>();
+
+    // 结算收牌时逐张从前向后起飞，不能只查第一个空位。
+    public int PocketUsed
+    {
+        get
+        {
+            int count = 0;
+            foreach (var card in pockets)
+                if (card != null) count++;
+            return count;
+        }
+    }
 
     // 每关一次的遗物按遗物 ID 计，不按牌包计，也不写入整局存档。
     private readonly HashSet<E_RelicEnum> _usedRelics = new();

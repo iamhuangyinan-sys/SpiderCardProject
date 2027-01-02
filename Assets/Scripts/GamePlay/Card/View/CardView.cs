@@ -27,6 +27,9 @@ public class CardView : MonoBehaviour
     internal float Tilt;
     internal Vector3 LandingOffset;
     internal float LandingTime;
+    internal float LandingDuration = SpiderCard.Table.CardSurfaceMotion.ReturnTime;
+    internal float LandingScale;
+    internal const float PocketFlight = .22f, PocketStagger = .02f;
     internal int? LandingOrder;
     internal bool ShowLandingEffect;
     internal Vector4? PeekPose;
@@ -307,6 +310,8 @@ public class CardView : MonoBehaviour
     internal void ClearLanding()
     {
         LandingTime = 0;
+        LandingDuration = SpiderCard.Table.CardSurfaceMotion.ReturnTime;
+        LandingScale = 0;
         LandingOrder = null;
         ShowLandingEffect = false;
         LandingOffset = Vector3.zero;

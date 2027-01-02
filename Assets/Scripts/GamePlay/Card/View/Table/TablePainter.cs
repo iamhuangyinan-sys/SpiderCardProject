@@ -32,6 +32,22 @@ namespace SpiderCard.Table
             var tex = Resources.Load<Texture2D>(name);
             return tex != null ? tex : throw new InvalidOperationException(name);
         }
+
+        // 和牌面绑定同步准备点阵。不要在印刷到共享 RT 的途中加载资源，
+        // 否则随后的牌可能在不同的纹理采样状态下印入缓存。
+        internal void PreparePips(IReadOnlyList<int> suits, IReadOnlyList<int> ranks)
+        {
+            if (suits.Count == 0 || ranks.Count == 0 || suits[0] < 0 || ranks[0] is < 2 or > 10) return;
+            LoadPips(SuitToPrint[suits[0]], ranks[0]);
+        }
+
+        protected void LoadPips(int suit, int rank)
+        {
+            int id = suit * 100 + rank;
+            if (!_pips.ContainsKey(id))
+                _pips.Add(id, Load(Prints+"Image/card"+Suits[suit]+Ranks[rank]));
+        }
+
         public TablePainter()
         {
             for (int i = 0; i < Ranks.Length; i++) _ranks[i] = Load(Prints + "Rank/" + Ranks[i]);
@@ -109,15 +125,7 @@ namespace SpiderCard.Table
                     _mat.SetTexture(Court,_courts[suit]);
                     _mat.SetVector(CourtFit,PrintFits[suit-1,rank == 1 ? 3 : 13-rank]);
                 }
-                else
-                {
-                    if (!_pips.TryGetValue(id, out var tex))
-                    {
-                        tex = Load(Prints+"Image/card"+Suits[suit]+Ranks[rank]);
-                        _pips.Add(id,tex);
-                    }
-                    _mat.SetTexture(Ink,tex);
-                }
+                else _mat.SetTexture(Ink,_pips[id]);
             }
             _mat.SetVector(Style,new Vector4(rank, suit == 2 || suit == 3 ? 1 : 0, Gloss, suit));
             _mat.SetVector(Motion,new Vector4(lightLift ?? lift,roll,pitch,0));
@@ -151,8 +159,8 @@ namespace SpiderCard.Table
             public void Dispose()
             {
                 GL.PopMatrix();
-                GL.sRGBWrite = _srgb;
                 RenderTexture.active = _old;
+                GL.sRGBWrite = _srgb;
             }
         }
 

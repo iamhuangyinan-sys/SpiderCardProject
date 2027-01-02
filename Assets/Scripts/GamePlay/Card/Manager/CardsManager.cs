@@ -513,26 +513,13 @@ public class CardsManager : ManagerBase<CardsManager>
                 out var transformedSuit, out bool usedFreePlace))
             return false;
 
-        int fromColumnIndex = rules.FindColumnIndex(draggedCards[0]);
-        if (fromColumnIndex < 0) return false;
+        if (!rules.CheckColumnTail(draggedCards, out int fromColumnIndex, out bool needsGrab) || needsGrab != usedFreeDrag)
+            return false;
 
         var fromColumn = store.columns[fromColumnIndex];
         var targetColumn = store.columns[targetColumnIndex];
-
-        // 落牌时确认抓起的牌仍是原列末尾同一组正面牌。
-        int start = fromColumn.Count - draggedCards.Count;
-        if (start < 0) return false;
-        for (int i = 0; i < draggedCards.Count; i++)
-        {
-            var card = fromColumn[start + i];
-            if (card != draggedCards[i] || !card.isFaceUp) return false;
-        }
-
-        if (!CardRuleManager.CheckDragLinks(draggedCards, out _, out var needsGrab) || needsGrab != usedFreeDrag)
-            return false;
-
         var buffs = BuffManager.Instance;
-        fromColumn.RemoveRange(start, draggedCards.Count);
+        fromColumn.RemoveRange(fromColumn.Count - draggedCards.Count, draggedCards.Count);
         targetColumn.AddRange(draggedCards);
         draggedCards[0].ApplyTransformation(transformedRank, transformedSuit);
         if (usedFreeDrag) buffs.TryConsume(E_BuffEnum.FreeDrag);
@@ -703,7 +690,7 @@ public class CardsManager : ManagerBase<CardsManager>
             }
         }
 
-        // 3. 各牌包 → 发牌堆（逐包飞本体，同样不等前一张落地）
+        // 3. 牌包 → 发牌堆（按包内次序逐张起飞，同样不等前一张落地）
         for (int i = 0; i < store.pockets.Count; i++)
         {
             var card = store.pockets[i];
@@ -772,30 +759,43 @@ public class CardsManager : ManagerBase<CardsManager>
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnDiscardPileChanged, store.discardPile.Count);
     }
 
-    /// <summary>把一张牌移到指定牌包（暂存）</summary>
+    /// <summary>指定位置必须空闲，单张和整串都从第一个空位开始存放。</summary>
     public void MoveToPocket(CardData card, int pocketIndex)
     {
-        var store = CardsStore.Instance;
+        if (CardRuleManager.Instance.CanMoveToPocket(card, pocketIndex))
+            MoveToPocket(new List<CardData> { card });
+    }
+
+    /// <summary>整串校验通过后按原列顺序一次入包，只结算一次源列。</summary>
+    public bool MoveToPocket(List<CardData> cards)
+    {
         var rules = CardRuleManager.Instance;
-        if (IsSettling || !rules.CanMoveToPocket(card, pocketIndex)) return;
-        int fromColumn = rules.FindColumnIndex(card);
-        if (fromColumn < 0) return;
+        if (IsSettling || !rules.CanMoveToPocket(cards, out int fromColumn, out bool usedFreeDrag, out bool usedGloves))
+            return false;
+
+        var store = CardsStore.Instance;
         var column = store.columns[fromColumn];
-        if (column[^1] != card) return;
+        int first = store.PocketUsed;
+        bool canDye = rules.CanUsePocketRelic(E_RelicEnum.DyeShuttle);
+        bool usedShuttle = false;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            var card = cards[i];
+            store.pockets[first + i] = card;
+            // 染线梭只选第一张合格牌，可以和手套作用于同一张牌。
+            if (canDye && !usedShuttle) usedShuttle = card.TryPrepareDye();
+        }
+        column.RemoveRange(column.Count - cards.Count, cards.Count);
 
-        column.RemoveAt(column.Count - 1);
-        store.pockets[pocketIndex] = card;
-
-        // 毒属性保留。符合染色条件的毒牌能同时触发两件遗物，合并刷新一次。
-        bool usedGloves = card.HasAttribute(E_CardAttributeEnum.Poison);
-        bool usedShuttle = rules.CanUsePocketRelic(E_RelicEnum.DyeShuttle) && card.TryPrepareDye();
         if (usedGloves) store.MarkRelicUsed(E_RelicEnum.WaxedGloves);
         if (usedShuttle) store.MarkRelicUsed(E_RelicEnum.DyeShuttle);
+        if (usedFreeDrag) BuffManager.Instance.TryConsume(E_BuffEnum.FreeDrag);
         if (usedGloves || usedShuttle) RelicManager.Instance.RefreshAvailability();
 
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, fromColumn);
-        EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, pocketIndex);
+        EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, first);
         if (!CheckAndDiscard(fromColumn) && column.Count > 0) FlipCardUp(column[^1]);
+        return true;
     }
 
     /// <summary>从牌包把牌移到目标列</summary>
@@ -807,7 +807,8 @@ public class CardsManager : ManagerBase<CardsManager>
             return false;
 
         var card = store.pockets[pocketIndex];
-        store.pockets[pocketIndex] = null;
+        store.pockets.RemoveAt(pocketIndex);
+        store.pockets.Add(null);
         card.isFaceUp = true;
         store.columns[targetColumnIndex].Add(card);
         card.ApplyTransformation(transformedRank, transformedSuit);
@@ -824,29 +825,18 @@ public class CardsManager : ManagerBase<CardsManager>
         return true;
     }
 
-    /// <summary>
-    /// 牌包之间移动 / 交换（全项目唯一入口）：
-    ///   目标是空位 → 把牌移过去；目标有牌 → 两张互换位置。
-    /// 牌面（主花色 / 主点数）保持原样，由 CardViewManager.RefreshPocket 接手
-    /// </summary>
+    /// <summary>包内换位保留原来的主花色和主点数，不再触发入包效果。</summary>
     public void SwapPockets(int fromIndex, int toIndex)
     {
-        if (!CardRuleManager.Instance.CanMoveBetweenPockets(fromIndex, toIndex)) return;
+        if (IsSettling || !CardRuleManager.Instance.CanMoveBetweenPockets(fromIndex, toIndex)) return;
 
         var pockets = CardsStore.Instance.pockets;
-
-        // 空位就是一个 null，互换写法同时覆盖「移过去」和「交换」
-        var moving = pockets[fromIndex];
-        pockets[fromIndex] = pockets[toIndex];
-        pockets[toIndex] = moving;
-
-        // 两个位置都变了（交换时源/目标都有牌）→ 两边都刷
-        EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, fromIndex);
-        EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, toIndex);
+        (pockets[fromIndex], pockets[toIndex]) = (pockets[toIndex], pockets[fromIndex]);
+        EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, Math.Min(fromIndex, toIndex));
     }
 
 #if UNITY_EDITOR || SPIDERCARD_TEST_BUILD
-    /// <summary>控制台测试：直接生成正面牌加入第一个空牌包，只检查空位，不走移动规则或动画。</summary>
+    /// <summary>控制台测试：直接生成正面牌追加到牌包，只检查空位，不走移动规则或动画。</summary>
     public bool DebugAddCardToPocket(CardDef def, out string error)
     {
         error = null;

@@ -316,6 +316,7 @@ public partial class CardModule : BaseModule, IPointerEnterHandler, IPointerExit
                 _activePrints++;
             }
             _painter ??= new TablePainter { Sheet = 1 };
+            _painter.PreparePips(suits,ranks);
             _printedSuits = suits;
             _printedRanks = ranks;
             RelightPrint(new Vector2(.5f,.5f),0);

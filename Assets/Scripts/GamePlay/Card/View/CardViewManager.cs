@@ -24,6 +24,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private bool _printed;
 
     private float CardHeight => CardTableLayout.Height * _layout.Scale;
+    internal CardTableLayout Layout => _layout;
     private const float BottomMargin = 0.5f;
 
     // ============ View 管理 ============
@@ -46,14 +47,13 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>牌包牌的渲染排序</summary>
     private const int PocketSortingOrder = 500;
 
-    /// <summary>牌包空槽物体（PocketEmpty 的子物体）</summary>
-    private readonly List<GameObject> _pocketSlots = new();
-
-    /// <summary>牌包空槽世界坐标</summary>
-    private readonly List<Vector3> _pocketPositions = new();
-
-    /// <summary>每个牌包的牌 View（null = 空）</summary>
-    private readonly List<CardView> _pocketViews = new();
+    private GameObject _pocketSlot;
+    private TMP_Text _pocketCountText;
+    private readonly CardColumnLayout _pocketLayout = new();
+    private readonly List<CardData> _pocketCards = new();
+    internal int VisiblePocketCount { get; private set; }
+    private float _pocketCountDue;
+    internal float ColumnScale => _layout.Scale;
 
     /// <summary>牌桌场景物件（发牌堆 / 弃牌堆 / 空列垫底 / 空牌包槽 / 两个数量文本）：不玩牌时整体隐藏</summary>
     private readonly List<GameObject> _tableObjects = new();
@@ -63,12 +63,14 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     /// <summary>发牌堆 Transform（发牌动画起点）</summary>
     private Transform _drawPileTrans;
+    private BoxCollider _drawPileCollider;
 
     /// <summary>洗入动画的生成点（场景物体 CardSpawnPos，一般在屏幕中央）</summary>
     private Transform _cardSpawnTrans;
 
     /// <summary>弃牌堆 Transform（回收动画终点）</summary>
     private Transform _discardPileTrans;
+    private HoverColliderBehaviour _discardPileHover;
 
     // 入堆数据在起飞前已经写入。牌背、角标和眼睛只显示已落地的部分。
     internal int VisibleDrawCount { get; private set; }
@@ -103,12 +105,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
         FindEmptySlots();
         FindDrawPileCountText();
         FindDiscardPileCountText();
-        FindPocketSlots();
+        FindPocket();
         FindDrawPile();
         FindDiscardPile();
         FindCardSpawnPos();
         _camera = Camera.main;
-        _presentation = new SpiderCard.Table.TablePresentation(_camera, _drawPileTrans, _discardPileTrans, _emptySlots, _pocketSlots);
+        _presentation = new SpiderCard.Table.TablePresentation(_camera, _drawPileTrans, _discardPileTrans, _emptySlots, _pocketSlot);
         _peek = new PeekController(_camera);
         Framework.MonoManager.Instance.OnLateUpdate += CheckLayout;
         Framework.MonoManager.Instance.OnLateUpdate += _peek.Tick;
@@ -144,6 +146,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         _peek = null;
         _presentation?.Dispose();
         _presentation = null;
+        if (_pocketCountText) Object.Destroy(_pocketCountText.gameObject);
         ClearAllViews();
         _emptySlots.Clear();
         _tableObjects.Clear();
@@ -183,14 +186,20 @@ public class CardViewManager : ManagerBase<CardViewManager>
         var store = CardsStore.Instance;
         _printed = _presentation.UsesPrintedCards;
         _layout = new CardTableLayout(_camera,store.columns.Count,store.pockets.Count);
-        Place(_drawPileTrans,_layout.Stock,_layout.SideScale);
-        Place(_discardPileTrans,_layout.Waste,_layout.SideScale);
+        PositionPile(Destination.Draw, VisibleDrawCount);
+        PositionPile(Destination.Discard, VisibleDiscardCount);
         for (int i=0; i<_emptySlots.Count; i++)
             Place(_emptySlots[i].transform,_layout.First+Vector3.right*(_layout.Pitch*i),_layout.Scale);
-        for (int i=0; i<_pocketSlots.Count; i++)
+        if (_pocketSlot)
         {
-            _pocketPositions[i] = _layout.Pocket(i);
-            Place(_pocketSlots[i].transform,_pocketPositions[i],_layout.SideScale);
+            _pocketSlot.SetActive(_layout.Pockets > 0);
+            _pocketSlot.transform.position = _layout.PocketCenter;
+            _pocketSlot.transform.localScale = new Vector3(_layout.SideScale,_layout.PocketHeight/CardTableLayout.Height,1);
+        }
+        if (_pocketCountText)
+        {
+            _pocketCountText.gameObject.SetActive(_layout.Pockets > 0);
+            Place(_pocketCountText.transform,_layout.PocketCounter,_layout.SideScale);
         }
         static void Place(Transform node, Vector3 position, float scale)
         {
@@ -202,6 +211,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     private void CheckLayout()
     {
+        if (_pocketCountDue > 0 && Time.unscaledTime >= _pocketCountDue) DisplayPocketCount();
         if (!_camera || !_tableVisible || IsAnimating || CardController.Dragging ||
             (_printed == _presentation.UsesPrintedCards && _camera.pixelWidth == _layout.Viewport.x && _camera.pixelHeight == _layout.Viewport.y)) return;
         ApplyLayout();
@@ -220,12 +230,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
                 }
             }
         }
-        for (int i=0; i<_pocketViews.Count; i++)
-            if (_pocketViews[i])
-            {
-                _pocketViews[i].transform.localScale = Vector3.one*_layout.SideScale;
-                _pocketViews[i].SetPosition(_pocketPositions[i]);
-            }
+        RefreshPocket(false);
     }
 
     /// <summary>整桌刷新，按相机和实际列数重建。</summary>
@@ -388,32 +393,10 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>结算收牌：单张牌本体收回发牌堆（场上列 / 牌包的牌）</summary>
     private void OnCardToDrawPile(CardData cardData)
     {
-        var view = TakeViewOf(cardData);
-        if (view == null) return;
-
+        if (!_viewDict.Remove(cardData, out var view) || !view) return;
+        if (_pocketCards.Remove(cardData)) DisplayPocketCount();
         CardSoundHelper.PlayFly();
         FlyToPile(view, Destination.Draw);
-    }
-
-    /// <summary>取出某张牌的 View 并解除持有（场上列优先，其次牌包），不存在返回 null</summary>
-    private CardView TakeViewOf(CardData cardData)
-    {
-        if (_viewDict.TryGetValue(cardData, out var view))
-        {
-            _viewDict.Remove(cardData);
-            return view;
-        }
-
-        for (int i = 0; i < _pocketViews.Count; i++)
-        {
-            var pocketView = _pocketViews[i];
-            if (pocketView == null || pocketView.data != cardData) continue;
-
-            _pocketViews[i] = null;
-            return pocketView;
-        }
-
-        return null;
     }
 
     // 正常落地自动 Kill，重建牌桌时也从这里统一解锁、归还临时牌。
@@ -431,7 +414,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
 
     private void FlyToPile(CardView view, Destination destination, bool showFirst = false)
     {
-        var target = destination == Destination.Draw ? GetDrawPilePosition() : GetDiscardPilePosition();
+        var target = destination switch
+        {
+            Destination.Draw => PilePosition(Destination.Draw, CardsStore.Instance.drawPile.Count),
+            Destination.Discard => PilePosition(Destination.Discard, CardsStore.Instance.discardPile.Count),
+            _ => PilePosition(Destination.Discard, VisibleDiscardCount)
+        };
         var from = view.StackedPosition;
         view.SetStack();
         view.ClearLanding();
@@ -485,7 +473,10 @@ public class CardViewManager : ManagerBase<CardViewManager>
         {
             var view = backs[i];
             int moved = (i + 1) * total / count;
-            var flight = CardAnimationHelper.ShuffleTo(view, GetDiscardPilePosition(), GetDrawPilePosition(), i, count);
+            // 每批从起飞前的堆顶出发，对齐本批落地后的堆顶。
+            var from = PilePosition(Destination.Discard, total - i * total / count);
+            var to = PilePosition(Destination.Draw, initial + moved);
+            var flight = CardAnimationHelper.ShuffleTo(view, from, to, i, count);
             flight.OnStart(() =>
             {
                 DisplayDiscard(total - moved);
@@ -512,12 +503,14 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private void DisplayDraw(int count)
     {
         VisibleDrawCount = count;
+        PositionPile(Destination.Draw, count);
         RefreshPile(_drawPileCountText, _drawPileInfo, count);
     }
 
     private void DisplayDiscard(int count)
     {
         VisibleDiscardCount = count;
+        PositionPile(Destination.Discard, count);
         RefreshPile(_discardPileCountText, _discardPileInfo, count);
     }
 
@@ -530,11 +523,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
             info.gameObject.SetActive(showEye);
     }
 
-    /// <summary>牌包变化：刷新该牌包的牌显示</summary>
-    private void OnPocketChanged(int pocketIndex)
-    {
-        RefreshPocket(pocketIndex);
-    }
+    private void OnPocketChanged(int _) => RefreshPocket(true);
 
     // ============ 内部 ============
 
@@ -566,13 +555,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
 
         RefreshEmptySlots();
-        RefreshPocketSlots();
-
-        // 全量重建（开局 / 读档）后牌包里的牌也要摆上 View，否则牌包看着是空的
-        for (int i = 0; i < CardsStore.Instance.pockets.Count; i++)
-        {
-            RefreshPocket(i);
-        }
+        RefreshPocket(false);
     }
 
     /// <summary>在场景中查找发牌堆（挂 DrawPileController 的物体）</summary>
@@ -582,6 +565,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (controller != null)
         {
             _drawPileTrans = controller.transform;
+            _drawPileCollider = controller.GetComponent<BoxCollider>();
             _drawPileInfo = controller.GetComponentInChildren<DrawPileInfoController>(true);
             _tableObjects.Add(controller.gameObject);
         }
@@ -591,10 +575,30 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
     }
 
-    /// <summary>发牌堆世界坐标（未找到则用初始生成点）</summary>
-    private Vector3 GetDrawPilePosition()
+    private float PileRise(int count) => _printed ? CardTableLayout.PileRise(count) : 0;
+
+    private Vector3 PilePosition(Destination pile, int count)
     {
-        return _drawPileTrans != null ? _drawPileTrans.position : _startPos;
+        if (!(pile == Destination.Draw ? _drawPileTrans : _discardPileTrans)) return _startPos;
+        var slot = pile == Destination.Draw ? _layout.Stock : _layout.Waste;
+        return slot + Vector3.up * (PileRise(count) * _layout.SideScale);
+    }
+
+    private void PositionPile(Destination pile, int count)
+    {
+        var node = pile == Destination.Draw ? _drawPileTrans : _discardPileTrans;
+        if (!node || _layout.SideScale <= 0) return;
+        node.localScale = Vector3.one * _layout.SideScale;
+        node.position = PilePosition(pile, count);
+        // 眼睛和计数随顶牌移动，两种点击方式都要覆盖下方露出的纸边。
+        float rise = PileRise(count);
+        if (pile == Destination.Draw && _drawPileCollider)
+        {
+            _drawPileCollider.center = Vector3.down * (rise * .5f);
+            _drawPileCollider.size = new Vector3(CardTableLayout.Width,CardTableLayout.Height+rise,_drawPileCollider.size.z);
+        }
+        if (pile == Destination.Discard && _discardPileHover)
+            _discardPileHover.ExtraAreaBelow = rise * _layout.SideScale;
     }
 
     /// <summary>在场景中查找弃牌堆（回收动画终点）</summary>
@@ -605,18 +609,13 @@ public class CardViewManager : ManagerBase<CardViewManager>
         {
             _discardPileTrans = go.transform;
             _discardPileInfo = go.GetComponentInChildren<DiscardPileInfoController>(true);
+            if (_discardPileInfo) _discardPileHover = _discardPileInfo.GetComponent<HoverColliderBehaviour>();
             _tableObjects.Add(go);
         }
         else
         {
             Debug.LogWarning("[CardViewManager] 场景中未找到 DiscardPile，回收动画将使用默认位置");
         }
-    }
-
-    /// <summary>弃牌堆世界坐标（未找到则用初始生成点）</summary>
-    private Vector3 GetDiscardPilePosition()
-    {
-        return _discardPileTrans != null ? _discardPileTrans.position : _startPos;
     }
 
     /// <summary>在场景中查找洗入动画的生成点（空物体 CardSpawnPos）</summary>
@@ -694,9 +693,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
         {
             if (kv.Value == null || kv.Value.columnIndex != columnIndex) continue;
 
-            // 刚被拖进牌包的牌：View 留着别回收 —— 牌包只是换个位置摆，
-            // 牌面（主花色 / 主点数）要保持原样，由 RefreshPocket 接手
-            if (IsInPocket(kv.Key) || column.Contains(kv.Key)) continue;
+            // 入包保留同一张牌的视图和主花色，位置由牌包统一刷新。
+            if (store.pockets.Contains(kv.Key) || column.Contains(kv.Key)) continue;
 
             CardPoolManager.Instance.Recycle(kv.Value);
             toRemove.Add(kv.Key);
@@ -711,15 +709,25 @@ public class CardViewManager : ManagerBase<CardViewManager>
         for (int row = 0; row < column.Count; row++)
         {
             var cardData = column[row];
-            if (_viewDict.ContainsKey(cardData)) continue;
-            var view = RentCard();
-            if (view == null) continue;
-
-            view.Bind(cardData);
+            // 包中拿出的牌沿用原视图，直接接上落列动画。
+            var view = GetView(cardData);
+            if (view && view.columnIndex >= 0) continue;
+            if (!view)
+            {
+                view = RentCard();
+                if (!view) continue;
+                view.Bind(cardData);
+                _viewDict[cardData] = view;
+            }
+            else
+            {
+                view.transform.localScale = Vector3.one*_layout.Scale;
+                view.SetStack(_columns[columnIndex],row);
+                view.Refresh();
+            }
             view.columnIndex = columnIndex;
             view.SetPosition(GetCardPosition(columnIndex, row));
             view.SetSortingOrder(GetSortingOrder(columnIndex, row));
-            _viewDict[cardData] = view;
         }
 
         RefreshDisplay(columnIndex);
@@ -795,7 +803,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         view.SetSortingOrder(order);
         view.transform.localScale = Vector3.one * _layout.SideScale;
         CardSoundHelper.PlayFly();
-        var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), GetCardPosition(column, row), _layout.Scale);
+        var tween = CardAnimationHelper.FlyTo(view, PilePosition(Destination.Draw, VisibleDrawCount), GetCardPosition(column, row), _layout.Scale);
         TrackFlight(tween, () => view.SetSortingOrder(order));
     }
 
@@ -811,15 +819,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
         _viewDict.Clear();
 
-        // 回收牌包 View
-        for (int i = 0; i < _pocketViews.Count; i++)
-        {
-            if (_pocketViews[i] != null)
-            {
-                CardPoolManager.Instance.Recycle(_pocketViews[i]);
-                _pocketViews[i] = null;
-            }
-        }
+        _pocketCards.Clear();
+        _pocketCountDue = 0;
     }
 
     /// <summary>按数据查找对应的 View（不存在返回 null）</summary>
@@ -890,137 +891,111 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
     }
 
-    /// <summary>在场景中查找 PocketEmpty 及其空槽子物体</summary>
-    private void FindPocketSlots()
+    private void FindPocket()
     {
-        _pocketSlots.Clear();
-        _pocketPositions.Clear();
-
-        var pocketEmpty = GameObject.Find("PocketEmpty");
-        if (pocketEmpty == null)
+        var root = GameObject.Find("PocketEmpty");
+        if (!root || root.transform.childCount == 0)
         {
-            Debug.LogWarning("[CardViewManager] 场景中未找到 PocketEmpty");
+            Debug.LogWarning("[CardViewManager] 场景中未找到牌包底槽");
             return;
         }
+        _tableObjects.Add(root);
+        _pocketSlot = root.transform.GetChild(0).gameObject;
+        for (int i=1; i<root.transform.childCount; i++)
+            root.transform.GetChild(i).gameObject.SetActive(false);
 
-        _tableObjects.Add(pocketEmpty);
-
-        foreach (Transform child in pocketEmpty.transform)
-        {
-            _pocketSlots.Add(child.gameObject);
-            _pocketPositions.Add(child.position);
-        }
-
-        // 初始化牌包 View 引用（数量 = 牌包数）
-        _pocketViews.Clear();
-        for (int i = 0; i < CardsStore.Instance.pockets.Count; i++)
-        {
-            _pocketViews.Add(null);
-        }
+        // 与上下牌堆复用同一字体和材质。文字不跟随底槽纵向拉伸。
+        if (!_drawPileCountText) return;
+        _pocketCountText = Object.Instantiate(_drawPileCountText,root.transform,false);
+        _pocketCountText.name = "PocketCountText";
+        _pocketCountText.fontSize = 3.5f;
+        _pocketCountText.alignment = TextAlignmentOptions.Center;
+        _pocketCountText.raycastTarget = false;
     }
 
-    /// <summary>按牌包数量显示前 N 个空槽，并同步牌包 View 列表数量</summary>
-    private void RefreshPocketSlots()
+    private void DisplayPocketCount()
     {
-        int count = CardsStore.Instance.pockets.Count;
-        for (int i = 0; i < _pocketSlots.Count; i++)
-        {
-            _pocketSlots[i].SetActive(i < count);
-        }
-
-        // 同步牌包 View 列表数量
-        while (_pocketViews.Count < count)
-        {
-            _pocketViews.Add(null);
-        }
-        while (_pocketViews.Count > count)
-        {
-            var last = _pocketViews[_pocketViews.Count - 1];
-            if (last != null) CardPoolManager.Instance.Recycle(last);
-            _pocketViews.RemoveAt(_pocketViews.Count - 1);
-        }
+        _pocketCountDue = 0;
+        VisiblePocketCount = _pocketCards.Count;
+        if (!_pocketCountText) return;
+        _pocketCountText.SetText("{0}/{1}",VisiblePocketCount,_layout.Pockets);
+        _pocketCountText.color = _printed && VisiblePocketCount == _layout.Pockets
+            ? new Color(.19f,.12f,.06f) : new Color(1,.9f,.69f);
     }
 
-    /// <summary>按实际矩形命中牌包，包含四角，避免误落到相邻槽位。</summary>
-    public int GetPocketIndexAt(Vector3 worldPos)
+    private Vector3 PocketPosition(int row) =>
+        _layout.PocketFirst + Vector3.down * (_pocketLayout.Offset(row)*.01f*_layout.PocketScale);
+
+    // 整包共享一份可读高度、悬停让位和命中布局。只给新入包的牌重设位置。
+    private void RefreshPocket(bool animate)
     {
-        for (int i=0; i<_layout.Pockets && i<_pocketPositions.Count; i++)
-            if (_layout.InPocket(worldPos,i)) return i;
+        int oldCount = _pocketCards.Count;
+        _pocketCards.Clear();
+        foreach (var card in CardsStore.Instance.pockets)
+            if (card != null) _pocketCards.Add(card);
+        float available = _layout.PocketSpace / Mathf.Max(.00001f,.01f*_layout.PocketScale);
+        _pocketLayout.Arrange(_pocketCards,available,_printed,pocket:true);
+        for (int i=0; i<_pocketCards.Count; i++)
+        {
+            var card = _pocketCards[i];
+            var view = GetView(card);
+            bool retained = view && view.columnIndex < 0 && !CardController.IsDragAnchor(view);
+            if (!view)
+            {
+                view = RentCard();
+                if (!view) continue;
+                view.Bind(card);
+                _viewDict[card] = view;
+            }
+            else if (view.columnIndex >= 0 && card.HasPendingDye) view.Refresh();
+            view.columnIndex = -1;
+            view.transform.localScale = Vector3.one*_layout.PocketScale;
+            view.SetSortingOrder(PocketSortingOrder + 100*i);
+            view.SetStack(_pocketLayout,i);
+            if (animate && retained && _printed) view.ReflowTo(PocketPosition(i));
+            else
+            {
+                view.ResetStackShift();
+                view.SetPosition(PocketPosition(i));
+            }
+        }
+        int added = _pocketCards.Count - oldCount;
+        if (animate && _printed && CardController.Dragging && added > 0)
+            _pocketCountDue = Time.unscaledTime + CardView.PocketFlight + (added-1)*CardView.PocketStagger;
+        else DisplayPocketCount();
+    }
+
+    internal bool InPocket(Vector3 point) => _layout.InPocket(point);
+    internal Transform PocketTarget => _pocketSlot ? _pocketSlot.transform : null;
+
+    internal CardView PocketHit(Vector3 point)
+    {
+        if (Mathf.Abs(point.x-_layout.PocketCenter.x) > CardTableLayout.Width*_layout.PocketScale*.5f) return null;
+        int row = PocketCardAt(point.y);
+        return row < 0 ? null : GetView(_pocketCards[row]);
+    }
+
+    // 拖出后原位仍保留，其他牌只用实际露出的部分接收换位。
+    internal int PocketCardAt(float y)
+    {
+        float half = CardTableLayout.Height*_layout.PocketScale*.5f;
+        for (int i=_pocketCards.Count-1; i>=0; i--)
+        {
+            var view = GetView(_pocketCards[i]);
+            if (!view) continue;
+            float center = PocketPosition(i).y - view.StackShift*_layout.PocketScale;
+            if (Mathf.Abs(y-center) <= half) return i;
+        }
         return -1;
     }
 
     internal Transform DropTarget(int pocket, int column)
     {
-        if (pocket >= 0 && pocket < _pocketSlots.Count)
-            return _pocketViews[pocket] ? _pocketViews[pocket].transform : _pocketSlots[pocket].transform;
+        if (pocket >= 0) return GetView(_pocketCards[pocket])?.transform;
         if (column < 0 || column >= _emptySlots.Count) return null;
         var cards = CardsStore.Instance.columns[column];
         var view = cards.Count == 0 ? null : GetView(cards[^1]);
         return view ? view.transform : _emptySlots[column].transform;
-    }
-
-    internal CardView FindOnTable(CardData card)
-    {
-        var view = GetView(card);
-        if (view) return view;
-        foreach (var pocket in _pocketViews)
-            if (pocket && pocket.data == card) return pocket;
-        return null;
-    }
-
-    /// <summary>刷新某个牌包的牌显示（有牌建 View 盖住空槽，无牌清空）</summary>
-    private void RefreshPocket(int pocketIndex)
-    {
-        var store = CardsStore.Instance;
-        if (pocketIndex < 0 || pocketIndex >= store.pockets.Count) return;
-        if (pocketIndex >= _pocketViews.Count) return;
-
-        // 回收旧 View
-        if (_pocketViews[pocketIndex] != null)
-        {
-            CardPoolManager.Instance.Recycle(_pocketViews[pocketIndex]);
-            _pocketViews[pocketIndex] = null;
-        }
-
-        // 有牌则摆上 View
-        var card = store.pockets[pocketIndex];
-        if (card == null) return;
-
-        // 从列里拖进来的牌：接着用原来那个 View —— 牌面（主花色 / 主点数）保持原样，
-        // 不重算对齐（牌包里的牌没有列上下文，重算会变回原始值，看着很怪）
-        var view = TakeViewOf(card);
-        if (view == null)
-        {
-            view = RentCard();
-            if (view == null) return;
-
-            view.Bind(card);
-        }
-        else if (card.HasPendingDye)
-        {
-            // 复用原列的对象，入包新增的魔帽需立即重印，保留卡牌原有的显示顺序。
-            view.Refresh();
-        }
-
-        view.columnIndex = -1;
-        view.SetStack();
-        view.transform.localScale = Vector3.one*_layout.SideScale;
-        view.SetPosition(GetPocketPosition(pocketIndex));
-        view.SetSortingOrder(PocketSortingOrder);
-        _pocketViews[pocketIndex] = view;
-    }
-
-    /// <summary>这张牌现在是不是在某个牌包里（牌包只暂存，不该重刷牌面）</summary>
-    private static bool IsInPocket(CardData card)
-    {
-        return CardsStore.Instance.pockets.Contains(card);
-    }
-
-    /// <summary>获取牌包的世界坐标</summary>
-    private Vector3 GetPocketPosition(int pocketIndex)
-    {
-        if (pocketIndex < 0 || pocketIndex >= _pocketPositions.Count) return Vector3.zero;
-        return _pocketPositions[pocketIndex];
     }
 
     /// <summary>根据世界坐标判定落点列索引（越界返回 -1）</summary>
@@ -1100,7 +1075,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     {
         for (int row = Mathf.Max(0, fromRow); row < column.Count; row++)
         {
-            if (!_viewDict.TryGetValue(column[row], out var view) || view == null) continue;
+            if (!_viewDict.TryGetValue(column[row], out var view) || !view || view.columnIndex != columnIndex) continue;
 
             view.SetSortingOrder(GetSortingOrder(columnIndex, row));
             var target = GetCardPosition(columnIndex, row);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Framework.Event;
 using NUnit.Framework;
 
 public class CardPlacementTests
@@ -523,6 +524,91 @@ public class CardPlacementTests
     }
 
     [Test]
+    public void PocketAppendsAWholeRunAndClosesGapsAfterMovingAMiddleCard()
+    {
+        WithTableRelics(new[] { E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var stored = FaceUp(Club, 4);
+            store.pockets = new List<CardData> { stored, null, null, null, null };
+            var hidden = CardFactory.Create(Club, 10);
+            var run = new List<CardData> { FaceUp(Spade, 9), FaceUp(Spade, 8), FaceUp(Heart, 7), FaceUp(Heart, 6) };
+            store.columns[0].Add(hidden);
+            store.columns[0].AddRange(run);
+            store.columns[1].Add(FaceUp(Club, 8));
+            var changes = new List<int>();
+            EventManager.Instance.AddListener<int>(E_EventEnum.OnPocketChanged, changes.Add);
+            try
+            {
+                Assert.IsFalse(cards.MoveToPocket(run.GetRange(0, 3))); // 不能截掉列尾
+                run[2].isFaceUp = false;
+                Assert.IsFalse(cards.MoveToPocket(run));
+                Assert.IsFalse(hidden.isFaceUp);
+                run[2].isFaceUp = true;
+                Assert.IsTrue(cards.MoveToPocket(run));
+                Assert.IsTrue(hidden.isFaceUp);
+                CollectionAssert.AreEqual(new[] { hidden }, store.columns[0]);
+                CollectionAssert.AreEqual(new[] { stored, run[0], run[1], run[2], run[3] }, store.pockets);
+                Assert.AreEqual(5, store.PocketUsed);
+                Assert.IsFalse(cards.MoveFromPocket(2, 1)); // 8 不能接 8
+                Assert.IsTrue(cards.MoveFromPocket(3, 1));
+                Assert.AreSame(run[2], store.columns[1][1]);
+                CollectionAssert.AreEqual(new[] { stored, run[0], run[1], run[3], null }, store.pockets);
+                cards.SwapPockets(1, 3);
+                CollectionAssert.AreEqual(new[] { stored, run[3], run[1], run[0], null }, store.pockets);
+                Assert.AreEqual(4, store.PocketUsed);
+                CollectionAssert.AreEqual(new[] { 1, 3, 1 }, changes);
+            }
+            finally { EventManager.Instance.RemoveListener<int>(E_EventEnum.OnPocketChanged, changes.Add); }
+        });
+    }
+
+    [Test]
+    public void PocketChecksEntireRunBeforeSpendingGlovesShuttleAndFreeDrag()
+    {
+        const E_RelicEnum gloves = E_RelicEnum.WaxedGloves, shuttle = E_RelicEnum.DyeShuttle;
+        WithTableRelics(new[] { gloves, shuttle }, (store, cards) =>
+        {
+            const E_BuffEnum grab = E_BuffEnum.FreeDrag, place = E_BuffEnum.FreePlace;
+            var buffs = BuffManager.Instance;
+            var rules = CardRuleManager.Instance;
+            Assert.IsFalse(buffs.Has(grab) || buffs.Has(place));
+            try
+            {
+                var run = new List<CardData> { FaceUp(Club, 10, 9), FaceUp(Heart, 6), FaceUp(Heart, 5) };
+                run[1].SetAttribute(E_CardAttributeEnum.Poison, true);
+                store.columns[0].AddRange(run);
+                store.pockets = new List<CardData> { null, null, null };
+                Assert.IsTrue(buffs.Add(place) && buffs.ToggleActivation(place));
+                Assert.IsFalse(cards.MoveToPocket(run)); // 自由放下不能跨过断点
+                Assert.IsTrue(buffs.Add(grab, 2) && buffs.ToggleActivation(grab));
+                Assert.IsTrue(rules.CanMoveToPocket(run));
+                store.pockets.RemoveAt(2);
+                Assert.IsFalse(cards.MoveToPocket(run)); // 剩余空间不够，连前两张也不能放
+                store.pockets.Add(null);
+                run[2].SetAttribute(E_CardAttributeEnum.Poison, true);
+                Assert.IsFalse(rules.CanMoveToPocket(run));
+                Assert.IsFalse(cards.MoveToPocket(run)); // 一双手套不能放两张毒牌
+                Assert.AreEqual(0, store.PocketUsed);
+                CollectionAssert.AreEqual(run, store.columns[0]);
+                Assert.IsFalse(store.IsRelicUsed(gloves) || store.IsRelicUsed(shuttle));
+                Assert.IsFalse(run[1].HasPendingDye);
+                Assert.AreEqual(2, buffs.GetCount(grab));
+
+                run[2].SetAttribute(E_CardAttributeEnum.Poison, false);
+                Assert.IsTrue(cards.MoveToPocket(run));
+                Assert.AreEqual(1, buffs.GetCount(grab));
+                Assert.AreEqual(1, buffs.GetCount(place));
+                Assert.IsTrue(store.IsRelicUsed(gloves) && store.IsRelicUsed(shuttle));
+                Assert.IsTrue(run[1].HasAttribute(E_CardAttributeEnum.Poison));
+                Assert.IsTrue(run[1].HasPendingDye);
+                Assert.IsFalse(run[0].HasPendingDye || run[2].HasPendingDye);
+                CollectionAssert.AreEqual(run, store.pockets);
+            }
+            finally { buffs.Remove(grab); buffs.Remove(place); }
+        });
+    }
+
+    [Test]
     public void WaxedGlovesSpendOnlyOnCommittedPoisonedBlankAndResetNextLevel()
     {
         const E_RelicEnum gloves = E_RelicEnum.WaxedGloves;
@@ -547,16 +633,17 @@ public class CardPlacementTests
             cards.MoveToPocket(blank, 0);
             Assert.AreSame(cover, store.pockets[0]);
             cards.SwapPockets(0, 1);
+            Assert.AreSame(cover, store.pockets[0]); // 空白处不再能单独留孔
             Assert.IsFalse(store.IsRelicUsed(gloves));
 
-            cards.MoveToPocket(blank, 0);
-            Assert.AreSame(blank, store.pockets[0]);
+            cards.MoveToPocket(blank, 1);
+            Assert.AreSame(blank, store.pockets[1]);
             Assert.IsTrue(store.IsRelicUsed(gloves));
             cards.SwapPockets(0, 1);
-            Assert.AreSame(blank, store.pockets[1]);
-            Assert.IsTrue(cards.MoveFromPocket(0, 1));
-            Assert.IsFalse(cards.MoveFromPocket(1, 1)); // 空白牌不能压到普通 8 上
-            Assert.IsTrue(cards.MoveFromPocket(1, 0));
+            Assert.AreSame(blank, store.pockets[0]);
+            Assert.IsTrue(cards.MoveFromPocket(1, 1));
+            Assert.IsFalse(cards.MoveFromPocket(0, 1)); // 空白牌不能压到普通 8 上
+            Assert.IsTrue(cards.MoveFromPocket(0, 0));
             Assert.IsTrue(blank.HasAttribute(E_CardAttributeEnum.Poison));
             Assert.IsFalse(rules.CanMoveToPocket(blank, 1));
 
@@ -564,12 +651,12 @@ public class CardPlacementTests
             second.isFaceUp = true;
             store.columns[1].Add(second);
             cards.MoveToPocket(second, 1);
-            Assert.IsNull(store.pockets[1]);
+            Assert.AreEqual(0, store.PocketUsed);
             store.Clear();
             Assert.IsFalse(store.IsRelicUsed(gloves));
             store.columns[0].Add(second);
             cards.MoveToPocket(second, 1);
-            Assert.AreSame(second, store.pockets[1]);
+            Assert.AreSame(second, store.pockets[0]);
         });
     }
 
@@ -649,8 +736,8 @@ public class CardPlacementTests
             cards.MoveToPocket(second, 1);
             Assert.IsTrue(second.HasPendingDye);
             store.columns[0].Add(third);
-            cards.MoveToPocket(third, 0);
-            Assert.AreSame(third, store.pockets[0]);
+            cards.MoveToPocket(third, 1);
+            Assert.AreSame(third, store.pockets[1]);
             Assert.IsFalse(third.HasPendingDye);
         });
     }

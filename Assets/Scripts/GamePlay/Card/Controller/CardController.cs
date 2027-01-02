@@ -12,6 +12,7 @@ public class CardController : MonoBehaviour
     /// <summary>当前正在拖拽的 Controller（全局互斥，同一时刻只拖一串）</summary>
     private static CardController _activeDrag;
     internal static bool Dragging => _activeDrag && _activeDrag._dragging;
+    internal static bool IsDragAnchor(CardView view) => Dragging && _activeDrag._view == view;
     internal static Transform Target { get; private set; }
     internal static bool Accepts { get; private set; }
     private static readonly RaycastHit[] Hits = new RaycastHit[128];
@@ -19,6 +20,7 @@ public class CardController : MonoBehaviour
     private static CardView _top;
     private Vector3 _previousMouse;
     private float _tilt;
+    private float _startScale, _grabScale, _grabTime;
     private Vector3[] _releasePositions;
 
     private void OnApplicationFocus(bool focus)
@@ -115,6 +117,9 @@ public class CardController : MonoBehaviour
         if (_hitFrame == Time.frameCount) return _top;
         _hitFrame = Time.frameCount;
         _top = null;
+        var table = CardViewManager.Instance;
+        var point = camera.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        if (table.InPocket(point)) return _top = table.PocketHit(point);
         int order = int.MinValue;
         float hitY = 0;
         var ray = camera.ScreenPointToRay(Mouse.current.position.ReadValue());
@@ -166,6 +171,18 @@ public class CardController : MonoBehaviour
             return;
         }
 
+        _startScale = _grabScale = transform.localScale.x;
+        _grabTime = Time.unscaledTime;
+        var movingOffset = Vector3.zero;
+        if (_dragFromPocket)
+        {
+            // 落牌或补位还在进行时直接接手当前姿态，不等动画播完。
+            float t = Mathf.Clamp01((_grabTime-_view.LandingTime)/_view.LandingDuration);
+            float remaining = Mathf.Pow(1-t,3);
+            _grabScale *= 1 + _view.LandingScale*remaining;
+            movingOffset = _view.StackedPosition-transform.position + _view.LandingOffset*remaining;
+            _view.ResetStackShift();
+        }
         _releasePositions = new Vector3[_draggedCards.Count];
         _dragStartPositions = new Vector3[_draggedCards.Count];
         _dragStartSortingOrders = new int[_draggedCards.Count];
@@ -187,7 +204,7 @@ public class CardController : MonoBehaviour
         Vector3 mouseWorld = ScreenToWorldPlane(Mouse.current.position.ReadValue());
         _previousMouse = mouseWorld;
         _tilt = 0;
-        _dragOffset = transform.position - mouseWorld;
+        _dragOffset = transform.position + movingOffset - mouseWorld;
 
         // 拖起编排：锚点牌发光+投影+影子偏移，其余牌只发光
         for (int i = 0; i < _draggedCards.Count; i++)
@@ -214,6 +231,15 @@ public class CardController : MonoBehaviour
         _tilt = CardSurfaceMotion.Tilt(_tilt,speed,dt);
         // 绕实际按下点转动整串，长串限制摆幅。
         float roll = _tilt / (1 + .08f*(_draggedCards.Count-1));
+        var table = CardViewManager.Instance;
+        float ratio = 1;
+        if (_dragFromPocket)
+        {
+            float t = Mathf.SmoothStep(0,1,(Time.unscaledTime-_grabTime)/.12f);
+            float scale = Mathf.Lerp(_grabScale,table.ColumnScale,t);
+            transform.localScale = Vector3.one*scale;
+            ratio = scale/_grabScale;
+        }
         var turn = Quaternion.AngleAxis(roll*Mathf.Rad2Deg,Vector3.forward);
         for (int i = 0; i < _draggedCards.Count; i++)
         {
@@ -221,21 +247,27 @@ public class CardController : MonoBehaviour
             if (!view) continue;
             view.Tilt = roll;
             var rel = _dragStartPositions[i] - _dragStartPositions[0];
-            view.SetPosition(mouseWorld + turn*(_dragOffset+rel));
+            view.SetPosition(mouseWorld + turn*(_dragOffset*ratio+rel));
         }
 
-        var table = CardViewManager.Instance;
-        int pocket = table.GetPocketIndexAt(mouseWorld);
         int column = table.GetColumnIndexAt(mouseWorld);
         var rules = CardRuleManager.Instance;
         Target = null;
         Accepts = false;
-        if (pocket >= 0)
+        if (table.InPocket(mouseWorld))
         {
-            if (_dragFromPocket && pocket == _dragPocketIndex) return;
-            Accepts = _dragFromPocket ? rules.CanMoveBetweenPockets(_dragPocketIndex,pocket)
-                : _draggedCards.Count == 1 && rules.CanMoveToPocket(_draggedCards[0],pocket);
-            Target = table.DropTarget(pocket,-1);
+            if (_dragFromPocket)
+            {
+                int pocket = table.PocketCardAt(mouseWorld.y);
+                if (!rules.CanMoveBetweenPockets(_dragPocketIndex,pocket)) return;
+                Accepts = true;
+                Target = table.DropTarget(pocket,-1);
+            }
+            else
+            {
+                Accepts = rules.CanMoveToPocket(_draggedCards);
+                Target = table.PocketTarget;
+            }
         }
         else if (column >= 0 && (_dragFromPocket || column != _view.columnIndex))
         {
@@ -265,54 +297,38 @@ public class CardController : MonoBehaviour
         }
 
         Vector3 mouseWorld = ScreenToWorldPlane(Mouse.current.position.ReadValue());
-        int targetColumn = CardViewManager.Instance.GetColumnIndexAt(mouseWorld);
-        int targetPocket = CardViewManager.Instance.GetPocketIndexAt(mouseWorld);
-
+        var table = CardViewManager.Instance;
+        int targetColumn = table.GetColumnIndexAt(mouseWorld);
+        bool inPocket = table.InPocket(mouseWorld);
+        float releaseScale = transform.localScale.x;
         bool moved = false;
-
         if (_dragFromPocket)
         {
-            // 从牌包拖出：优先落到别的牌包（空位 = 移过去 / 有牌 = 交换），其次落到列
-            if (targetPocket == _dragPocketIndex)
+            if (inPocket)
             {
-                // 拖回原牌包：什么都不做（牌包和列在屏幕上会重叠，落到下面那列会很莫名其妙）
+                int other = table.PocketCardAt(mouseWorld.y);
+                if (CardRuleManager.Instance.CanMoveBetweenPockets(_dragPocketIndex,other))
+                {
+                    CardsManager.Instance.SwapPockets(_dragPocketIndex,other);
+                    moved = true;
+                }
             }
-            else if (targetPocket >= 0 &&
-                CardRuleManager.Instance.CanMoveBetweenPockets(_dragPocketIndex, targetPocket))
-            {
-                CardsManager.Instance.SwapPockets(_dragPocketIndex, targetPocket);
-                moved = true;
-            }
-            else if (targetPocket < 0 && targetColumn >= 0)
-            {
-                moved = CardsManager.Instance.MoveFromPocket(_dragPocketIndex, targetColumn);
-            }
+            else if (targetColumn >= 0)
+                moved = CardsManager.Instance.MoveFromPocket(_dragPocketIndex,targetColumn);
         }
-        else
+        else if (inPocket)
         {
-            // 从列拖出：优先牌包（仅单张），否则列
-            if (targetPocket >= 0 && _draggedCards.Count == 1 &&
-                CardRuleManager.Instance.CanMoveToPocket(_draggedCards[0], targetPocket))
-            {
-                CardsManager.Instance.MoveToPocket(_draggedCards[0], targetPocket);
-                moved = true;
-            }
-            else if (targetPocket < 0 && targetColumn >= 0 &&
-                     CardsManager.Instance.MoveCards(_draggedCards, targetColumn, _usedFreeDrag))
-            {
-                moved = true;
-            }
-            else if (targetPocket >= 0 && _draggedCards.Count == 1 &&
-                     CardRuleManager.Instance.PoisonBlocksPocket(_draggedCards[0]))
-            {
-                // 落在牌包上但被规则拒了：把原因说出来
+            moved = CardsManager.Instance.MoveToPocket(_draggedCards);
+            if (!moved && CardRuleManager.Instance.PoisonBlocksPocket(_draggedCards))
                 TipHelper.Show(LanguageHelper.Get("tip_card_poison_no_pocket"));
-            }
         }
+        else if (targetColumn >= 0)
+            moved = CardsManager.Instance.MoveCards(_draggedCards,targetColumn,_usedFreeDrag);
 
         if (!moved)
         {
             // 立即恢复命中位置与排序，牌面由 TablePresentation 在回弹结束后降回原层。
+            if (_dragFromPocket) transform.localScale = Vector3.one*_startScale;
             for (int i = 0; i < _draggedCards.Count; i++)
             {
                 var view = GetDragView(i);
@@ -322,13 +338,15 @@ public class CardController : MonoBehaviour
             }
         }
 
-        // 移牌可能更换视图。整串在拖动层下方按抓取顺序连续排列，直到一起落定。
+        // 整串入包从松手姿态错峰收拢，不锁定下一次抓取。
+        bool entering = moved && inPocket && !_dragFromPocket;
         for (int i=0; i<_draggedCards.Count; i++)
         {
-            var view = CardViewManager.Instance.FindOnTable(_draggedCards[i]);
+            var view = table.GetView(_draggedCards[i]);
             if (!view) continue;
-            // 回弹也要用松手时间插值归位，只有移牌成功才触发落地特效。
-            view.LandingTime = Time.unscaledTime;
+            view.LandingTime = Time.unscaledTime + (entering ? i*CardView.PocketStagger : 0);
+            view.LandingDuration = entering ? CardView.PocketFlight : CardSurfaceMotion.ReturnTime;
+            view.LandingScale = releaseScale/view.transform.localScale.x - 1;
             view.LandingOrder = DragSortingOffset - _draggedCards.Count + i;
             view.ShowLandingEffect = moved;
             view.LandingOffset = _releasePositions[i]-view.StackedPosition;
@@ -342,6 +360,7 @@ public class CardController : MonoBehaviour
     private void CancelDrag()
     {
         if (_activeDrag == this) _activeDrag = null;
+        if (_dragging && _dragFromPocket) transform.localScale = Vector3.one*_startScale;
 
         if (_dragging)
         {

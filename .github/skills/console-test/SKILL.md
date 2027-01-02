@@ -32,13 +32,26 @@ $test = './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1'
 
 此项用初始牌组 102，通过输入框和「查看牌组」检查留空、输入、切换牌组及恢复种子，再点击「继续」核对整副牌。进入教学关和重新加载场景时均关闭跳过洗牌，比较每列的牌面、朝向及发牌堆顺序。另用编辑器测试核对商店加位、遗物上架、加牌开包、精英洗入、沉底和洗回。
 
+## 额外牌包
+
+```powershell
+& './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1' -CheckPocket -Capture
+& './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1' -PocketDemo -LeaveForReview
+```
+
+`-CheckPocket` 通过虚拟鼠标模拟拖放，先用 3 张容量验证超量整串退回、存入黑桃 7、6、5 和抽走中间的 6，接着用 4 张容量检查满包排版，再用 5 张容量验证整串入包、竖直上浮、无效落点回弹、包内换位、抽出补位和重新入包。检查 `result.json` 中的悬停位移、Draw Calls 和 SetPass，配合 `pocket-*.png` 核对牌头、计数和运动过程。
+
+牌桌重建后和单张入包后，脚本从纹理数组读取每张暗牌上沿的底色，检查局部发青。设备不支持回读时，加 `-Capture` 对照 `pocket-3-empty.png` 与 `pocket-5-single.png` 的各列暗牌。
+
+`-PocketDemo` 只在本次隔离局把容量设为 5，并预先放入黑桃 9、8、7、6、5。悬停黑桃 7 应只向上浮。先拖到第五列梅花 9 上试回弹，再拖到第二列红心 8 上，确认只拿出 7、其余牌补位且计数变成 `4/5`。把 7 拖回牌包后应追加到末尾。要重试整串存入，可将黑桃 9 到 5 逐张接到第一列黑桃 10 下，再从 9 拖起五张牌一起入包。自动检查和留场分两次运行，不与跳关命令一起使用。
+
 ## 蜡布手套验收牌面
 
 ```powershell
 & './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1' -Command 'add relic 10009' -WaxedGlovesDemo -LeaveForReview
 ```
 
-仅在隔离局首关开局事件和发牌结束后，`-WaxedGlovesDemo` 将前三列末牌设为带毒黑桃 7、红桃 8、第三章 Boss 毒空白牌（710002），不改整局牌组。先将 7 拖入空牌包，手套变灰。再放回红桃 8 上，尝试把 7 或空白牌放入另一个空牌包，都应被拒绝。换包不耗次数，收牌后手套回亮。另开一局先试毒空白。若同时添加染线梭，带毒黑桃 7 会消耗两件，毒空白只消耗手套。
+仅在隔离局首关开局事件和发牌结束后，`-WaxedGlovesDemo` 将前三列末牌设为带毒黑桃 7、红心 8、第三章 Boss 毒空白牌（710002），不改整局牌组。将 7 拖入牌包，手套变灰。再从包内把 7 放到红心 8 上，即使牌包还有余位，再次存入 7 或毒空白牌都应被拒绝。包内换位不耗次数，收牌后手套回亮。另开一局先试毒空白。若同时添加染线梭，带毒黑桃 7 会消耗两件，毒空白只消耗手套。
 
 ## 过桥扣验收牌面
 
@@ -114,7 +127,7 @@ $test = './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1'
 
 这两种模式可以省略 `-Command`。第一条检查空堆入牌、销毁牌、无动画加牌和飞行中重建。再用普通发牌、沉底发牌和接龙流程检查 1、3、13 张弃牌洗回，以及通关时发牌堆有余牌的整堆收回。脚本逐帧核对牌堆数据、数字、查看按钮、飞牌数量与尺寸和输入锁。仅自测采样时固定每帧游戏时间为 20 毫秒，结束时恢复。
 
-加 `-Capture` 后，`pile-ready.png` 是留场牌面，`pile-to-draw.png`、`pile-to-discard.png` 是飞向空堆的画面，`pile-third.png` 记录第三张接龙牌落地，`pile-shuffle-1.png`、`pile-shuffle-3.png`、`pile-shuffle-13.png` 和 `pile-collect.png` 分别记录普通洗回和过关收牌。
+加 `-Capture` 后，`pile-ready.png` 是留场牌面，`pile-both-<张数>.png` 对照发牌堆和弃牌堆各有 0、1、13、26、63 张时的牌桌。脚本核对上叠方向、牌包上下间距、底部纸边和眼睛按钮的点击范围。`pile-to-draw.png`、`pile-to-discard.png` 是飞向空堆的画面，`pile-third.png` 记录第三张接龙牌落地，`pile-shuffle-1.png`、`pile-shuffle-3.png`、`pile-shuffle-13.png` 和 `pile-collect.png` 分别记录普通洗回和过关收牌。
 
 第二条只摆好牌桌。点击左上发牌堆的牌背，最后一张黑桃 A 会补全第一列。观察弃牌堆数字随落地增加到 13，随后分五批洗回。等发牌堆显示 13 后，把第四列的红心 A 拖到第三列红心 2 上。通关时只飞回一张牌背，落地时发牌堆从 13 变为 26，随后逐张收回余牌。
 

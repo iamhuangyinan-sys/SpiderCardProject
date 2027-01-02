@@ -32,6 +32,9 @@ public class HoverColliderBehaviour : MonoBehaviour
     [SerializeField, Tooltip("可选的额外命中区域，例如整叠弃牌。优先响应前方的碰撞体")]
     private SpriteRenderer extraArea;
 
+    // 印刷层露在精灵下方的纸边，按世界坐标补入整堆的查看范围。
+    internal float ExtraAreaBelow { get; set; }
+
     /// <summary>缩放时长（秒）</summary>
     [SerializeField] private float scaleDuration = 0.12f;
 
@@ -144,7 +147,12 @@ public class HoverColliderBehaviour : MonoBehaviour
         var ray = _camera.ScreenPointToRay(screenPos);
 
         if (!Physics.Raycast(ray, out var hit, 200f))
-            return extraArea && extraArea.enabled && extraArea.bounds.IntersectRay(ray);
+        {
+            if (!extraArea || !extraArea.enabled) return false;
+            var bounds = extraArea.bounds;
+            bounds.min -= Vector3.up * ExtraAreaBelow;
+            return bounds.IntersectRay(ray);
+        }
 
         var owner = hit.collider.GetComponentInParent<HoverColliderBehaviour>();
         return owner == this;

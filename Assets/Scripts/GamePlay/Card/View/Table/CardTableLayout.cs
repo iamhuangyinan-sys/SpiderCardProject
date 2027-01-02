@@ -5,10 +5,15 @@ using UnityEngine;
 internal readonly struct CardTableLayout
 {
     internal const float Width = 1.4f, Height = 1.9f;
+    internal const float PocketBadgeY = 33; // 140 宽印刷坐标，距长槽底边
+    internal const float LayerStep = .96f; // 印刷坐标，100 单位对应 1 个本地单位
+    private const int MaxLayers = 11;
+    private const float MaxPileRise = MaxLayers * LayerStep * .01f;
     private const float TopFromCenter = 339f; // 1080 高度下距顶 201，距遗物图标下缘 22
     internal readonly Vector3 First, Stock, Waste;
     internal readonly float Pitch, Scale, SideScale;
-    private readonly float _pocketPitch;
+    internal readonly Vector3 PocketCenter, PocketFirst, PocketCounter;
+    internal readonly float PocketHeight, PocketScale, PocketSpace;
     internal readonly int Columns, Pockets;
     internal readonly Vector2 Viewport;
 
@@ -22,17 +27,27 @@ internal readonly struct CardTableLayout
         Vector3 lower = camera.ViewportToWorldPoint(new Vector3(1,0,depth));
         float px = (upper.y-lower.y)/1080;
         float width = lower.x-upper.x;
-        float side = Mathf.Min(117*px,width*.072f);
+        float side = Mathf.Min(130*px,width*.08f);
         SideScale = side/Width;
         // 顶栏画布按宽、高各匹配一半。窄屏时用同样的缩放限制首排上缘，避免牌面压住遗物。
         float uiUnit = Mathf.Sqrt(width / 1920f * px);
         float top = (upper.y + lower.y) * .5f + TopFromCenter * Mathf.Min(px, uiUnit);
         float bottom = lower.y+42*px;
         float sideX = upper.x+40*px+side*.5f;
-        Stock = new Vector3(sideX,top-Height*SideScale*.5f,0);
-        Waste = new Vector3(sideX,bottom+Height*SideScale*.5f,0);
-        // 从发牌堆下方依次放置，剩余空间留在弃牌堆上方。只有空间不足时才收窄间距。
-        _pocketPitch = Mathf.Min(Height*SideScale+14*px,(Stock.y-Waste.y)/(Pockets+1));
+        // 发牌堆由槽底向上叠，满堆时顶牌与首排齐平。
+        Stock = new Vector3(sideX,top-(Height*.5f+MaxPileRise)*SideScale,0);
+        // 弃牌堆向下让出半叠厚度，使空堆和满堆的留白围绕 24 像素变化。牌包无需跟着伸缩。
+        Waste = new Vector3(sideX,bottom+(Height-MaxPileRise)*SideScale*.5f,0);
+        float pocketTop = Stock.y - Height*SideScale*.5f - 24*px;
+        float pocketBottom = bottom + Height*SideScale + 24*px;
+        PocketCenter = new Vector3(sideX,(pocketTop+pocketBottom)*.5f,0);
+        PocketHeight = pocketTop - pocketBottom;
+        PocketScale = SideScale * (128f/140);
+        float unit = SideScale*.01f;
+        PocketFirst = new Vector3(sideX,pocketTop - 8*unit - Height*PocketScale*.5f,0);
+        PocketCounter = new Vector3(sideX,pocketBottom + PocketBadgeY*unit,-.02f);
+        // 计数牌半高 18，上方再留 9，不让最后一张牌贴到计数牌。
+        PocketSpace = Mathf.Max(0, PocketHeight - (8+PocketBadgeY+18+9)*unit - Height*PocketScale);
 
         float left = sideX+side*.5f+29*px;
         float available = lower.x-36*px-left;
@@ -44,13 +59,18 @@ internal readonly struct CardTableLayout
         First = new Vector3(left+pad+card*.5f,top-Height*Scale*.5f,0);
     }
 
-    internal Vector3 Pocket(int index) => Stock + Vector3.down * (_pocketPitch*(index+1));
-
-    internal bool InPocket(Vector3 point, int index)
+    // 只画顶牌下的纸边，最后一张与空槽等高。
+    internal static int PileLayers(int count)
     {
-        var offset = point-Pocket(index);
-        return Mathf.Abs(offset.x) <= Width*SideScale*.55f && Mathf.Abs(offset.y) <= Height*SideScale*.54f;
+        if (count <= 1) return 0;
+        return Mathf.Min(Mathf.Min(count-1, MaxLayers), Mathf.CeilToInt(Mathf.Sqrt(count)*1.52f));
     }
+
+    internal static float PileRise(int count) => PileLayers(count)*LayerStep*.01f;
+
+    internal bool InPocket(Vector3 point) => Pockets > 0 &&
+        Mathf.Abs(point.x-PocketCenter.x) <= Width*SideScale*.5f &&
+        Mathf.Abs(point.y-PocketCenter.y) <= PocketHeight*.5f;
 }
 
 /// <summary>牌头和叠放共用 140 × 190 的印刷坐标。右边每张书签占一格，双层回收书签仍为一格。</summary>
@@ -121,7 +141,7 @@ internal sealed class CardColumnLayout
     }
 
     // 明牌先收紧到点数行，再收紧牌背。极端长列同比压缩间距，末张始终完整。
-    internal int Arrange(List<CardData> column, float available, bool printed)
+    internal int Arrange(List<CardData> column, float available, bool printed, bool pocket = false)
     {
         int oldCount = _count;
         _count = column.Count;
@@ -164,7 +184,8 @@ internal sealed class CardColumnLayout
         }
 
         // 只用空余高度给明牌角标下方留白，列满时先收回留白，保持原有牌头尺寸。
-        float gap = faceRows > 0 ? Mathf.Clamp((available-natural)/faceRows,0,FaceGap) : 0;
+        // 牌包优先铺开完整牌面。空间紧张时优先留出各自的花色和技能标记。
+        float gap = faceRows > 0 ? Mathf.Clamp((available-natural)/faceRows,0,pocket ? 194 : FaceGap) : 0;
         float spare = Mathf.Max(0,available-minimum);
         float backSpace = backs > 0 ? Mathf.Min(1,spare/backs) : 1;
         float faces = natural-minimum-backs;
@@ -186,6 +207,7 @@ internal sealed class CardColumnLayout
                 if (faceUp)
                 {
                     spacing += gap;
+                    if (pocket) spacing = Mathf.Min(194,spacing);
                     HoverClearance = Mathf.Min(HoverClearance,spacing*.03f);
                 }
                 offset += spacing;

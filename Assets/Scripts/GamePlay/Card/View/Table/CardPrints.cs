@@ -187,11 +187,11 @@ namespace SpiderCard.Table
             if (count == 0) Quad(11,at,W,H,Color.white,blur:2);
             else
             {
-                // A stack of alternating light and dark cut edges. The top card keeps its true size.
-                int slices = Mathf.Min(11,Mathf.CeilToInt(Mathf.Sqrt(count)*1.52f));
+                // at 是顶牌中心。顶牌抬高多少，下面就补多少纸边，最底一层始终贴着槽底。
+                int slices = CardTableLayout.PileLayers(count);
                 Shadow(at+Vector2.up*3,W,H,0,.21f+lift*.24f);
                 for (int i=slices;i>0;i--)
-                    Quad(14,at+new Vector2(.19f*i,i*.96f),W,H,Color.white,blur:(i%2==0 ? .9f : .12f));
+                    Quad(14,at+new Vector2(.19f*i,i*CardTableLayout.LayerStep),W,H,Color.white,blur:(i%2==0 ? .9f : .12f));
                 Card(0,at,ownShadow:false,lightLift:lift);
             }
             _mat.SetTexture(Ink,_deskTokens);
@@ -204,6 +204,16 @@ namespace SpiderCard.Table
             using var drawing = new Drawing(target);
             GL.LoadPixelMatrix(-W*Extent/2,W*Extent/2,H*Extent/2,-H*Extent/2);
             Quad(11,Vector2.zero,W,H,Color.white,blur:pocket ? 1 : 0);
+        }
+
+        // 在长槽的实际宽高比下刻印角花和底牌。主菜单仍用原来的单张暂存格。
+        internal void DrawPocket(RenderTexture target, float stretch, bool full)
+        {
+            using var drawing = new Drawing(target);
+            float height = H * stretch;
+            GL.LoadPixelMatrix(-W*Extent/2,W*Extent/2,height*Extent/2,-height*Extent/2);
+            Quad(11,Vector2.zero,W,height,Color.white,blur:1);
+            Quad(12,new Vector2(0,height*.5f-CardTableLayout.PocketBadgeY),92,36,Color.white,blur:full ? 1 : 0);
         }
 
         internal void DrawFelt(RenderTexture target, (float X, float Top, float Bottom) divider)

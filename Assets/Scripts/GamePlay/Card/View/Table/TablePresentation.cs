@@ -20,20 +20,21 @@ namespace SpiderCard.Table
         private readonly Camera _camera;
         private readonly Transform _stock, _waste;
         private (float X, float Top, float Bottom) _divider;
-        private readonly List<GameObject> _columns, _pockets;
+        private readonly List<GameObject> _columns;
+        private readonly GameObject _pocketSlot;
         private readonly Shader _shader;
         private readonly Texture2D _grain;
         private TablePainter _painter;
         private CardSurfaceBatch _batch;
 
         internal TablePresentation(Camera camera, Transform stock, Transform waste,
-            List<GameObject> columns, List<GameObject> pockets)
+            List<GameObject> columns, GameObject pocketSlot)
         {
             _camera = camera;
             _stock = stock;
             _waste = waste;
             _columns = columns;
-            _pockets = pockets;
+            _pocketSlot = pocketSlot;
             _shader = Resources.Load<Shader>("GamePlay/Card/Table/StudySurface");
             if (!_camera || !_shader || !_shader.isSupported) return;
             _grain = Resources.Load<Texture2D>("GamePlay/Card/Table/Grain");
@@ -55,15 +56,17 @@ namespace SpiderCard.Table
             if (Enabled) Start();
         }
 
-        // 用牌堆的布局边界定位桌布金线，不随悬停时的牌面抬高而移动。
+        // 金线对齐首排和弃牌槽底边，不随两堆的厚度和悬停变化。
         private (float X, float Top, float Bottom) GetDivider()
         {
             if (!_stock || !_waste || !_stock.gameObject.activeInHierarchy || !_waste.gameObject.activeInHierarchy)
                 return default;
 
-            var corner = new Vector3(CardTableLayout.Width * .5f, CardTableLayout.Height * .5f);
-            var top = _camera.WorldToViewportPoint(_stock.TransformPoint(corner) + Vector3.right * .17f);
-            var bottom = _camera.WorldToViewportPoint(_waste.TransformPoint(-corner));
+            var layout = CardViewManager.Instance.Layout;
+            float x = layout.Stock.x + CardTableLayout.Width * layout.SideScale * .5f + .17f;
+            float y = layout.First.y + CardTableLayout.Height * layout.Scale * .5f;
+            var top = _camera.WorldToViewportPoint(new Vector3(x,y,0));
+            var bottom = _camera.WorldToViewportPoint(layout.Waste - Vector3.up * (CardTableLayout.Height * layout.SideScale * .5f));
             return (top.x, top.y, bottom.y);
         }
 
@@ -74,7 +77,7 @@ namespace SpiderCard.Table
             CardView.FaceChanged += Bind;
             Add(GameObject.Find("bg"),Kind.Felt);
             foreach (var slot in _columns) Add(slot,Kind.Column);
-            foreach (var slot in _pockets) Add(slot,Kind.Pocket);
+            Add(_pocketSlot,Kind.Pocket);
             if (_stock) Add(_stock.gameObject,Kind.Stock);
             if (_waste) Add(_waste.gameObject,Kind.Waste);
             foreach (var view in Object.FindObjectsByType<CardView>())
@@ -123,7 +126,7 @@ namespace SpiderCard.Table
                 surface = new Surface(view.BgRenderer,Kind.Card,CardSurfaceBatch.FirstCard + _cards.Count);
                 _cards.Add(view,surface);
             }
-            surface.Bind(view,def,attributes);
+            surface.Bind(view,def,attributes,_painter);
         }
 
         private void Paint(ScriptableRenderContext context, List<Camera> cameras)
@@ -177,6 +180,8 @@ namespace SpiderCard.Table
             private CardData _owner;
             private float _printedLift, _nextTime;
             private int _count = -1;
+            private float _pocketStretch;
+            private bool _pocketFull;
 
             internal Surface(SpriteRenderer sprite, Kind kind, int slice)
             {
@@ -227,7 +232,7 @@ namespace SpiderCard.Table
                 _dirty = true;
             }
 
-            internal void Bind(CardView view, CardDef def, IReadOnlyList<Attr> attributes)
+            internal void Bind(CardView view, CardDef def, IReadOnlyList<Attr> attributes, TablePainter painter)
             {
                 if (_owner != view.data)
                 {
@@ -251,6 +256,7 @@ namespace SpiderCard.Table
                     Restore();
                     return;
                 }
+                if (def.IsValid) painter.PreparePips(_suits,_ranks);
                 _dirty = true;
                 if (_hidden.Count != 0) return;
                 foreach (var part in view.GetComponentsInChildren<SpriteRenderer>(true))
@@ -286,10 +292,10 @@ namespace SpiderCard.Table
                 if (view) view.StepStack(hot);
                 Vector2 pos = camera.WorldToViewportPoint(node.position);
                 float now = Time.unscaledTime;
-                // 只抬高印刷层，命中仍按落点计算。整串共用松手时间，零位移的牌也同步恢复。
+                // 只抬高印刷层，命中仍按落点计算。错峰入包时每张牌独立恢复目标层级。
                 if (view && view.LandingOrder is int order)
                 {
-                    if (now - view.LandingTime >= CardSurfaceMotion.ReturnTime)
+                    if (now - view.LandingTime >= view.LandingDuration)
                     {
                         view.LandingOrder = null;
                         order = view.CurrentSortingOrder;
@@ -330,9 +336,12 @@ namespace SpiderCard.Table
                     if (view) local.y += view.StackShift;
                     point = new Vector2(local.x/CardTableLayout.Width,local.y/CardTableLayout.Height);
                 }
-                // 反向重排可能正好抵消旧偏移。即使本帧无需插值，也要把最后的位置提交出去。
-                if (_motion.Step(over,held,down,point,target,view && view.ShowLandingEffect ? view.LandingTime : 0) ||
-                    _dirty || (view && (_pose.y != -view.StackShift || view.LandingOffset != Vector3.zero)))
+                // 触桌光效跟随实际落地时刻。尚未起飞的牌保持松手姿态。
+                float effectStart = view && view.ShowLandingEffect
+                    ? view.LandingTime + (view.LandingDuration - CardSurfaceMotion.ReturnTime) : 0;
+                bool landing = view && (view.LandingOffset != Vector3.zero || view.LandingScale != 0);
+                if (_motion.Step(over,held,down,point,target,effectStart) ||
+                    _dirty || landing || (view && _pose.y != -view.StackShift))
                 {
                     float hoverZoom = pile ? .043f : .027f;
                     float hoverRise = pile ? .06f : .055f;
@@ -341,12 +350,18 @@ namespace SpiderCard.Table
                     float rise = _motion.Rise(hoverRise) - (view ? view.StackShift : 0);
                     float zoom = _motion.Zoom(hoverZoom);
                     var offset = Vector3.zero;
-                    if (view && view.LandingOffset != Vector3.zero)
+                    if (landing)
                     {
-                        float t = Mathf.Clamp01((now-view.LandingTime)/CardSurfaceMotion.ReturnTime);
-                        offset = node.InverseTransformVector(view.LandingOffset)*Mathf.Pow(1-t,3);
+                        float t = Mathf.Clamp01((now-view.LandingTime)/view.LandingDuration);
+                        float remaining = Mathf.Pow(1-t,3);
+                        offset = node.InverseTransformVector(view.LandingOffset)*remaining;
+                        zoom += (1+zoom)*view.LandingScale*remaining;
                         rise += CardSurfaceMotion.Flex(t);
-                        if (t>=1) view.LandingOffset=Vector3.zero;
+                        if (t>=1)
+                        {
+                            view.LandingOffset = Vector3.zero;
+                            view.LandingScale = 0;
+                        }
                     }
                     if (_counter) _counter.localPosition = new Vector3(0,rise-.58f*(1+zoom),-.02f);
                     _pose = new Vector4(offset.x,offset.y+rise,held ? view.Tilt : 0,zoom);
@@ -360,8 +375,20 @@ namespace SpiderCard.Table
                 }
                 batch?.Add(_sprite,_slice,_pose,_motion);
                 bool cached = batch != null ? batch.IsPrinted(_slice) : _texture.IsCreated();
-                // 列槽和暂存槽的印刷与位置无关，悬停、目标描边等仍是独立的实例参数。
-                if (batch != null && !view && cached) return;
+                // 双牌压印一直留在槽底，由牌面自然遮挡。只有比例或满包状态变化才需要重印。
+                if (_kind == Kind.Pocket)
+                {
+                    var scale = node.lossyScale;
+                    float stretch = scale.y / scale.x;
+                    count = CardViewManager.Instance.VisiblePocketCount;
+                    bool full = count > 0 && count == CardsStore.Instance.pockets.Count;
+                    if (cached && !_dirty && full == _pocketFull &&
+                        Mathf.Approximately(stretch,_pocketStretch)) return;
+                    _pocketStretch = stretch;
+                    _pocketFull = full;
+                    _dirty = true;
+                }
+                else if (batch != null && !view && cached) return;
                 float illumination = _motion.Illumination;
                 if (!_dirty && cached && (pos-_last).sqrMagnitude < .000002f &&
                     Mathf.Abs(illumination-_printedLift) < .025f && count == _count &&
@@ -372,8 +399,8 @@ namespace SpiderCard.Table
                     case Kind.Felt:
                         painter.DrawFelt(_texture, table._divider);
                         break;
-                    case Kind.Pocket:
-                    case Kind.Column: painter.DrawSlot(targetTexture,_kind == Kind.Pocket); break;
+                    case Kind.Pocket: painter.DrawPocket(targetTexture,_pocketStretch,_pocketFull); break;
+                    case Kind.Column: painter.DrawSlot(targetTexture,false); break;
                     case Kind.Stock:
                     case Kind.Waste: painter.DrawStock(_texture,pos,count,illumination,_eyeLight); break;
                     default: painter.DrawLive(targetTexture,pos,_def,_suits,_ranks,_attributes,illumination,view); break;

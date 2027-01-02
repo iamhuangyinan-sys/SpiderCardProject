@@ -250,6 +250,24 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         return -1;
     }
 
+    /// <summary>落列与入包共用。重新确认抓起的明牌仍是同一列末尾的完整牌串。</summary>
+    internal bool CheckColumnTail(List<CardData> cards, out int source, out bool usedFreeDrag)
+    {
+        source = -1;
+        usedFreeDrag = false;
+        if (cards == null || cards.Count == 0 || !CanDrag(cards[0])) return false;
+        source = FindColumnIndex(cards[0]);
+        if (source < 0) return false;
+        var column = CardsStore.Instance.columns[source];
+        int start = column.Count - cards.Count;
+        if (start < 0) return false;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (column[start + i] != cards[i] || !CanDrag(cards[i])) return false;
+        }
+        return CheckDragLinks(cards, out _, out usedFreeDrag);
+    }
+
     /// <summary>只约束手动发牌，缺齿梳每轮都可留一个空列。</summary>
     public int ManualDealEmptyColumnLimit => RelicManager.Instance.Has(E_RelicEnum.ChippedComb) ? 1 : 0;
 
@@ -318,7 +336,35 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     internal bool PoisonBlocksPocket(CardData card) =>
         card.HasAttribute(E_CardAttributeEnum.Poison) && !CanUsePocketRelic(E_RelicEnum.WaxedGloves);
 
-    /// <summary>只预判单张明牌能否入空包。蜡布手套只豁免毒，实际存入时才扣次。</summary>
+    internal bool PoisonBlocksPocket(List<CardData> cards) => PoisonBlocksPocket(cards, out _);
+
+    // 一次手套只豁免一张毒牌。整串检查结束前不消耗次数。
+    private bool PoisonBlocksPocket(List<CardData> cards, out bool usedGloves)
+    {
+        usedGloves = false;
+        foreach (var card in cards)
+        {
+            if (!card.HasAttribute(E_CardAttributeEnum.Poison)) continue;
+            if (usedGloves || !CanUsePocketRelic(E_RelicEnum.WaxedGloves)) return true;
+            usedGloves = true;
+        }
+        return false;
+    }
+
+    /// <summary>预判列尾牌串能否整体追加到牌包。预览和提交共用全部检查。</summary>
+    public bool CanMoveToPocket(List<CardData> cards) => CanMoveToPocket(cards, out _, out _, out _);
+
+    internal bool CanMoveToPocket(List<CardData> cards, out int source, out bool usedFreeDrag, out bool usedGloves)
+    {
+        source = -1;
+        usedFreeDrag = usedGloves = false;
+        var store = CardsStore.Instance;
+        return cards != null && cards.Count <= store.pockets.Count - store.PocketUsed
+            && CheckColumnTail(cards, out source, out usedFreeDrag)
+            && !PoisonBlocksPocket(cards, out usedGloves);
+    }
+
+    /// <summary>单张明牌的指定空位预判。实际入包统一追加到末尾。</summary>
     public bool CanMoveToPocket(CardData card, int pocketIndex)
     {
         if (!CanDrag(card)) return false;
@@ -346,10 +392,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank, out transformedSuit, out usedFreePlace);
     }
 
-    /// <summary>
-    /// 判断能否在两个牌包之间移动 / 交换：
-    ///   源牌包必须有牌；目标可以是空位（= 移过去），也可以有牌（= 两张交换）；不能是同一个
-    /// </summary>
+    /// <summary>牌包内两张牌可以互换，空白处不产生空洞。</summary>
     public bool CanMoveBetweenPockets(int fromIndex, int toIndex)
     {
         var pockets = CardsStore.Instance.pockets;
@@ -358,7 +401,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (toIndex < 0 || toIndex >= pockets.Count) return false;
         if (fromIndex == toIndex) return false;
 
-        return pockets[fromIndex] != null;
+        return pockets[fromIndex] != null && pockets[toIndex] != null;
     }
 
     /// <summary>查找某张牌所在的牌包索引（找不到返回 -1）</summary>

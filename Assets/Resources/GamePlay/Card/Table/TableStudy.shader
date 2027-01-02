@@ -351,6 +351,7 @@ Shader "Hidden/SpiderCard/TableStudy"
                 float light=saturate(.54-.78*p.y/size.y-.47*p.x/size.x);
                 float3 gilt=leafAt(p,light);
                 float3 body=lerp(float3(.003,.012,.011),float3(.03,.082,.068),light);
+                if (_Box.z>.5) body=lerp(float3(.55,.305,.076),float3(.98,.74,.33),light);
                 body*=.8+.38*grainAt(p).r;
                 body=lerp(body,gilt,outline(d+1.4,1,.65)+.41*outline(d+4,.42,.55));
                 body=lerp(body,gilt,1-smoothstep(1.3,2.35,length(float2(abs(p.x)-size.x*.5+9,p.y))));
