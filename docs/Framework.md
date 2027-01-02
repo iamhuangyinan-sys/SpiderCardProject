@@ -364,6 +364,7 @@ var all = ConfigHelper.GetAll<CardConfig>(); // 拿全部
 3. **工具**：按需加 `Assets/Scripts/Helper/XxxHelper.cs`（static）。
 4. **登记**：纸牌业务在 `CardGameModule` 编排 Init/Dispose，通用框架服务走 `FrameworkEntry`。
 5. **UI**用 `NormalPanel` 或 `PopupPanel`，在 `UIConfig` 注册。通过 Unity CLI 设置面板预制体上的 `UIBinder` 绑定。
+6. **玩法随机**按[整局种子接入指南](RunSeed.md)选择独立用途、传递随机源并验证复现。涉及策略或奖励的随机结果都要接入。
 
 ---
 

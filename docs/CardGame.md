@@ -115,6 +115,7 @@
 
 ## 与关卡外交接
 
+- **玩法随机**按[整局种子接入指南](RunSeed.md)处理。每次开桌由 `CardTableRandom` 重建关内随机序列，续玩重打同一开局。新增概率技能或随机目标时检查实际触发顺序，预览和取消不推进序列。
 - **开局**由 `LevelManager.SelectLevel` 选定打牌关，经 `CardGameModule.StartNewGame` 开桌。`CardsManager` 读取关卡参数，从 `RunManager.Deck` 取得牌定义，再由 `CardFactory` 创建独立的 `CardData`。
 - **操作**由 Controller 接收输入，规则判定集中在 `CardRuleManager`，牌桌变更由 `CardsManager` 执行。牌桌、顶栏和 Buff UI 通过事件同步，事件定义在 `Framework/Event/EventEnum.cs`。
 - **结束**由 `CardsManager` 在接龙进度达标时交给 `LevelManager` 记录通关，并准备符合条件的通关小商店。收牌结束派发 `OnCardsCollected`，`CardGameEntry` 据此进入小商店或返回选关。

@@ -25,7 +25,7 @@
 | 模块 | 入口 |
 | --- | --- |
 | 主菜单和场景分流 | `UI/Main/BeginPanel.cs` 发出开始新局或继续的入口，`GamePlay/Card/CardGameEntry.cs` 负责进入初始牌组选择、选关、打牌关或商店 |
-| 初始牌组与难度 | `UI/GamePlay/BeginBuildPanel.cs` 接收初始牌组、难度和可选[整局种子](RandomLevels.md#整局种子)，`Helper/BeginBuildHelper.cs` 按种子、组号及难度构建预览，`GamePlay/Run/RunManager.cs` 用预览牌组创建整局 |
+| 初始牌组与难度 | `UI/GamePlay/BeginBuildPanel.cs` 接收初始牌组、难度和可选[整局种子](RunSeed.md)，`Helper/BeginBuildHelper.cs` 按种子、组号及难度构建预览，`GamePlay/Run/RunManager.cs` 用预览牌组创建整局 |
 | 整局资产 | `GamePlay/Run/` 下的 `RunStore.cs` 持有金币、牌组和难度，`RunManager.cs` 负责资产读写与变更通知 |
 | 地图和选关 | `GamePlay/Level/` 下的 `LevelManager.cs`、`LevelStore.cs` 管理路线、解锁、当前关与奖励。`RunLevelData.cs` 定义节点与地图快照，`LevelGenerationHelper.cs`、`LevelGenerationSettings.cs` 管理生成和调参。界面在 `UI/GamePlay/LevelPanel.cs`，可选关或只读查看地图 |
 | 地图商店 | `GamePlay/Shop/` 下的 `ShopManager.cs`、`ShopStore.cs` 管理纸牌与遗物购买、删牌和商店关完成。遗物由 `ShopRelicGenerator.cs` 备货，界面在 `UI/GamePlay/ShopPanel.cs` |

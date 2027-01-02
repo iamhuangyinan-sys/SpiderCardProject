@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpiderCard 整局种子"
+  short_description: "为玩法随机接入整局种子，验证同种子复现、独立抽取和续玩结果"
+  default_prompt: "用 $spidercard-seed 检查本次玩法改动的随机来源，接入整局种子并验证复现和续玩。"
