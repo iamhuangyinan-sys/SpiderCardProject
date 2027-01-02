@@ -29,10 +29,11 @@ public partial class TipPanel : NormalPanel
     /// 显示一条提示：写入文案并重新计时。
     /// 提示还在显示时再次调用，只会刷新文案 + 重置停留时间，不会重播淡入。
     /// </summary>
-    /// <param name="content">提示文案（后续接提示表 / 语言表时改 TipHelper）</param>
+    /// <param name="content">已本地化的提示文案</param>
     /// <param name="holdDuration">停留时长（秒）</param>
     public void ShowTip(string content, float holdDuration = DefaultHoldDuration)
     {
+        content = LanguageHelper.ForDarkBackground(content);
         comps.txtTip.text = content;
         // 根节点按文字占用的空间居中，背景的羽化留白由预制体向外延伸。
         var size = comps.txtTip.GetPreferredValues(content, MaxTextWidth, 0f);

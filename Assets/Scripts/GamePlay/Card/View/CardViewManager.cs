@@ -59,7 +59,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private readonly List<GameObject> _tableObjects = new();
 
     /// <summary>是否正在播放动画（动画期间锁定输入）</summary>
-    public bool IsAnimating { get; private set; }
+    public bool IsAnimating => _flights.Count > 0;
 
     /// <summary>发牌堆 Transform（发牌动画起点）</summary>
     private Transform _drawPileTrans;
@@ -70,8 +70,12 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>弃牌堆 Transform（回收动画终点）</summary>
     private Transform _discardPileTrans;
 
-    /// <summary>进行中的飞行动画数量（发牌/回收，减到 0 解锁输入）</summary>
-    private int _animatingCount;
+    // 入堆数据在起飞前已经写入。牌背、角标和眼睛只显示已落地的部分。
+    internal int VisibleDrawCount { get; private set; }
+    internal int VisibleDiscardCount { get; private set; }
+    private int _incomingDraw, _incomingDiscard;
+    private enum Destination { Draw, Discard, Destroy }
+    private readonly List<Tween> _flights = new();
 
     private const float CompletionSoundGap = .65f;
     private float _nextCompletionSoundTime;
@@ -143,9 +147,6 @@ public class CardViewManager : ManagerBase<CardViewManager>
         ClearAllViews();
         _emptySlots.Clear();
         _tableObjects.Clear();
-
-        _animatingCount = 0;
-        IsAnimating = false;
     }
 
     // ============ 牌桌场景物件显隐 ============
@@ -169,7 +170,11 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private CardView RentCard()
     {
         var view = CardPoolManager.Instance.GetCard();
-        if (view != null) view.transform.localScale = Vector3.one * _layout.Scale;
+        if (view != null)
+        {
+            view.transform.localRotation = Quaternion.identity;
+            view.transform.localScale = Vector3.one * _layout.Scale;
+        }
         return view;
     }
 
@@ -227,10 +232,10 @@ public class CardViewManager : ManagerBase<CardViewManager>
     private void OnTableChanged()
     {
         _nextCompletionSoundTime = 0;
+        ClearAllViews();
         OnDrawPileChanged(CardsStore.Instance.drawPile.Count);
         OnDiscardPileChanged(CardsStore.Instance.discardPile.Count);
         ApplyLayout();
-        ClearAllViews();
         RebuildAll();
     }
 
@@ -331,25 +336,29 @@ public class CardViewManager : ManagerBase<CardViewManager>
         }
 
         // 让最先飞出的几张牌给接龙提示音留出空间。销毁牌不进入弃牌堆。
-        if (!cardData.HasAttribute(E_CardAttributeEnum.Destroy))
+        var destination = DiscardDestination(cardData);
+        if (destination == Destination.Discard)
             CardSoundHelper.PlayFly(Time.unscaledTime < _nextCompletionSoundTime ? .5f : 1f);
 
-        FlyViewAndRecycle(view, view.transform.position, GetDiscardPilePosition());
+        FlyToPile(view, destination);
     }
+
+    private static Destination DiscardDestination(CardData card) =>
+        card.HasAttribute(E_CardAttributeEnum.Destroy) ? Destination.Destroy : Destination.Discard;
 
     /// <summary>洗入发牌堆：在 CardSpawnPos 生成一张正面牌，停留展示一下再飞到发牌堆，落地回收</summary>
     private void OnCardWashIn(CardData cardData)
     {
-        ShowCardAndFlyToPile(cardData, GetDrawPilePosition());
+        ShowCardAndFlyToPile(cardData, Destination.Draw);
     }
 
     /// <summary>中央展示新牌，再飞入弃牌堆，复用洗入发牌堆的展示节奏。</summary>
     private void OnCardShowAndAddToDiscard(CardData cardData)
     {
-        ShowCardAndFlyToPile(cardData, GetDiscardPilePosition());
+        ShowCardAndFlyToPile(cardData, DiscardDestination(cardData));
     }
 
-    private void ShowCardAndFlyToPile(CardData cardData, Vector3 target)
+    private void ShowCardAndFlyToPile(CardData cardData, Destination destination)
     {
         var view = RentCard();
         if (view == null)
@@ -361,20 +370,19 @@ public class CardViewManager : ManagerBase<CardViewManager>
         // 用 CardData 而不是裸 id：临时牌也要把属性（毒 / 沉底）画出来
         view.ShowFace(cardData);
 
-        var tween = CardAnimationHelper.WashInTo(view, GetCardSpawnPosition(), target);
-        PlayAndRecycle(tween, view);
+        FlyToPile(view, destination, showFirst: true);
     }
 
-    /// <summary>弃牌堆洗回：临时一张牌背从弃牌堆飞到发牌堆，落地回收</summary>
+    /// <summary>发牌堆耗尽，弃牌分批洗回。</summary>
     private void OnShuffleBack()
     {
-        PlayCardBackToDrawPile(CardSoundHelper.PlayShuffle);
+        PlayCardBackToDrawPile(shuffle: true);
     }
 
-    /// <summary>结算收牌：弃牌堆整堆收回发牌堆（用一张牌背代表，与洗回动画一致）</summary>
+    /// <summary>结算时用一张牌背代表整堆，直接飞回发牌堆。</summary>
     private void OnDiscardToDrawPile()
     {
-        PlayCardBackToDrawPile(CardSoundHelper.PlayFly);
+        PlayCardBackToDrawPile(shuffle: false);
     }
 
     /// <summary>结算收牌：单张牌本体收回发牌堆（场上列 / 牌包的牌）</summary>
@@ -384,7 +392,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         if (view == null) return;
 
         CardSoundHelper.PlayFly();
-        FlyViewAndRecycle(view, view.transform.position, GetDrawPilePosition());
+        FlyToPile(view, Destination.Draw);
     }
 
     /// <summary>取出某张牌的 View 并解除持有（场上列优先，其次牌包），不存在返回 null</summary>
@@ -408,45 +416,110 @@ public class CardViewManager : ManagerBase<CardViewManager>
         return null;
     }
 
-    /// <summary>一张牌从 from 飞到 to，落地后回收 View（弃牌堆 / 发牌堆共用），飞行期间锁输入</summary>
-    private void FlyViewAndRecycle(CardView view, Vector3 from, Vector3 to)
+    // 正常落地自动 Kill，重建牌桌时也从这里统一解锁、归还临时牌。
+    private void TrackFlight(Tween tween, System.Action finish)
     {
-        PlayAndRecycle(CardAnimationHelper.FlyTo(view, from, to), view);
+        _flights.Add(tween);
+        tween.SetAutoKill(true).OnKill(() =>
+        {
+            if (!_flights.Remove(tween)) return;
+            // 回池会按 Transform 再执行 DOKill，先解除当前动画的目标，防止重复移除。
+            tween.target = null;
+            finish();
+        });
     }
 
-    /// <summary>播完整段动画并收回 View：动画（含停留段）期间锁输入，播完还给对象池</summary>
-    private void PlayAndRecycle(Tween tween, CardView view)
+    private void FlyToPile(CardView view, Destination destination, bool showFirst = false)
     {
-        _animatingCount++;
-        IsAnimating = true;
+        var target = destination == Destination.Draw ? GetDrawPilePosition() : GetDiscardPilePosition();
+        var from = view.StackedPosition;
+        view.SetStack();
+        view.ClearLanding();
+        var tween = showFirst
+            ? CardAnimationHelper.WashInTo(view, GetCardSpawnPosition(), target, _layout.SideScale)
+            : CardAnimationHelper.FlyTo(view, from, target, _layout.SideScale);
 
-        tween.OnComplete(() =>
+        if (destination == Destination.Draw) _incomingDraw++;
+        if (destination == Destination.Discard) _incomingDiscard++;
+        TrackFlight(tween, () =>
         {
-            _animatingCount--;
-            if (_animatingCount <= 0)
+            if (destination == Destination.Draw)
             {
-                _animatingCount = 0;
-                IsAnimating = false;
+                _incomingDraw--;
+                OnDrawPileChanged(CardsStore.Instance.drawPile.Count);
             }
-
+            if (destination == Destination.Discard)
+            {
+                _incomingDiscard--;
+                OnDiscardPileChanged(CardsStore.Instance.discardPile.Count);
+            }
             CardPoolManager.Instance.Recycle(view);
         });
     }
 
-    /// <summary>播放弃牌堆飞回发牌堆的动画和起飞音效</summary>
-    private void PlayCardBackToDrawPile(System.Action playSound)
+    /// <summary>牌背代表一批真实牌。起飞扣弃牌数，落地才加发牌数，整段只播一次声音。</summary>
+    private void PlayCardBackToDrawPile(bool shuffle)
     {
-        var view = RentCard();
-        if (view == null) return;
+        int total = CardsStore.Instance.discardPile.Count;
+        if (total == 0) return;
+        int count = shuffle ? CardAnimationHelper.ShuffleCardCount(total) : 1;
+        var backs = new CardView[count];
+        for (int i = 0; i < count; i++)
+        {
+            var view = RentCard();
+            if (!view)
+            {
+                foreach (var back in backs) CardPoolManager.Instance.Recycle(back);
+                return;
+            }
+            backs[i] = view;
+            view.transform.localScale = Vector3.one * _layout.SideScale;
+            view.SetSortingOrder(CardAnimationHelper.FlySortingOffset + i * 10);
+            view.ShowBack();
+            view.gameObject.SetActive(false);
+        }
 
-        view.ShowBack();
-        playSound();
-        FlyViewAndRecycle(view, GetDiscardPilePosition(), GetDrawPilePosition());
+        int initial = VisibleDrawCount;
+        var sequence = DOTween.Sequence();
+        for (int i = 0; i < count; i++)
+        {
+            var view = backs[i];
+            int moved = (i + 1) * total / count;
+            var flight = CardAnimationHelper.ShuffleTo(view, GetDiscardPilePosition(), GetDrawPilePosition(), i, count);
+            flight.OnStart(() =>
+            {
+                DisplayDiscard(total - moved);
+                view.gameObject.SetActive(true);
+            }).OnComplete(() =>
+            {
+                view.gameObject.SetActive(false);
+                DisplayDraw(initial + moved);
+            });
+            sequence.Insert(i * CardAnimationHelper.ShuffleInterval, flight);
+        }
+        TrackFlight(sequence, () =>
+        {
+            foreach (var back in backs) CardPoolManager.Instance.Recycle(back);
+        });
+        if (shuffle) CardSoundHelper.PlayShuffle();
+        else CardSoundHelper.PlayFly();
     }
 
-    private void OnDrawPileChanged(int count) => RefreshPile(_drawPileCountText, _drawPileInfo, count);
+    private void OnDrawPileChanged(int count) => DisplayDraw(Mathf.Max(0, count - _incomingDraw));
 
-    private void OnDiscardPileChanged(int count) => RefreshPile(_discardPileCountText, _discardPileInfo, count);
+    private void OnDiscardPileChanged(int count) => DisplayDiscard(Mathf.Max(0, count - _incomingDiscard));
+
+    private void DisplayDraw(int count)
+    {
+        VisibleDrawCount = count;
+        RefreshPile(_drawPileCountText, _drawPileInfo, count);
+    }
+
+    private void DisplayDiscard(int count)
+    {
+        VisibleDiscardCount = count;
+        RefreshPile(_discardPileCountText, _discardPileInfo, count);
+    }
 
     // 查看节点包含原生眼睛、碰撞体和悬停逻辑。空堆保留底槽和数字。
     private static void RefreshPile(TMP_Text label, Component info, int count)
@@ -677,24 +750,7 @@ public class CardViewManager : ManagerBase<CardViewManager>
         view.columnIndex = columnIndex;
 
         // 发牌动画：从发牌堆飞到该列顶部，飞行期间锁定输入，落地恢复层级并解锁
-        int finalOrder = GetSortingOrder(columnIndex, row);
-        Vector3 target = GetCardPosition(columnIndex, row);
-        view.SetSortingOrder(finalOrder);
-        CardSoundHelper.PlayFly();
-        var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
-
-        _animatingCount++;
-        IsAnimating = true;
-        tween.OnComplete(() =>
-        {
-            view.SetSortingOrder(finalOrder);
-            _animatingCount--;
-            if (_animatingCount <= 0)
-            {
-                _animatingCount = 0;
-                IsAnimating = false;
-            }
-        });
+        FlyFromDrawPile(view, columnIndex, row);
 
         _viewDict[cardData] = view;
         RefreshDisplay(columnIndex);
@@ -727,33 +783,28 @@ public class CardViewManager : ManagerBase<CardViewManager>
         view.columnIndex = columnIndex;
 
         // 沉底牌飞入堆底（数据为背面朝上，View 会自动刷成牌背）
-        int finalOrder = GetSortingOrder(columnIndex, 0);
-        Vector3 target = GetCardPosition(columnIndex, 0);
-        view.SetSortingOrder(finalOrder);
-        CardSoundHelper.PlayFly();
-        var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), target);
-
-        _animatingCount++;
-        IsAnimating = true;
-        tween.OnComplete(() =>
-        {
-            view.SetSortingOrder(finalOrder);
-            _animatingCount--;
-            if (_animatingCount <= 0)
-            {
-                _animatingCount = 0;
-                IsAnimating = false;
-            }
-        });
+        FlyFromDrawPile(view, columnIndex, 0);
 
         _viewDict[cardData] = view;
         RefreshDisplay(columnIndex);
+    }
+
+    private void FlyFromDrawPile(CardView view, int column, int row)
+    {
+        int order = GetSortingOrder(column, row);
+        view.SetSortingOrder(order);
+        view.transform.localScale = Vector3.one * _layout.SideScale;
+        CardSoundHelper.PlayFly();
+        var tween = CardAnimationHelper.FlyTo(view, GetDrawPilePosition(), GetCardPosition(column, row), _layout.Scale);
+        TrackFlight(tween, () => view.SetSortingOrder(order));
     }
 
     /// <summary>回收所有 View 并清空索引</summary>
     private void ClearAllViews()
     {
         _peek?.Clear();
+        for (int i = _flights.Count - 1; i >= 0; i--)
+            _flights[i].Kill();
         foreach (var view in _viewDict.Values)
         {
             CardPoolManager.Instance.Recycle(view);
@@ -975,6 +1026,8 @@ public class CardViewManager : ManagerBase<CardViewManager>
     /// <summary>根据世界坐标判定落点列索引（越界返回 -1）</summary>
     public int GetColumnIndexAt(Vector3 worldPos)
     {
+        // 牌列上缘以上是顶栏，拖到遗物或 Buff 上松手时回弹，不能误扣次数。
+        if (worldPos.y > _startPos.y + CardHeight * .5f) return -1;
         int col = Mathf.RoundToInt((worldPos.x - _startPos.x) / _layout.Pitch);
         if (col < 0 || col >= CardsStore.Instance.columnCount) return -1;
         return col;

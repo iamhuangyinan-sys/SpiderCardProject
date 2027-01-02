@@ -162,6 +162,7 @@ public class RunManager : ManagerBase<RunManager>
         data.coin = store.coin;
         data.difficultyId = store.difficultyId;
         data.mainSuits = new List<E_CardSuitEnum>(store.mainSuits);
+        data.offeredRelics = new List<E_RelicEnum>(store.offeredRelics);
         data.deck.Clear();
         data.deck.AddRange(store.deck);
         RelicManager.Instance.ExportTo(data);
@@ -175,6 +176,7 @@ public class RunManager : ManagerBase<RunManager>
 
         store.coin = data.coin;
         store.difficultyId = data.difficultyId;
+        store.offeredRelics.UnionWith(data.offeredRelics);
         if (data.mainSuits != null)
         {
             foreach (var suit in data.mainSuits)

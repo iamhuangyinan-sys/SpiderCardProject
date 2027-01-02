@@ -20,3 +20,14 @@ public class ShopGoods
         ? (int)Math.Round(price * DiscountRate, MidpointRounding.AwayFromZero)
         : price;
 }
+
+/// <summary>地图商店上架时确定价格，售出后保留原位置。</summary>
+[Serializable]
+public sealed class ShopRelicGoods
+{
+    public E_RelicEnum id;
+    public int price;
+    public bool sold;
+
+    internal ShopRelicGoods Copy() => new() { id = id, price = price, sold = sold };
+}

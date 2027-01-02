@@ -17,6 +17,6 @@
 
 ## 落地复核
 
-- 只取需要的图案，检查未改格、切片和透明通道。按[牌面切片约定](../../../../docs/TableStudy.md#按配表替换插画和印章)核对 `Emblems` 的 2 × 2 与 `Stamps` 的 4 × 3 网格。人物更换后复查 `TablePainter.PrintFits` 的缩放和中心。
+- 只取需要的图案，检查未改格、切片和透明通道。按[牌面切片约定](../../../../docs/TableStudy.md#按配表替换插画和印章)核对 `Emblems` 的 2 × 2、`Stamps` 的 4 × 4 和 `TipSeals` 的 5 × 4 网格。人物更换后复查 `TablePainter.PrintFits` 的缩放和中心。
 - 牌心留出角标、书签、属性和印章的位置。数字点阵、纸纹、光照、阴影交给现有绘制。类别牌另参照 `Assets/Resources/GamePlay/CardBuild/Illustrated/` 的扇牌标识。
 - 在牌桌长列、商店小牌和单牌详情检查正倒方向、花色区分、裁边和细线粘连。复查印刷批次和 `CardPrintTile` 分格采样，防止邻格串色。

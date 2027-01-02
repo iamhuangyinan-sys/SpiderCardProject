@@ -64,6 +64,7 @@ public class ShopManager : ManagerBase<ShopManager>
         if (!_goodsPrepared)
         {
             RandomizeGoods();
+            ShopRelicGenerator.Stock(_random);
             _goodsPrepared = true;
         }
 
@@ -78,7 +79,7 @@ public class ShopManager : ManagerBase<ShopManager>
     {
         var goods = ShopStore.Instance.goods;
         goods.Clear();
-        var generator = new ShopGoodsGenerator(_random, isMapShop: true);
+        var generator = new ShopGoodsGenerator(_random, E_ShopPricingEnum.Map);
 
         AddGoods(E_CardPreSetTypeEnum.Skill, 2);
         goods.Add(generator.Draw(E_CardPreSetTypeEnum.Spider));
@@ -104,7 +105,7 @@ public class ShopManager : ManagerBase<ShopManager>
 
     // ==================== 购买 / 继续 ====================
 
-    /// <summary>购买某件商品（牌组系统尚未接入，当前只做金币结算）</summary>
+    /// <summary>购买纸牌并加入本局牌组。</summary>
     public bool TryBuy(int index)
     {
         var goods = ShopStore.Instance.Get(index);
@@ -118,13 +119,37 @@ public class ShopManager : ManagerBase<ShopManager>
         RunManager.Instance.AddCardToDeck(goods.def);
 
         goods.sold = true;
+        CommitShopChange();
+        return true;
+    }
 
+    /// <summary>获得遗物、扣款与标记售出后一次存档。开局效果留到下个打牌关。</summary>
+    public bool TryBuyRelic(int index)
+    {
+        var run = RunManager.Instance;
+        var items = ShopStore.Instance.relicGoods;
+        if (!IsInShop || !run.HasStarted || (uint)index >= (uint)items.Count) return false;
+
+        var item = items[index];
+        var relics = RelicManager.Instance;
+        if (item.sold || item.price <= 0 || !run.IsEnough(item.price) || !relics.Add(item.id)) return false;
+
+        item.sold = true;
+        if (!run.TrySpend(item.price))
+        {
+            item.sold = false;
+            relics.Remove(item.id);
+            return false;
+        }
+        CommitShopChange();
+        return true;
+    }
+
+    private static void CommitShopChange()
+    {
         ShopStore.Instance.Refresh();
         EventManager.Instance.Dispatch(E_EventEnum.OnShopChanged);
-
-        // 已购买不能反悔：立即落盘
         CardGameModule.Instance.SaveRun();
-        return true;
     }
 
     /// <summary>继续：完成当前商店关（解锁下一批关卡、层号推进），并通知 UI 回选关</summary>
@@ -178,12 +203,7 @@ public class ShopManager : ManagerBase<ShopManager>
 
         RunManager.Instance.TrySpend(DeletePrice);
         ShopStore.Instance.deleteCount++;
-
-        ShopStore.Instance.Refresh();
-        EventManager.Instance.Dispatch(E_EventEnum.OnShopChanged);
-
-        // 删了不能反悔：立即落盘
-        CardGameModule.Instance.SaveRun();
+        CommitShopChange();
         return true;
     }
 
@@ -198,6 +218,7 @@ public class ShopManager : ManagerBase<ShopManager>
         var store = ShopStore.Instance;
 
         data.shopGoods.Clear();
+        data.shopRelicGoods.Clear();
 
         if (!IsInShop)
         {
@@ -215,6 +236,8 @@ public class ShopManager : ManagerBase<ShopManager>
                 sold = g.sold,
             });
         }
+
+        foreach (var item in store.relicGoods) data.shopRelicGoods.Add(item.Copy());
 
         // 删牌次数也要落盘：退出重进同一个商店要保持一样（次数不能洗回来）
         data.shopDeleteCount = store.deleteCount;
@@ -240,6 +263,9 @@ public class ShopManager : ManagerBase<ShopManager>
             });
         }
 
+        // 即使遗物池已空，读档也要保留当时的空货架。
+        foreach (var item in data.shopRelicGoods) store.relicGoods.Add(item.Copy());
+        store.shopLevelId = data.selectedLevelId;
         _goodsPrepared = true;   // 已有商品 → 不再重新随机
 
         // 续档进来：把已用的删牌次数也恢复（存档里那一次商店还没结束）

@@ -1,6 +1,6 @@
 # 遗物设计与验收
 
-从[项目网页的想法栏](http://127.0.0.1:4178/?project=SC#ideas)开始。仓库使用 [spidercard-relic](../.agents/skills/spidercard-relic/SKILL.md) 衔接设计和开发。实施时以用户最新确认的规则为准，逐项核对网页、游戏描述、实际触发和测试结果。
+从[玩法设计 → 想法与笔记](http://127.0.0.1:4178/?project=SC#ideas/drafts)开始，对照[已接入的遗物](http://127.0.0.1:4178/?project=SC#ideas/relics)。仓库使用 [spidercard-relic](../.agents/skills/spidercard-relic/SKILL.md) 衔接设计和开发。实施时以用户最新确认的规则为准，逐项核对网页、游戏描述、实际触发和测试结果。
 
 ## 这次做到哪一步
 
@@ -59,7 +59,8 @@ $proposal | node $cli preview - --project SC
 | --- | --- |
 | 身份和文案 | 先核对 [RelicConfig.xlsx](../Config/Excel/RelicConfig.xlsx) 和 [RelicEnum.cs](../Assets/Scripts/GamePlay/Relic/RelicEnum.cs)。新增选未占用 ID，修改沿用原 ID。表中 `Id` 是数字字符串，`Name` 和 `Description` 填 `relic_name_<ID>` 和 `relic_desc_<ID>`，`Icon` 填无扩展名的文件名 |
 | 导出 | 中英文进 [LanguageConfig.xlsx](../Config/Excel/LanguageConfig.xlsx)，短句省句号和装饰分隔点，保留次数和限制。用原工程 `Tools/Export All Configs` 或批处理 `ConfigExporter.ExportAll`，核对日志、生成差异和字库，不手改生成文件。遵守[配表、多语言、字体规则](../AGENTS.md) |
-| 获得和持有 | [RelicHelper](../Assets/Scripts/GamePlay/Relic/RelicHelper.cs) 校验配置与枚举。[RelicManager](../Assets/Scripts/GamePlay/Relic/RelicManager.cs) 的 `TryGrant` 负责局中获得、打牌时补发适用的本关效果和保存。`Add` 只添加并通知，读档走 `ImportFrom`。核对实际获取渠道，别擅自改商店货池 |
+| 获得和持有 | [RelicHelper](../Assets/Scripts/GamePlay/Relic/RelicHelper.cs) 校验配置与枚举。[RelicManager](../Assets/Scripts/GamePlay/Relic/RelicManager.cs) 的 `TryGrant` 用于控制台授予，打牌时补发适用的本关效果并保存。地图商店的 `TryBuyRelic` 调用 `Add` 添加遗物并通知，扣款和售出状态一并保存。读档走 `ImportFrom` |
+| 上架条件 | 在遗物表中设置正数 `Price` 和 `Weight`。地图商店按权重抽取最多 3 件，排除已持有和整局曾上架的遗物。初始三张券不出售，小商店不售遗物。详见[遗物上架与定价](ShopRefresh.md#遗物上架与定价) |
 | 开局和状态 | [CardGameModule.StartNewGame](../Assets/Scripts/GamePlay/Card/CardGameModule.cs) 先清 Buff，再调用 `ApplyLevelBonuses`。临时次数放 Buff 或 [CardsStore](../Assets/Scripts/GamePlay/Card/Model/CardsStore.cs)。只在需要跨关保存和展示计数时启用 `IsCount`。修改存档结构、字段含义或文件名时，先按项目指令清受影响的本机旧档，隔离测试不能替代 |
 | 牌桌规则 | [CardRuleManager](../Assets/Scripts/GamePlay/Card/Manager/CardRuleManager.cs) 判断合法性，[CardsManager](../Assets/Scripts/GamePlay/Card/Manager/CardsManager.cs) 在成功操作时提交。预览和取消不能扣次数。查看牌堆时在副本排序，不改变真实发牌顺序 |
 | 商店与关卡 | 沿 [ShopManager](../Assets/Scripts/GamePlay/Shop/ShopManager.cs)、[ShopGoodsGenerator](../Assets/Scripts/GamePlay/Shop/ShopGoodsGenerator.cs)、[AddCardLevelManager](../Assets/Scripts/GamePlay/AddCard/AddCardLevelManager.cs) 或[整局流程](CardRun.md)找到实际结算点。价格展示与扣款一致，区分刷新、购买、进关和通关，不重复结算 |
@@ -86,6 +87,12 @@ $test = './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1'
 | 缺齿梳 10007 | 手动发牌留 1 空列可发，2 空列拒绝。再次满足条件仍可用 |
 | 染线梭 10008 | 从牌列实际拖入牌包再试另一个牌包，本关只触发一次。[控制台直接加牌包](Console.md)不会触发 |
 | 蜡布手套 10009 | 实拖带毒的 7 或第三章 Boss 的毒空白牌入包。保留毒，手套灰显，再尝试入包会拒绝。过关收牌后回亮 |
+| 过桥扣 10010 | 用 `-BridgeClaspDemo` 从黑桃 10 拖起五张明牌放到黑桃 J 上，不消耗自由抓取。再接梅花 5 后有两处异花接缝，需要激活自由抓取才能从 10 整拖 |
+| 回线轮 10011、窥牌烛 10012 | 用 `-CheckSequenceRewards` 验证第 3 组发自由抓取、第 6 组正好通关时保留 3 点、每组发窥视。再用 `-SequenceRewardsDemo` 留场，依次将 A 放上相邻的同花 2 |
+| 双生印 10013（罕见）、衔尾环 10014（稀有） | 用 `-CheckRankRelics -Capture` 自测，`-RankRelicsDemo` 留场。第一列黑桃 7 可叠第二列红心 7 或第八列黑桃 7，两张不能一起拖。第三列红心 K、Q 接第四列红心 A 后，从 A 整拖到第五列红心 2。第六列黑桃 K 接第七列方块 A 后不能一起拖 |
+| [长庚星 10015](CardGame.md#长庚星与自由放下) | 地图商店购买后，每个打牌关开局给 1 次自由放下，打牌中首次通过控制台添加立即补发。用 `-CheckFreePlace -Capture` 自测，`-FreePlaceDemo` 留场。先翻出第 5 列的「获得放下」叠至 2 次，再试正常牌串和断开的牌串，按[验收步骤](../.github/skills/console-test/SKILL.md#长庚星与自由放下验收牌面)核对两种 Buff 分别扣次 |
+| [地图商店遗物](../.github/skills/console-test/SKILL.md#地图商店遗物) | 用 `-CheckRelicShop -Capture` 验证购买、续玩和跨店去重，`-RelicShopDemo` 留场。检查未买遗物也不会重复上架，候选耗尽后不补货 |
+| [四叶牌托 10016](ShopRefresh.md#通关小商店) | 用 `-Command 'add relic 10016','coin 300','skip' -LeaveForReview` 打开四张牌的通关小商店。第三、四张按相同规则独立随机，可以同类。续玩保留原牌和价格，买一张或跳过即结束。问号独立小商店仍为三张 |
 | 商店或关卡效果 | 在目标节点比较持有前后，验证实际价格、金币、刷新或奖励次数。跳关只用于定位，需实走目标结算 |
 
 ## 5. 留场与验收
@@ -98,6 +105,6 @@ $test = './.github/skills/console-test/scripts/Invoke-ConsoleTest.ps1'
 
 1. 确认脚本报告留场，读取同一目录下的 `review.json` 和 `game.png`，核对界面、图标、可用次数和目标操作。开局型遗物还要在前一轮测试中验证真实进关，不能只测中途授予。商店类应准备目标节点或明确从当前选关页如何进入。
 2. 给出当前停留位置、遗物 ID、一步可试的动作和预期，附证据与未测项。交接后让用户操作，停止播放即可结束。仅整局存档隔离，玩家设置仍按正常流程读写。无法留场时说明原因与已验证部分，不宣称已就绪。
-3. 用户要求同步网页时，已正式接入且验证通过的想法用 `completed: true`。仅原型、待调方案或测试失败不标完成。独立开发任务交付时可按授权转 `review`，用户确认后再改 `done`。单件完成不代表整组完成。收到反馈后回原条目更新，重测改动，再留新局。
+3. 正式玩法有变化时，自测后按[玩法同步](../.agents/skills/spidercard-gameplay-sync/SKILL.md)更新并核对网站「已接入」。只有用户要求更新原稿状态时，才将已正式接入且验证通过的想法设为 `completed: true`。仅原型、待调方案或测试失败不标完成。独立开发任务交付时可按授权转 `review`，用户确认后再改 `done`。单件完成不代表整组完成。收到反馈后回原条目更新，重测改动，再留新局。
 
 交接示例可写成「Unity 停在打牌关，猫眼石 10004 还剩 2 层。点窥视，再点有暗牌的一列，应该只扣 1 层。鼠标移到金色眼睛上可看牌，移开收回。测试局独立，验收后停止播放即可」。

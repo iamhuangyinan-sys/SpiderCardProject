@@ -1,14 +1,52 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$Command,
+    [ValidateNotNullOrEmpty()][string[]]$Command = @(),
     [string[]]$Expect,
     [switch]$Capture,
     [switch]$LeaveForReview,
     [switch]$WaxedGlovesDemo,
+    [switch]$BridgeClaspDemo,
+    [switch]$SequenceRewardsDemo,
+    [switch]$CheckSequenceRewards,
+    [switch]$RankRelicsDemo,
+    [switch]$CheckRankRelics,
+    [switch]$FreePlaceDemo,
+    [switch]$CheckFreePlace,
+    [switch]$RelicShopDemo,
+    [switch]$CheckRelicShop,
+    [switch]$PileFlightDemo,
+    [switch]$CheckPileFlights,
     [ValidateRange(15,300)][int]$TimeoutSeconds = 90
 )
 $ErrorActionPreference = 'Stop'
+if ($CheckPileFlights) {
+    if ($LeaveForReview) { throw '牌堆动画自测会过关，留场请单独用 -PileFlightDemo。' }
+    $PileFlightDemo = $true
+}
+if (!$PileFlightDemo -and !$Command) { throw '请指定 -Command 或使用牌堆动画场景。' }
+if ($PileFlightDemo -and ($Command -match '^\s*(skip|goto)\b')) { throw '牌堆动画必须在打牌关中测试。' }
+if ($CheckRelicShop) {
+    if ($LeaveForReview) { throw '商店自测会购买并离店，留场请单独用 -RelicShopDemo。' }
+    $RelicShopDemo = $true
+}
+if ($CheckFreePlace) {
+    if ($LeaveForReview) { throw '自测会使用层数，留场请单独用 -FreePlaceDemo。' }
+    $FreePlaceDemo = $true
+}
+if ($CheckSequenceRewards) {
+    if ($LeaveForReview) { throw '接龙自测会通关，留场请单独使用 -SequenceRewardsDemo。' }
+    $SequenceRewardsDemo = $true
+}
+if ($CheckRankRelics) {
+    if ($LeaveForReview) { throw '点数遗物自测会移动牌，留场请单独使用 -RankRelicsDemo。' }
+    $RankRelicsDemo = $true
+}
+if (([int]$WaxedGlovesDemo.IsPresent + [int]$BridgeClaspDemo.IsPresent +
+     [int]$SequenceRewardsDemo.IsPresent + [int]$RankRelicsDemo.IsPresent + [int]$FreePlaceDemo.IsPresent +
+     [int]$RelicShopDemo.IsPresent + [int]$PileFlightDemo.IsPresent) -gt 1) {
+    throw '一次只能使用一种验收场景。'
+}
 if ($Expect -and $Expect.Count -ne $Command.Count) { throw '每条命令各给一个 -Expect 前缀，或整个省略。' }
 if (!$Expect) { $Expect = @('已') * $Command.Count }
 $project = (Resolve-Path "$PSScriptRoot/../../../..").Path
@@ -68,7 +106,13 @@ if ($info.scene -ne 'Main') { throw "当前场景为 $($info.scene)，请在项�
 $savePath = Join-Path $info.root 'Saves/run_data.json'
 $before = Get-RunFingerprint
 New-Item -ItemType Directory -Path $dir | Out-Null
-@{ commands = $Command; expect = $Expect; capture = ($Capture -or $LeaveForReview); waxedGlovesDemo = $WaxedGlovesDemo.IsPresent } |
+@{ commands = $Command; expect = $Expect; capture = ($Capture -or $LeaveForReview)
+   waxedGlovesDemo = $WaxedGlovesDemo.IsPresent; bridgeClaspDemo = $BridgeClaspDemo.IsPresent
+   rankRelicsDemo = $RankRelicsDemo.IsPresent; checkRankRelics = $CheckRankRelics.IsPresent
+   freePlaceDemo = $FreePlaceDemo.IsPresent; checkFreePlace = $CheckFreePlace.IsPresent
+   relicShopDemo = $RelicShopDemo.IsPresent; checkRelicShop = $CheckRelicShop.IsPresent
+   pileFlightDemo = $PileFlightDemo.IsPresent; checkPileFlights = $CheckPileFlights.IsPresent
+   sequenceRewardsDemo = $SequenceRewardsDemo.IsPresent; checkSequenceRewards = $CheckSequenceRewards.IsPresent } |
     ConvertTo-Json | Set-Content -LiteralPath "$dir/request.json" -Encoding utf8NoBOM
 
 $owns = "UnityEditor.SessionState.GetString(`"$session`", `"`") == `"$token`""

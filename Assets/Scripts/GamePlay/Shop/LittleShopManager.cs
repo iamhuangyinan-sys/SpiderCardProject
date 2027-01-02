@@ -25,12 +25,21 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
         if (IsPending || string.IsNullOrEmpty(levelId)
             || !LevelStore.Instance.allLevels.TryGetValue(levelId, out var level)
             || level.LevelType == (int)E_LevelTypeEnum.Boss) return;
-        var generator = new ShopGoodsGenerator(random, isMapShop: false);
+        var pricing = level.RandomEventId == RandomEventLevelRules.LittleShop
+            ? E_ShopPricingEnum.StandaloneLittleShop
+            : E_ShopPricingEnum.LevelReward;
+        var generator = new ShopGoodsGenerator(random, pricing);
         var store = LittleShopStore.Instance;
         store.goods.Clear();
         store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.Multi));
         store.goods.Add(generator.Draw(E_CardPreSetTypeEnum.MultiSuit));
-        store.goods.Add(generator.Draw(MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)]));
+        bool hasExtraChoice = pricing == E_ShopPricingEnum.LevelReward && RelicManager.Instance.Has(E_RelicEnum.FourLeafTray);
+        int mixedCount = hasExtraChoice ? 2 : 1;
+        for (int i = 0; i < mixedCount; i++)
+        {
+            var type = MixedGoodsTypes[random.Next(MixedGoodsTypes.Length)];
+            store.goods.Add(generator.Draw(type));
+        }
         store.pending = true;
     }
 
@@ -73,7 +82,8 @@ public class LittleShopManager : ManagerBase<LittleShopManager>
     public void ImportFrom(RunSaveData data)
     {
         ResetForNewRun();
-        if (!data.littleShopPending || data.littleShopGoods == null || data.littleShopGoods.Count != 3) return;
+        // 保留备货时的选项，续玩不按当前持有的遗物重抽。
+        if (!data.littleShopPending || data.littleShopGoods?.Count is not (3 or 4)) return;
         LittleShopStore.Instance.goods.AddRange(data.littleShopGoods);
         LittleShopStore.Instance.pending = true;
     }

@@ -2,17 +2,23 @@ using System.Linq;
 using Framework.Event;
 using Framework.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 public partial class MainTopPanel : NormalPanel
 {
     /// <summary>地图当前是否开着（mod_Map 用它做开 / 关切换）</summary>
     private bool _mapOpened;
+    private HorizontalLayoutGroup _infoRow;
+    private float _infoSpacing;
 
     /// <summary>顶栏牌组按钮（买牌飞行的落点）</summary>
     public RectTransform CardBuildAnchor => (RectTransform)comps.modCardBuild.transform;
 
     protected override void OnOpen()
     {
+        _infoRow = comps.modCoinInfo.GetComponentInParent<HorizontalLayoutGroup>();
+        _infoSpacing = _infoRow.spacing;
+
         EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshDifficultyInfo);
         EventManager.Instance.AddListener(E_EventEnum.OnStraightCountChanged, RefreshProgress);
         EventManager.Instance.AddListener(E_EventEnum.OnLevelStart, OnLevelStart);
@@ -158,7 +164,19 @@ public partial class MainTopPanel : NormalPanel
     /// <summary>刷新金币数量（只显示数字）</summary>
     private void RefreshCoinInfo()
     {
-        comps.modCoinInfo.SetInfo(RunManager.Instance.Coin.ToString());
+        var coin = comps.modCoinInfo;
+        coin.SetInfo(RunManager.Instance.Coin.ToString());
+
+        // 布局组只计算图标的点击框。居中时扣掉首图左侧透明区，并计入伸出末框的金币数。
+        var label = coin.comps.txtInfo;
+        var row = (RectTransform)_infoRow.transform;
+        float width = label.preferredWidth;
+        float leftInset = RunManager.Instance.HasStarted ? 16f : 11f;
+        float overhang = label.rectTransform.offsetMin.x + width - ((RectTransform)coin.transform).rect.width;
+        row.anchoredPosition = new Vector2(-(leftInset + overhang) * .5f, row.anchoredPosition.y);
+
+        // 超过默认数字框的部分由两处间距均摊，避免长数字碰到右侧装饰线。
+        _infoRow.spacing = _infoSpacing - Mathf.Max(0f, width - label.rectTransform.rect.width) * .5f;
     }
 
     private void RefreshDifficultyInfo()

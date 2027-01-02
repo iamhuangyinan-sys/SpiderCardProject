@@ -11,6 +11,7 @@ public class ShopStore : StoreBase<ShopStore>
 
     /// <summary>当前商店的商品，按生成顺序存放</summary>
     public readonly List<ShopGoods> goods = new();
+    public readonly List<ShopRelicGoods> relicGoods = new();
 
     /// <summary>
     /// 本次商店已用的删牌次数
@@ -33,6 +34,7 @@ public class ShopStore : StoreBase<ShopStore>
     {
         shopLevelId = null;
         goods.Clear();
+        relicGoods.Clear();
         deleteCount = 0;
     }
 

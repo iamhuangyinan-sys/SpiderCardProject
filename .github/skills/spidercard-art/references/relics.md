@@ -6,6 +6,7 @@
 | --- | --- |
 | [spider.png](../../../../Assets/Resources/GamePlay/Relic/spider.png)、[multipleRank.png](../../../../Assets/Resources/GamePlay/Relic/multipleRank.png) | 旧金边的亮暗层次、象牙纸面、深色珐琅、浮雕自投影和大面积清楚的主体 |
 | [catEye.png](../../../../Assets/Resources/GamePlay/Relic/catEye.png) | 椭圆旧金包边、四枚固定爪和竖瞳。黄绿纤维表现宝石深度，保持与窄缝镜相似的弧面受光和排线密度 |
+| [启明星](../../../../Assets/Resources/GamePlay/Relic/morningStar.png) 和 [长庚星](../../../../Assets/Resources/GamePlay/Relic/eveningStar.png) | 共用紧凑的金色八芒星造型，四条主芒等长，无拖尾。启明星镶红宝石，对应自由抓取的红色上箭头。长庚星镶蓝宝石，对应自由放下的蓝色下箭头。 |
 | [slitLens.png](../../../../Assets/Resources/GamePlay/Relic/slitLens.png) | 简洁器物的参考。镜框、木柄和水平缝构成轮廓，玻璃排线和铜边高光表现厚度 |
 | [waxedGloves.png](../../../../Assets/Resources/GamePlay/Relic/waxedGloves.png) | 与蜘蛛券并排时采用正俯视、平摊的轮廓，袖口压平。用缝边、少量自然折痕和细排线交代厚度，避免深筒口、强反光和等距粗线 |
 

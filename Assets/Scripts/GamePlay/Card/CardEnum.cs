@@ -89,6 +89,8 @@ public enum E_FlipSkillEnum
     None = 0,
     ForceDeal = 30001,
     AddDrag = 30002,
+    AddPlace = 30003,
+    AddPeek = 30004,
 }
 
 /// <summary>

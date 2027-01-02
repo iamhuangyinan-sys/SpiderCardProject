@@ -17,6 +17,12 @@ public static class CardAnimationHelper
     /// <summary>逐张飞行间隔（秒，发牌/回收逐张的时间差）</summary>
     public const float FlyInterval = 0.1f;
 
+    /// <summary>洗回时相邻两张牌背的起飞间隔，由调用方错峰播放。</summary>
+    public const float ShuffleInterval = 0.045f;
+
+    /// <summary>洗回只展示少量牌背，避免大牌堆延长等待。</summary>
+    public static int ShuffleCardCount(int count) => Mathf.Clamp(count, 0, 5);
+
     /// <summary>洗入发牌堆的牌在生成点的停留展示时长（秒）</summary>
     public const float WashInShowDuration = 0.7f;
 
@@ -44,31 +50,50 @@ public static class CardAnimationHelper
     /// <summary>抓起时影子的右下偏移（本地，相对牌）</summary>
     public static readonly Vector3 ShadowLiftOffset = new Vector3(0.2f, -0.25f, 0f);
 
-    /// <summary>
-    /// 一张牌从 from 瞬移到 to：飞行期间临时抬高排序（不负责恢复，由调用方在 OnComplete 处理）。
-    /// 返回飞行动画。
-    /// </summary>
-    public static Tween FlyTo(CardView view, Vector3 from, Vector3 to)
+    /// <summary>临时抬高排序，按位移进度从当前尺寸过渡到落点尺寸。落地后由调用方恢复层级。</summary>
+    public static Tween FlyTo(CardView view, Vector3 from, Vector3 to, float targetScale)
     {
         view.SetSortingOrder(view.CurrentSortingOrder + FlySortingOffset);
-        return AnimationHelper.FlyTo(view.transform, from, to, FlyDuration);
+        var root = view.transform;
+        const Ease ease = Ease.OutQuad;
+        return DOTween.Sequence().SetTarget(root)
+            .Append(AnimationHelper.FlyTo(root, from, to, FlyDuration, ease))
+            .Join(root.DOScale(targetScale, FlyDuration).SetEase(ease));
     }
 
     /// <summary>
     /// 生成牌入堆：一张牌在 from 生成、原地停留展示 showDuration 秒后飞到 to。
     /// 返回整段动画（含停留段），期间临时抬高排序（落地由调用方回收）
     /// </summary>
-    public static Tween WashInTo(CardView view, Vector3 from, Vector3 to, float showDuration = WashInShowDuration)
+    public static Tween WashInTo(CardView view, Vector3 from, Vector3 to, float targetScale,
+        float showDuration = WashInShowDuration)
     {
-        view.SetSortingOrder(view.CurrentSortingOrder + FlySortingOffset);
-        view.SetPosition(from);
+        return DOTween.Sequence().SetTarget(view.transform)
+            .AppendInterval(showDuration)
+            .AppendCallback(CardSoundHelper.PlayFly)
+            .Append(FlyTo(view, from, to, targetScale));
+    }
 
-        var seq = DOTween.Sequence();
-        seq.AppendInterval(showDuration);                        // 先原地展示一下，让玩家看清是哪张牌
-        seq.AppendCallback(CardSoundHelper.PlayFly);
-        seq.Append(AnimationHelper.FlyTo(view.transform, from, to, FlyDuration));
+    /// <summary>从左侧弃牌堆逐张抽起，交错飞向发牌堆。层级、起飞时间和回收由调用方管理。</summary>
+    public static Tween ShuffleTo(CardView view, Vector3 from, Vector3 to, int index, int count)
+    {
+        var root = view.transform;
+        if (count <= 1) return AnimationHelper.FlyTo(root, from, to, FlyDuration);
 
-        return seq;
+        root.position = from;
+        // 左侧留白比右侧宽，向牌列一侧少偏一点。抽起时先分开，落地前收拢归正。
+        float width = CardTableLayout.Width * root.lossyScale.x;
+        float side = index % 2 == 0 ? -1f : 1f;
+        float spread = Mathf.Lerp(1f, 0.8f, index / (count - 1f));
+        float offset = (side < 0f ? -0.21f : 0.14f) * width * spread;
+        return DOVirtual.Float(0f, 1f, 0.36f, t =>
+        {
+            float travel = Mathf.SmoothStep(0f, 1f, t);
+            float arc = 4f * t * (1f - t);
+            float lift = 0.15f * width * arc * (1f - t);
+            root.position = Vector3.Lerp(from, to, travel) + new Vector3(offset * arc, lift, 0f);
+            root.localRotation = Quaternion.Euler(0f, 0f, -side * 6f * spread * arc);
+        }).SetEase(Ease.Linear).SetTarget(root);
     }
 
     /// <summary>

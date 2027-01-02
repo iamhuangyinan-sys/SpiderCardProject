@@ -20,6 +20,7 @@ SpiderCard 的描述 Tip、悬停 Tip 和悬停标题共用 [HoverTipHelper](../
 - `relatedCardIds` 接收纸牌**预设 ID**，在提示旁展示关联纸牌。它随有效提示一起展示，重复 ID 和无法解析的 ID 会被跳过。
 - 关联牌通过 `CardHelper.TryGetPreview` 保留预设中的随机槽位。印刷牌面读取 `CardFace.DisplayRanks` 和 `DisplaySuits`，每个随机点数或花色按配置顺序显示问号。空列表仍显示无点数或无花色的印记，预览不会抽取实际数值。
 - 提示文案通过 `LanguageHelper.Get` 读取多语言键，有数值参数时用其格式化重载。需要改文案时从 `Config/Excel/LanguageConfig.xlsx` 修改并用项目工具导出。业务配表可存放对应的多语言键。
+- 纸面提示使用表里的术语金色，保持常规字重。标题沿用标题样式。与深色详情共用文案时只在深色入口提亮，示例见[多语言文案与术语](LanguageConfig.md)。
 
 地图是一个现成示例。关卡按钮使用纯图标。普通和教学节点只显示战斗正文，内容包括列数、牌包、目标、发牌和奖励等。精英和 Boss 把 `LevelTypeConfig.Name` 对应的名称放在标题，商店、加牌和未知把名称放在正文。
 

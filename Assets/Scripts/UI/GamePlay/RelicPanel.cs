@@ -3,6 +3,7 @@ using Framework.Event;
 using Framework.Res;
 using Framework.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 public partial class RelicPanel : BasePanel
 {
@@ -59,5 +60,19 @@ public partial class RelicPanel : BasePanel
     {
         foreach (var item in _items)
             item.RefreshTip();
+    }
+
+    // 成交已同步刷新顶栏，在本帧绘制前算好新货位的落点。
+    internal void ShowPurchase(E_RelicEnum id, Image source)
+    {
+        if (!isActiveAndEnabled) return;
+        var relics = RelicManager.Instance.Relics;
+        for (int i = 0; i < relics.Count && i < _items.Count; i++)
+        {
+            if (relics[i].Id != id) continue;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(comps.imgroot.rectTransform);
+            _items[i].FlyInFrom(source);
+            return;
+        }
     }
 }

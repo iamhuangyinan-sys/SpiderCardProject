@@ -241,6 +241,49 @@ class LanguageTable:
             staged.unlink(missing_ok=True)
 
 
+def text_warnings(records):
+    """Report likely copy issues without rewriting text or treating a translation as a literal match."""
+    # Only suggest known names in descriptions and action messages. Keep names and titles unstyled.
+    names = {key: row["Chinese"] for key, row in records.items()
+             if key.startswith(("buff_name_", "relic_name_", "place_skill_name_", "flip_skill_name_",
+                                "card_tip_name_", "card_attr_name_")) and row["Chinese"]}
+    # Common card references that have no matching standalone title in the workbook.
+    names.update(blank="空白牌", protected="不可删除")
+    gold = re.compile(r"<color=#966309>([^<>]+)</color>")
+    color = re.compile(r"<color=#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?>[^<>]+</color>")
+    placeholder = re.compile(r"(?<!\{)\{(\d+)(?:[,:][^{}]*)?\}(?!\})")
+    warnings = {}
+    for key, row in records.items():
+        zh, en = row["Chinese"], row["English"]
+        message = key.startswith("tip_")
+        description = "_desc_" in key
+        issues = []
+        if not zh.strip() or not en.strip():
+            issues.append("缺少中文或英文")
+        if sorted(placeholder.findall(zh)) != sorted(placeholder.findall(en)):
+            issues.append("中英文占位符编号或次数不同")
+        if len(gold.findall(zh)) != len(gold.findall(en)):
+            issues.append("中英文术语金色标记数量不同")
+        for field in ("Chinese", "English"):
+            text = row[field]
+            if re.search(r"</?color\b", color.sub("", text), re.I):
+                issues.append(f"{field} 请检查颜色标签是否完整")
+            if (description or message) and re.search(r"</?b>|</?color\b", gold.sub("", text), re.I):
+                issues.append(f"{field} 请核对术语金色和常规字重")
+        if description or message:
+            plain = gold.sub(" ", zh)
+            for name_id, term in names.items():
+                if name_id == key.replace("_desc_", "_name_") or term not in plain:
+                    continue
+                # In action feedback, ordinary verbs like 复制 can also be skill names.
+                if message and name_id in records and records[name_id]["English"].casefold() not in en.casefold():
+                    continue
+                issues.append(f"请核对未标金的「{term}」")
+        if issues:
+            warnings[key] = issues
+    return warnings
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -251,7 +294,7 @@ def main():
     edit = commands.add_parser("edit", help="Preview or write a UTF-8 JSON patch")
     edit.add_argument("patch", type=Path)
     edit.add_argument("--write", action="store_true")
-    commands.add_parser("check", help="Validate the workbook and compare it with the runtime JSON")
+    commands.add_parser("check", help="Compare runtime JSON and review translations, placeholders and term colors")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     try:
@@ -284,6 +327,7 @@ def main():
                 "extra_in_runtime": sorted(actual.keys() - expected.keys()),
                 "different_text": sorted(key for key in expected.keys() & actual.keys()
                                          if expected[key] != actual[key]),
+                "text_warnings": text_warnings(expected),
             }
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return int(args.command == "check" and not result["runtime_in_sync"])

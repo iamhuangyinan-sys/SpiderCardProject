@@ -29,7 +29,7 @@
 | [CommonUI](../Assets/ArtRes/Atlases/CommonUI.spriteatlasv2) | `Assets/ArtRes/Common/` | `Assets/ArtRes/Icon/` 的 ArrowIcon、BuildIcon、CopyIcon、LevelIcon、SettingIcon，以及 `Assets/ArtRes/Img/Cards/` 的 cardShadow、cardGlow | 最大 1024，双线性，无 mip，间距 4 |
 | [CardSymbols](../Assets/ArtRes/Atlases/CardSymbols.spriteatlasv2) | `Assets/Resources/GamePlay/Card/Rank/` 和 `Suit/` 两个同级目录 | 无 | 最大 1024，三线性，有 mip，间距 8 |
 | [BuildCards](../Assets/ArtRes/Atlases/BuildCards.spriteatlasv2) | `Assets/Resources/GamePlay/CardBuild/Illustrated/` | 无 | 最大 4096，三线性，有 mip，间距 8 |
-| [RelicBuff](../Assets/ArtRes/Atlases/RelicBuff.spriteatlasv2) | `Assets/Resources/GamePlay/Relic/` 和 `Assets/Resources/GamePlay/Buff/` | 无 | 最大 2048，三线性，有 mip，间距 8 |
+| [RelicBuff](../Assets/ArtRes/Atlases/RelicBuff.spriteatlasv2) | `Assets/Resources/GamePlay/Relic/` 和 `Assets/Resources/GamePlay/Buff/` | 遗物与 Buff 共用的数字角标 `Assets/ArtRes/Img/Buttons/BuffCount.png` | 最大 2048，三线性，有 mip，间距 8 |
 
 1. **先检查 UV。** 标准 Image 可以使用图集子区域。[SoftButton](../Assets/ArtRes/Img/Buttons/SoftButton.shader) 依赖以 0.5 为中心的坐标和偏移采样，[StudySurface](../Assets/Resources/GamePlay/Card/Table/StudySurface.shader) 的精灵路径依赖完整 UV。保留相应按钮图、牌底和槽位的独立采样。不要把整个 `Icon/`、`Card/Bg/` 或 `Card/Table/` 直接加入图集。需要完整 UV 的新图应放在自动收录目录外，或先实现并验证局部坐标和边缘采样。
 2. **选复用组。** 优先合并同屏出现、过滤方式和色彩空间相容的资源。核对 Sprite 类型、切片、边框、像素密度、透明边缘和压缩。替换时保持现有 GUID 与引用。新增 `Icon/` 下的普通控件图标，确认适用后将该图片单独加入 CommonUI。新增类别牌放进 Illustrated 后验证目录收录即可。

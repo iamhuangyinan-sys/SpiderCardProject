@@ -18,7 +18,7 @@ namespace SpiderCard.Table
         {
             // TableStudy.shader 的版号 0、1 留给普通牌，特殊插画从 2 开始。
             var plates = ReadGrid("Emblems", 2, 2, 2);
-            var stamps = ReadGrid("Stamps", 4, 3, 0);
+            var stamps = ReadGrid("Stamps", 4, 4, 0);
             SpiderPlate = plates["spider"];
             SpiderStamp = stamps["spider"];
             WildStamp = stamps["wild"];

@@ -8,8 +8,8 @@ using Framework.Mgr;
 ///   花色：两牌有共同的普通花色才算同花。空列表和未变换的花色跟谁都不同花
 ///   点数：1-13 普通；-1 万能放下；-2 无视点数（但要同花）；-3 变换；空列表 = 没有点数
 ///
-/// 一条主线：列的排列是「从上往下点数逐张减 1」（9-8-7…），
-///   所以「上方牌、下方牌」的点数关系恒为：下.ranks 含 上.ranks - 1
+/// 普通点数从上往下逐张减 1（9-8-7…），衔尾环允许 A 后接 K。
+///   双生印只增加单张牌的落点，不让同点数成为连接。
 ///   能连接(上, 下) = 花色有交集 且 点数能相连
 /// </summary>
 public class CardRuleManager : ManagerBase<CardRuleManager>
@@ -57,7 +57,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
 
     /// <summary>
     /// 列里「上方牌压着下方牌」时，点数能否相连。
-    /// 判定：下.ranks 里存在 上.ranks - 1（从上往下点数逐张减 1，如 9-8-7…）
+    /// 普通点数逐张减 1，持有衔尾环时也可从 A 接到 K。
     /// 只有下方牌的「任意放下」能跳过点数检查。蜘蛛仍可在两侧无视点数。
     /// </summary>
     public static bool RankLinks(CardData upper, CardData lower)
@@ -67,10 +67,27 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (HasRankValue(lower, CardRankConst.Wild)) return true;
         if (HasRankValue(upper, CardRankConst.Ignore) || HasRankValue(lower, CardRankConst.Ignore)) return true;
 
-        // 上方牌即使带有「任意放下」，也只能用它的普通点数承接下一张。
+        return HasDescendingRanks(upper, lower) ||
+            (upper.ranks.Contains(1) && lower.ranks.Contains(13) && RelicManager.Instance.Has(E_RelicEnum.OuroborosRing));
+    }
+
+    // 仅用于单张落列。空白牌或相同的特殊标记都不算同点数。
+    private static bool CanStackEqualRank(CardData upper, CardData lower)
+    {
+        if (!RelicManager.Instance.Has(E_RelicEnum.TwinSeals)) return false;
+        foreach (int rank in upper.ranks)
+        {
+            if (rank is >= 1 and <= 13 && lower.ranks.Contains(rank)) return true;
+        }
+        return false;
+    }
+
+    // 只看真实点数。多点数任意一对符合即可，特殊值不能补出缺少的点数。
+    private static bool HasDescendingRanks(CardData upper, CardData lower)
+    {
         foreach (int u in upper.ranks)
         {
-            if (u >= 2 && lower.ranks.Contains(u - 1)) return true;
+            if (u is >= 2 and <= 13 && lower.ranks.Contains(u - 1)) return true;
         }
         return false;
     }
@@ -83,7 +100,7 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     }
 
     /// <summary>
-    /// 整串必须翻开。自由抓取激活时，允许拖起花色或点数连不上的牌串。
+    /// 整串必须翻开。过桥扣先接一处异花断点，其余断点需要激活自由抓取。
     /// usedFreeDrag 表示这次抓取实际绕过了连接限制。
     /// </summary>
     public List<CardData> GetDraggableCards(CardData anchor, out CardData blockedCard, out bool usedFreeDrag)
@@ -106,31 +123,49 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
                 result.Add(column[i]);
             }
 
-            var buffs = BuffManager.Instance;
-            bool canUseFreeDrag = buffs.IsActivated(E_BuffEnum.FreeDrag) && buffs.GetCount(E_BuffEnum.FreeDrag) > 0;
-            bool needsFreeDrag = false;
-            for (int i = 1; i < result.Count; i++)
-            {
-                var prev = result[i - 1];
-                var cur = result[i];
-                bool connects = cur.isFaceUp && CanConnect(prev, cur);
-                if (!cur.isFaceUp || (!connects && !canUseFreeDrag))
-                {
-                    blockedCard = cur;   // 阻塞点：这张牌导致整串不可拖
-                    result.Clear();
-                    return result;
-                }
-                if (!connects) needsFreeDrag = true;
-            }
-            usedFreeDrag = needsFreeDrag;
+            if (!CheckDragLinks(result, out blockedCard, out usedFreeDrag)) result.Clear();
             break;
         }
 
         return result;
     }
 
+    // 抓起和提交共用。即使落点可用自由放下，也要单独检查牌串内部的连接。
+    internal static bool CheckDragLinks(List<CardData> stack, out CardData blockedCard, out bool usedFreeDrag)
+    {
+        blockedCard = null;
+        usedFreeDrag = false;
+        if (stack.Count == 1) return true;
+        var buffs = BuffManager.Instance;
+        bool canUseFreeDrag = buffs.IsActivated(E_BuffEnum.FreeDrag) && buffs.GetCount(E_BuffEnum.FreeDrag) > 0;
+        bool canBridge = RelicManager.Instance.Has(E_RelicEnum.BridgeClasp);
+        bool needsFreeDrag = false;
+        for (int i = 1; i < stack.Count; i++)
+        {
+            var prev = stack[i - 1];
+            var cur = stack[i];
+            if (cur.isFaceUp && CanConnect(prev, cur)) continue;
+            if (cur.isFaceUp && canBridge && !HasCommonSuit(prev, cur) && HasDescendingRanks(prev, cur))
+            {
+                canBridge = false;
+                continue;
+            }
+            if (!cur.isFaceUp || !canUseFreeDrag)
+            {
+                blockedCard = cur;
+                return false;
+            }
+            needsFreeDrag = true;
+        }
+        usedFreeDrag = needsFreeDrag;
+        return true;
+    }
+
     public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank)
         => CanMove(draggedCards, targetColumnIndex, out transformedRank, out _);
+
+    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank, out int? transformedSuit)
+        => CanMove(draggedCards, targetColumnIndex, out transformedRank, out transformedSuit, out _);
 
     /// <summary>
     /// 判断能否把一串牌移动到目标列。只预判锚点的变换结果，不修改牌面。
@@ -141,17 +176,21 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
     /// - 万能放下（-1）：可落到任意牌上（不看点数也不看花色）
     /// - 涉及「无视点数」（-2）：只看花色（红心牌才能压到红心蜘蛛上）
     /// - 普通牌：只看点数（同花色不是落列的必要条件，同花顺才是）
+    /// - 自由放下：仅在通常不能落到目标明牌上时使用，抓起限制保持不变
     /// - 不能移回原列
     /// </summary>
-    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank, out int? transformedSuit)
+    public bool CanMove(List<CardData> draggedCards, int targetColumnIndex, out int? transformedRank,
+        out int? transformedSuit, out bool usedFreePlace)
     {
         transformedRank = transformedSuit = null;
+        usedFreePlace = false;
         if (draggedCards == null || draggedCards.Count == 0) return false;
 
         var columns = CardsStore.Instance.columns;
         if (targetColumnIndex < 0 || targetColumnIndex >= columns.Count) return false;
 
         var anchor = draggedCards[0];
+        if (!CanDrag(anchor)) return false;
 
         int fromColumn = FindColumnIndex(anchor);
         // 在列里且移回原列 → 拒绝；不在列里（如牌包）则跳过
@@ -161,27 +200,39 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         if (targetColumn.Count == 0) return true;   // 空列：任何牌都能放
 
         var top = targetColumn[targetColumn.Count - 1];
-        int? newSuit = top.isFaceUp && (anchor.HasPendingDye || anchor.suits.Contains(CardSuitConst.Transform))
+        if (!top.isFaceUp) return false;
+        int? newSuit = anchor.HasPendingDye || anchor.suits.Contains(CardSuitConst.Transform)
             ? CardDisplayHelper.EffectiveSuit(top.displaySuits ?? top.suits) : null;
         if (anchor.HasPendingDye && newSuit.HasValue && anchor.suits.Contains(newSuit.Value)) newSuit = null;
-        bool container = top.HasAttribute(E_CardAttributeEnum.Container);
+        bool canPlaceNormally = true;
         if (HasRankValue(anchor, CardRankConst.Transform))
         {
-            int? topRank = top.isFaceUp ? CardDisplayHelper.EffectiveRank(top.displayRanks ?? top.ranks) : null;
+            int? topRank = CardDisplayHelper.EffectiveRank(top.displayRanks ?? top.ranks);
             if (topRank is >= 2 and <= 13) transformedRank = topRank.Value - 1;
-            if (!transformedRank.HasValue && !container) return false;
+            canPlaceNormally = transformedRank.HasValue;
         }
         else if (!HasRankValue(anchor, CardRankConst.Wild))
         {
             // 蜘蛛要求同花，主动落下的变换花色按即将获得的主花色匹配。
             bool rankIgnored = HasRankValue(anchor, CardRankConst.Ignore) || HasRankValue(top, CardRankConst.Ignore);
             bool suitAllowed = !rankIgnored || newSuit.HasValue || HasCommonSuit(anchor, top);
-            if (!suitAllowed || !RankLinks(top, anchor))
+            bool rankAllowed = RankLinks(top, anchor) ||
+                (draggedCards.Count == 1 && CanStackEqualRank(top, anchor));
+            canPlaceNormally = suitAllowed && rankAllowed;
+        }
+
+        // 正常落点和容器优先。只在本次确实需要绕过落牌限制时通知提交方扣次。
+        if (!canPlaceNormally)
+        {
+            if (!top.HasAttribute(E_CardAttributeEnum.Container))
             {
-                if (!container) return false;
-                // 只靠容器落下时，染线梭保留待染位置。普通变换牌仍按原规则变色。
-                if (anchor.HasPendingDye) newSuit = null;
+                var buffs = BuffManager.Instance;
+                if (!buffs.IsActivated(E_BuffEnum.FreePlace) || buffs.GetCount(E_BuffEnum.FreePlace) <= 0)
+                    return false;
+                usedFreePlace = true;
             }
+            // 强行放下不会耗掉染线梭的待染位置。普通变换花色仍按目标变色。
+            if (anchor.HasPendingDye) newSuit = null;
         }
 
         transformedSuit = newSuit;
@@ -281,13 +332,18 @@ public class CardRuleManager : ManagerBase<CardRuleManager>
         => CanMoveFromPocket(pocketIndex, targetColumnIndex, out transformedRank, out _);
 
     public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex, out int? transformedRank, out int? transformedSuit)
+        => CanMoveFromPocket(pocketIndex, targetColumnIndex, out transformedRank, out transformedSuit, out _);
+
+    public bool CanMoveFromPocket(int pocketIndex, int targetColumnIndex, out int? transformedRank,
+        out int? transformedSuit, out bool usedFreePlace)
     {
         transformedRank = transformedSuit = null;
+        usedFreePlace = false;
         var store = CardsStore.Instance;
         if (pocketIndex < 0 || pocketIndex >= store.pockets.Count) return false;
         var card = store.pockets[pocketIndex];
         if (card == null) return false;
-        return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank, out transformedSuit);
+        return CanMove(new List<CardData> { card }, targetColumnIndex, out transformedRank, out transformedSuit, out usedFreePlace);
     }
 
     /// <summary>

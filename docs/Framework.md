@@ -235,12 +235,12 @@ protected override float FadeDuration   => 0.2f;
 ### 通用提示（TipHelper / TipPanel）
 
 ```csharp
-TipHelper.Show("有空列时不能发牌");   // 淡入 → 停留 1s → 淡出 → 自动隐藏
+TipHelper.Show(LanguageHelper.Get("tip_deal_empty_column"));   // 淡入 → 停留 1s → 淡出 → 自动隐藏
 ```
 
 - `TipPanel` 挂在 `E_UILayerEnum.Top`，注册路径 `Main/TipPanel`。
 - 居中提示按文字尺寸排版，正文超过 840 个画布单位时折行。半透明底图 `TipVeil` 从文字四周向外延伸，两端渐隐。文字和底图均不接收点击。
-- `TipHelper` 在 `Assets/Scripts/Helper/`；业务层不直接 `UIManager.Show<TipPanel>()`，文案后续接提示表 / 语言表时只改 `TipHelper`。
+- 业务层将已本地化的文案传给 `TipHelper.Show`。`TipPanel` 在测量排版前自动提亮深色背景上的术语金色。
 - 提示显示期间再次调用会刷新文案 + 重置停留时间，不重播淡入。
 
 ### 通用悬停提示（HoverTipHelper / HoverTipPanel）
@@ -319,6 +319,8 @@ comps.listShop.ScrollTo(10);
 ---
 
 ## 配表系统
+
+新增或修改界面、提示和玩法描述时，先按[多语言文案与术语](LanguageConfig.md)核对 ID、中英文、占位符和金色标记。
 
 ### Excel → JSON + C# 类
 

@@ -229,8 +229,10 @@ public class CardController : MonoBehaviour
         int column = table.GetColumnIndexAt(mouseWorld);
         var rules = CardRuleManager.Instance;
         Target = null;
-        if (pocket >= 0 && (!_dragFromPocket || pocket != _dragPocketIndex))
+        Accepts = false;
+        if (pocket >= 0)
         {
+            if (_dragFromPocket && pocket == _dragPocketIndex) return;
             Accepts = _dragFromPocket ? rules.CanMoveBetweenPockets(_dragPocketIndex,pocket)
                 : _draggedCards.Count == 1 && rules.CanMoveToPocket(_draggedCards[0],pocket);
             Target = table.DropTarget(pocket,-1);
@@ -281,7 +283,7 @@ public class CardController : MonoBehaviour
                 CardsManager.Instance.SwapPockets(_dragPocketIndex, targetPocket);
                 moved = true;
             }
-            else if (targetColumn >= 0)
+            else if (targetPocket < 0 && targetColumn >= 0)
             {
                 moved = CardsManager.Instance.MoveFromPocket(_dragPocketIndex, targetColumn);
             }
@@ -295,7 +297,8 @@ public class CardController : MonoBehaviour
                 CardsManager.Instance.MoveToPocket(_draggedCards[0], targetPocket);
                 moved = true;
             }
-            else if (targetColumn >= 0 && CardsManager.Instance.MoveCards(_draggedCards, targetColumn, _usedFreeDrag))
+            else if (targetPocket < 0 && targetColumn >= 0 &&
+                     CardsManager.Instance.MoveCards(_draggedCards, targetColumn, _usedFreeDrag))
             {
                 moved = true;
             }

@@ -16,6 +16,16 @@ public abstract class CardTrayPanel : NormalPanel, ISceneInputBlockPanel
     private Tween _slide;
     private bool _trayOnTable;
 
+    protected float TrayWidth
+    {
+        get => tray.rect.width;
+        set
+        {
+            tray.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, value);
+            FitToTable();
+        }
+    }
+
     protected override void Awake()
     {
         base.Awake();

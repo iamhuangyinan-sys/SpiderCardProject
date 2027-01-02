@@ -53,6 +53,13 @@ public static class LanguageHelper
         return text;
     }
 
+    /// <summary>读取用于深色底板的文案。</summary>
+    public static string GetOnDark(string id) => ForDarkBackground(Get(id));
+
+    /// <summary>已翻译或格式化的文字只提亮术语金色，保留正文与其他标记。</summary>
+    public static string ForDarkBackground(string text) =>
+        text?.Replace("<color=#966309>", "<color=#F7BD58>") ?? string.Empty;
+
     /// <summary>取文案并按 string.Format 填充占位符（如 "场上列数 {0}"）</summary>
     public static string Get(string id, params object[] args)
     {

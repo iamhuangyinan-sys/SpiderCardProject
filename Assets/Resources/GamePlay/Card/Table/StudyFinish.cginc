@@ -17,7 +17,7 @@ float outline(float d, float halfWidth, float aa)
 float dieAt(float id, float2 uv)
 {
     float2 tile=float2(fmod(id,4),floor(id/4));
-    float2 q=(tile+clamp(uv,.021,.979))/float2(4,3);
+    float2 q=(tile+clamp(uv,.021,.979))/float2(4,4);
     return tex2Dbias(_Stamps,float4(toTex(q),0,-.42)).a * step(max(abs(uv.x-.5),abs(uv.y-.5)),.478);
 }
 float3 brass(float shine, float rub)

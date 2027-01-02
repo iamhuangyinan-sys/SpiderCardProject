@@ -8,4 +8,6 @@ public class RelicConfig
     public string Description;
     public string Icon;
     public bool IsCount;
+    public int Price;
+    public int Weight;
 }

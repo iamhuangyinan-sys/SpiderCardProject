@@ -1,13 +1,20 @@
 ﻿{
   "items": [
-    {"Id": "10001", "Name": "relic_name_10001", "Description": "relic_desc_10001", "Icon": "spider", "IsCount": false},
-    {"Id": "10002", "Name": "relic_name_10002", "Description": "relic_desc_10002", "Icon": "multipleRank", "IsCount": false},
-    {"Id": "10003", "Name": "relic_name_10003", "Description": "relic_desc_10003", "Icon": "multipleSuit", "IsCount": false},
-    {"Id": "10004", "Name": "relic_name_10004", "Description": "relic_desc_10004", "Icon": "catEye", "IsCount": false},
-    {"Id": "10005", "Name": "relic_name_10005", "Description": "relic_desc_10005", "Icon": "slitLens", "IsCount": false},
-    {"Id": "10006", "Name": "relic_name_10006", "Description": "relic_desc_10006", "Icon": "morningStar", "IsCount": false},
-    {"Id": "10007", "Name": "relic_name_10007", "Description": "relic_desc_10007", "Icon": "chippedComb", "IsCount": false},
-    {"Id": "10008", "Name": "relic_name_10008", "Description": "relic_desc_10008", "Icon": "dyeShuttle", "IsCount": false},
-    {"Id": "10009", "Name": "relic_name_10009", "Description": "relic_desc_10009", "Icon": "waxedGloves", "IsCount": false}
+    {"Id": "10001", "Name": "relic_name_10001", "Description": "relic_desc_10001", "Icon": "spider", "IsCount": false, "Price": 0, "Weight": 0},
+    {"Id": "10002", "Name": "relic_name_10002", "Description": "relic_desc_10002", "Icon": "multipleRank", "IsCount": false, "Price": 0, "Weight": 0},
+    {"Id": "10003", "Name": "relic_name_10003", "Description": "relic_desc_10003", "Icon": "multipleSuit", "IsCount": false, "Price": 0, "Weight": 0},
+    {"Id": "10004", "Name": "relic_name_10004", "Description": "relic_desc_10004", "Icon": "catEye", "IsCount": false, "Price": 80, "Weight": 30},
+    {"Id": "10005", "Name": "relic_name_10005", "Description": "relic_desc_10005", "Icon": "slitLens", "IsCount": false, "Price": 140, "Weight": 20},
+    {"Id": "10006", "Name": "relic_name_10006", "Description": "relic_desc_10006", "Icon": "morningStar", "IsCount": false, "Price": 70, "Weight": 30},
+    {"Id": "10007", "Name": "relic_name_10007", "Description": "relic_desc_10007", "Icon": "chippedComb", "IsCount": false, "Price": 120, "Weight": 10},
+    {"Id": "10008", "Name": "relic_name_10008", "Description": "relic_desc_10008", "Icon": "dyeShuttle", "IsCount": false, "Price": 160, "Weight": 5},
+    {"Id": "10009", "Name": "relic_name_10009", "Description": "relic_desc_10009", "Icon": "waxedGloves", "IsCount": false, "Price": 50, "Weight": 20},
+    {"Id": "10010", "Name": "relic_name_10010", "Description": "relic_desc_10010", "Icon": "bridgeClasp", "IsCount": false, "Price": 210, "Weight": 5},
+    {"Id": "10011", "Name": "relic_name_10011", "Description": "relic_desc_10011", "Icon": "returnReel", "IsCount": true, "Price": 100, "Weight": 10},
+    {"Id": "10012", "Name": "relic_name_10012", "Description": "relic_desc_10012", "Icon": "peekCandle", "IsCount": false, "Price": 140, "Weight": 8},
+    {"Id": "10013", "Name": "relic_name_10013", "Description": "relic_desc_10013", "Icon": "twinSeals", "IsCount": false, "Price": 120, "Weight": 15},
+    {"Id": "10014", "Name": "relic_name_10014", "Description": "relic_desc_10014", "Icon": "ouroborosRing", "IsCount": false, "Price": 180, "Weight": 6},
+    {"Id": "10015", "Name": "relic_name_10015", "Description": "relic_desc_10015", "Icon": "eveningStar", "IsCount": false, "Price": 70, "Weight": 30},
+    {"Id": "10016", "Name": "relic_name_10016", "Description": "relic_desc_10016", "Icon": "fourLeafTray", "IsCount": false, "Price": 140, "Weight": 7}
   ]
 }

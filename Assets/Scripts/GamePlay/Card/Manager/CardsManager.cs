@@ -15,6 +15,7 @@ public class CardsManager : ManagerBase<CardsManager>
 
     private readonly Queue<E_FlipSkillEnum> _flipSkills = new();
     private Coroutine _initialDeal;
+    private Coroutine _shuffleBack, _collectAll, _washIn;
     private bool _dealing;
     private bool _resolvingFlipSkills;
     private bool _shufflingBack;
@@ -72,9 +73,15 @@ public class CardsManager : ManagerBase<CardsManager>
     protected override void OnDispose()
     {
         var mono = MonoManager.InstanceOrNull;
-        if (_initialDeal != null && mono != null)
-            mono.StopCoroutine(_initialDeal);
-        _initialDeal = null;
+        if (mono != null)
+        {
+            if (_initialDeal != null) mono.StopCoroutine(_initialDeal);
+            if (_shuffleBack != null) mono.StopCoroutine(_shuffleBack);
+            if (_collectAll != null) mono.StopCoroutine(_collectAll);
+            if (_washIn != null) mono.StopCoroutine(_washIn);
+        }
+        _initialDeal = _shuffleBack = _collectAll = _washIn = null;
+        _shufflingBack = _washingIn = false;
         _washInQueue.Clear();
     }
 
@@ -376,6 +383,12 @@ public class CardsManager : ManagerBase<CardsManager>
                 case E_FlipSkillEnum.AddDrag:
                     BuffManager.Instance.Add(E_BuffEnum.FreeDrag);
                     break;
+                case E_FlipSkillEnum.AddPlace:
+                    BuffManager.Instance.Add(E_BuffEnum.FreePlace);
+                    break;
+                case E_FlipSkillEnum.AddPeek:
+                    BuffManager.Instance.Add(E_BuffEnum.Peek);
+                    break;
             }
         }
 
@@ -391,6 +404,9 @@ public class CardsManager : ManagerBase<CardsManager>
     /// <param name="rollSunk">是否概率判定沉底；false 保留现有属性</param>
     /// <param name="playAnimation">是否派发入堆动画事件；测试直接加牌时关闭</param>
     public void TakeToDiscard(CardData card, bool rollSunk = true, bool playAnimation = true)
+        => AddToDiscard(card, rollSunk, playAnimation ? E_EventEnum.OnCardToDiscard : null);
+
+    private void AddToDiscard(CardData card, bool rollSunk, E_EventEnum? animation)
     {
         if (card == null) return;
 
@@ -405,8 +421,9 @@ public class CardsManager : ManagerBase<CardsManager>
             discardPile.Add(card);
         }
 
-        if (playAnimation)
-            EventManager.Instance.Dispatch<CardData>(E_EventEnum.OnCardToDiscard, card);
+        // 先登记飞行，再通知真实数量，避免空堆在展示新牌时抢先出现。
+        if (animation.HasValue)
+            EventManager.Instance.Dispatch<CardData>(animation.Value, card);
         if (shouldEnterDiscardPile)
             EventManager.Instance.Dispatch<int>(E_EventEnum.OnDiscardPileChanged, discardPile.Count);
     }
@@ -477,6 +494,7 @@ public class CardsManager : ManagerBase<CardsManager>
         {
             // 接龙次数 +1：等回收动画播完才增加，进度面板此时才刷新
             store.straightCount++;
+            RelicManager.Instance.ApplyStraightBonuses(ReachedStraightGoal(store));
             EventManager.Instance.Dispatch(E_EventEnum.OnStraightCountChanged);
 
             // 达标 → 关卡完成 + 收牌结算（弃牌堆连同刚收的顺子一起飞回发牌堆）
@@ -492,14 +510,15 @@ public class CardsManager : ManagerBase<CardsManager>
     }
 
     /// <summary>
-    /// 按落牌规则移动牌串；成功移动后结算实际使用的自由抓取次数。
+    /// 按落牌规则移动牌串，成功后分别结算实际使用的自由抓取和自由放下。
     /// 移动后：原列若还有牌且新顶牌为反面，则翻开
     /// </summary>
     public bool MoveCards(List<CardData> draggedCards, int targetColumnIndex, bool usedFreeDrag)
     {
         var store = CardsStore.Instance;
         var rules = CardRuleManager.Instance;
-        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex, out var transformedRank, out var transformedSuit))
+        if (IsSettling || !rules.CanMove(draggedCards, targetColumnIndex, out var transformedRank,
+                out var transformedSuit, out bool usedFreePlace))
             return false;
 
         int fromColumnIndex = rules.FindColumnIndex(draggedCards[0]);
@@ -517,14 +536,15 @@ public class CardsManager : ManagerBase<CardsManager>
             if (card != draggedCards[i] || !card.isFaceUp) return false;
         }
 
-        var buffs = BuffManager.Instance;
-        if (usedFreeDrag && (!buffs.IsActivated(E_BuffEnum.FreeDrag) || buffs.GetCount(E_BuffEnum.FreeDrag) == 0))
+        if (!CardRuleManager.CheckDragLinks(draggedCards, out _, out var needsGrab) || needsGrab != usedFreeDrag)
             return false;
 
+        var buffs = BuffManager.Instance;
         fromColumn.RemoveRange(start, draggedCards.Count);
         targetColumn.AddRange(draggedCards);
         draggedCards[0].ApplyTransformation(transformedRank, transformedSuit);
         if (usedFreeDrag) buffs.TryConsume(E_BuffEnum.FreeDrag);
+        if (usedFreePlace) buffs.TryConsume(E_BuffEnum.FreePlace);
 
         // 先整列重建（原列新顶牌此时仍是背面）
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, fromColumnIndex);
@@ -619,13 +639,13 @@ public class CardsManager : ManagerBase<CardsManager>
         return true;
     }
 
+    private static bool ReachedStraightGoal(CardsStore store) =>
+        store.needStraightNum > 0 && store.straightCount >= store.needStraightNum;
+
     /// <summary>接龙次数达到要求则关卡完成（解锁下一批 + 挂起奖励；返回是否达标）</summary>
     private bool CheckWin()
     {
-        var store = CardsStore.Instance;
-        if (IsSettling) return false;
-        if (store.needStraightNum <= 0) return false;
-        if (store.straightCount < store.needStraightNum) return false;
+        if (IsSettling || !ReachedStraightGoal(CardsStore.Instance)) return false;
 
         // 关卡完成：记录进度 + 解锁下一关 + 挂起奖励，奖励在结算动画结束后发放
         LittleShopManager.Instance.Prepare(LevelStore.Instance.selectedLevelId);
@@ -660,29 +680,17 @@ public class CardsManager : ManagerBase<CardsManager>
         if (IsSettling) return;
         IsSettling = true;
         _flipSkills.Clear();
-        MonoManager.Instance.StartCoroutine(CollectAllRoutine());
+        _collectAll = MonoManager.Instance.StartCoroutine(CollectAllRoutine());
     }
 
     private IEnumerator CollectAllRoutine()
     {
         var store = CardsStore.Instance;
 
-        // 1. 弃牌堆 → 发牌堆（与洗回动画一致）
+        // 1. 弃牌堆 → 发牌堆（一张牌背代表整堆）
+        while (_shufflingBack) yield return null;
         if (store.discardPile.Count > 0)
-        {
-            EventManager.Instance.Dispatch(E_EventEnum.OnDiscardToDrawPile);
-            yield return new WaitForSeconds(CardAnimationHelper.FlyDuration);
-
-            Shuffle(store.discardPile);
-            foreach (var card in store.discardPile)
-            {
-                store.drawPile.Push(card);
-            }
-            store.discardPile.Clear();
-
-            EventManager.Instance.Dispatch<int>(E_EventEnum.OnDrawPileChanged, store.drawPile.Count);
-            EventManager.Instance.Dispatch<int>(E_EventEnum.OnDiscardPileChanged, store.discardPile.Count);
-        }
+            yield return ReturnDiscardRoutine(E_EventEnum.OnDiscardToDrawPile);
 
         // 2. 场上各列 → 发牌堆（逐列、逐张：从列底往上飞本体，与顺子收进弃牌堆同一编排）
         // 列与列之间不等待，上一列最后一张起飞后紧接着发起下一列第一张，动画更连贯
@@ -719,7 +727,7 @@ public class CardsManager : ManagerBase<CardsManager>
         }
 
         // 4. 等最后一批牌落地，再解锁并通知结束（由 UI 层弹选关）
-        yield return new WaitForSeconds(CardAnimationHelper.FlyDuration);
+        while (CardViewManager.Instance.IsAnimating) yield return null;
 
         IsSettling = false;
         IsPlaying = false;
@@ -742,34 +750,31 @@ public class CardsManager : ManagerBase<CardsManager>
         if (IsSettling || IsResolvingBoard) return;
         if (store.drawPile.Count != 0 || store.discardPile.Count == 0) return;
         _shufflingBack = true;
-        MonoManager.Instance.StartCoroutine(ShuffleBackRoutine());
+        _shuffleBack = MonoManager.Instance.StartCoroutine(ShuffleBackRoutine());
     }
 
     private IEnumerator ShuffleBackRoutine()
     {
+        yield return ReturnDiscardRoutine(E_EventEnum.OnShuffleBack);
+        _shufflingBack = false;
+    }
+
+    private IEnumerator ReturnDiscardRoutine(E_EventEnum animation)
+    {
+        // 多列可能同时回收。等所有在途牌落定，再用整堆的张数编排洗回。
+        while (CardViewManager.Instance.IsAnimating) yield return null;
         var store = CardsStore.Instance;
+        if (store.discardPile.Count == 0) yield break;
+        EventManager.Instance.Dispatch(animation);
+        while (CardViewManager.Instance.IsAnimating) yield return null;
 
-        // 洗回动画：一张牌背从弃牌堆飞到发牌堆
-        EventManager.Instance.Dispatch(E_EventEnum.OnShuffleBack);
-
-        // 等动画播完再更新数据
-        yield return new WaitForSeconds(CardAnimationHelper.FlyDuration);
-
-        if (IsSettling)
-        {
-            _shufflingBack = false;
-            yield break;
-        }
-
-        // 洗牌 + 全部压回发牌堆
+        // 局中分批洗回，结算整堆直飞。真实牌都在落地后统一洗牌、转移一次。
         Shuffle(store.discardPile);
         foreach (var card in store.discardPile)
         {
             store.drawPile.Push(card);
         }
         store.discardPile.Clear();
-        _shufflingBack = false;
-
         // 数量更新
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnDrawPileChanged, store.drawPile.Count);
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnDiscardPileChanged, store.discardPile.Count);
@@ -806,7 +811,7 @@ public class CardsManager : ManagerBase<CardsManager>
     {
         var store = CardsStore.Instance;
         if (IsSettling || !CardRuleManager.Instance.CanMoveFromPocket(pocketIndex, targetColumnIndex,
-                out var transformedRank, out var transformedSuit))
+                out var transformedRank, out var transformedSuit, out bool usedFreePlace))
             return false;
 
         var card = store.pockets[pocketIndex];
@@ -814,6 +819,7 @@ public class CardsManager : ManagerBase<CardsManager>
         card.isFaceUp = true;
         store.columns[targetColumnIndex].Add(card);
         card.ApplyTransformation(transformedRank, transformedSuit);
+        if (usedFreePlace) BuffManager.Instance.TryConsume(E_BuffEnum.FreePlace);
 
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnPocketChanged, pocketIndex);
         EventManager.Instance.Dispatch<int>(E_EventEnum.OnColumnChanged, targetColumnIndex);
@@ -939,7 +945,7 @@ public class CardsManager : ManagerBase<CardsManager>
         if (!def.IsValid) return false;
 
         _washInQueue.Enqueue(new WashInRequest(def));
-        if (!_washingIn) MonoManager.Instance.StartCoroutine(WashInRoutine());
+        if (!_washingIn) _washIn = MonoManager.Instance.StartCoroutine(WashInRoutine());
 
         return true;
     }
@@ -959,7 +965,7 @@ public class CardsManager : ManagerBase<CardsManager>
             if (def.IsValid) _washInQueue.Enqueue(new WashInRequest(def));
         }
 
-        if (!_washingIn) MonoManager.Instance.StartCoroutine(WashInRoutine());
+        if (!_washingIn) _washIn = MonoManager.Instance.StartCoroutine(WashInRoutine());
 
         while (_washingIn) yield return null;   // 等队列排空
     }
@@ -972,7 +978,7 @@ public class CardsManager : ManagerBase<CardsManager>
         if (!def.IsValid || IsSettling) yield break;
 
         _washInQueue.Enqueue(new WashInRequest(def, toDiscardPile: true, rollSunk: rollSunk));
-        if (!_washingIn) MonoManager.Instance.StartCoroutine(WashInRoutine());
+        if (!_washingIn) _washIn = MonoManager.Instance.StartCoroutine(WashInRoutine());
 
         while (_washingIn) yield return null;
     }
@@ -992,15 +998,13 @@ public class CardsManager : ManagerBase<CardsManager>
 
             if (request.toDiscardPile)
             {
-                // 入堆规则仍走唯一入口，单独派发展示动画，避免同时播放普通回收动画。
-                TakeToDiscard(card, rollSunk: request.rollSunk, playAnimation: false);
-                EventManager.Instance.Dispatch<CardData>(E_EventEnum.OnCardShowAndAddToDiscard, card);
+                AddToDiscard(card, request.rollSunk, E_EventEnum.OnCardShowAndAddToDiscard);
             }
             else
             {
                 InsertIntoDrawPileRandom(card);
-                EventManager.Instance.Dispatch<int>(E_EventEnum.OnDrawPileChanged, CardsStore.Instance.drawPile.Count);
                 EventManager.Instance.Dispatch<CardData>(E_EventEnum.OnCardWashIn, card);
+                EventManager.Instance.Dispatch<int>(E_EventEnum.OnDrawPileChanged, CardsStore.Instance.drawPile.Count);
             }
 
             // 队列还有牌 → 到下一张该出场的时刻就走；队列空了 → 等到这张落地才收工

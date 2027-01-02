@@ -18,5 +18,9 @@ public partial class ShopPanel
         public Button btnDeleteCard;
         public TMP_Text txtDeletePrice;
         public TMP_Text txtDeleteCount;
+        public Image imgRelicRow;
+        public ShopRelicModule modRelic1;
+        public ShopRelicModule modRelic2;
+        public ShopRelicModule modRelic3;
     }
 }

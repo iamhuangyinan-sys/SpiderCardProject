@@ -1,5 +1,11 @@
 # SpiderCard 项目指令
 
+## 正式玩法改动必须同步网站
+
+- 新增、调整、修复或下线正式玩法后，交付前必须用 [玩法同步技能](.agents/skills/spidercard-gameplay-sync/SKILL.md) 更新 SC 的[玩法设计 → 已接入](http://127.0.0.1:4178/?project=SC#ideas)。包括点数与花色、纸牌技能、纸牌属性、遗物、Buff、精英、BOSS、随机事件，以及影响它们的商店、加牌、难度和奖励规则。只改代码常量、获取途径或触发条件也要检查。
+- 以实际生效的游戏逻辑和最新导出配置为准，逐项核对关联玩法。自动读取的字段验证即可，手写规则、编号映射和图标引用有变化必须同次更新。按[网站项目指令](F:/Workspace/SpiderCardBoard/AGENTS.md)在原站验证，说明同步条目和结果。未能同步时明确告知阻塞与差异。
+- 讨论、草稿和临时预览不进入「已接入」。同步正式玩法不自动修改「想法与笔记」、稀有度标注或任务状态。
+
 ## 新增资源必须走合批流程
 
 - 新增、替换、移动或接入资源时，先用 [render-batching 技能](.agents/skills/render-batching/SKILL.md)，按 [渲染资源合批指南](docs/Batching.md) 判断用途。纯音频、数据等不参与渲染的资源在分类后结束检查。修改 UI、预制体、材质、Shader、特效或运行时绘制方式影响批次时也适用。
@@ -47,8 +53,10 @@
 
 ## 具体文案必须接入多语言
 
+- 新增或修改前先读[多语言文案与术语](docs/LanguageConfig.md)。先查重，中英文同步维护，短描述写清触发和效果。正文引用的玩法术语只给词本身加金色 `<color=#966309>…</color>`，不加粗。深色底板用 `LanguageHelper.GetOnDark` 或 `ForDarkBackground` 提亮。
 - 涉及界面、提示等玩家可见的具体文案时，按 [language-config 技能](.agents/skills/language-config/SKILL.md) 处理。保留用户给出的中文原文，将中文和对应译文写入 `Config/Excel/LanguageConfig.xlsx`，在游戏中使用多语言 ID，并用项目配表工具导出和校验。
 - 固定多语言文案通过 Unity CLI 在预制体文字节点挂载 `LocalizedText`。随状态变化或需要运行时参数的文案由代码调用 `LanguageHelper.Get(...)` 并更新文字，在数据、状态或语言变化时刷新。
+- 导出后运行 `python tools/language_config.py check`，检查同步结果和 `text_warnings`。按术语回查同类文案，并在实际入口切换中英文复核字色、占位符和排版。
 
 ## 字体缺字与生成
 

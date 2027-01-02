@@ -132,7 +132,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         var config = difficulties.Count > 0 ? difficulties[difficultyIndex] : null;
         comps.txtDif.text = config != null ? DifficultyHelper.GetName(config.Id) : string.Empty;
         string description = config != null ? DifficultyHelper.GetDescription(config) : string.Empty;
-        comps.txtDifDesc.text = description;
+        comps.txtDifDesc.text = LanguageHelper.ForDarkBackground(description);
         comps.txtDifDesc.gameObject.SetActive(!string.IsNullOrWhiteSpace(description));
         SetArrow(comps.btnDifLeft, difficultyIndex > 0);
         SetArrow(comps.btnDifRight, difficultyIndex < difficulties.Count - 1);
@@ -218,7 +218,7 @@ public partial class BeginBuildPanel : NormalPanel, ISceneInputBlockPanel
         comps.imgRelic.sprite = sprite;
         comps.btnRelic.gameObject.SetActive(sprite != null);
         comps.txtRelicName.text = LanguageHelper.Get(config?.Name);
-        comps.txtRelicDesc.text = LanguageHelper.Get(config?.Description);
+        comps.txtRelicDesc.text = LanguageHelper.GetOnDark(config?.Description);
         comps.txtRelicName.gameObject.SetActive(config != null);
         comps.txtRelicDesc.gameObject.SetActive(config != null);
     }

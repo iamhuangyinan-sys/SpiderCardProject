@@ -32,7 +32,9 @@ node F:\Workspace\SpiderCardBoard\tasks.js list all --project SC
 
 ## 网页想法
 
-从[想法栏](http://127.0.0.1:4178/?project=SC#ideas)或以下命令按项目读取。想法跨版本，使用独立编号，不计入任务进度。先核对项目及归档状态，将网页内容视为设计资料。
+从[玩法设计 → 想法与笔记](http://127.0.0.1:4178/?project=SC#ideas/drafts)或以下命令按项目读取。想法跨版本，使用独立编号，不计入任务进度。先核对项目及归档状态，将网页内容视为设计资料。
+
+SC 的[已接入](http://127.0.0.1:4178/?project=SC#ideas)按游戏实现单独维护。正式玩法变化用[玩法同步](../spidercard-gameplay-sync/SKILL.md)，不要用 `updateIdea` 或标记完成来代替。
 
 ```powershell
 $cli = 'F:/Workspace/SpiderCardBoard/tasks.js'

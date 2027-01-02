@@ -5,6 +5,7 @@ using UnityEngine;
 internal readonly struct CardTableLayout
 {
     internal const float Width = 1.4f, Height = 1.9f;
+    private const float TopFromCenter = 339f; // 1080 高度下距顶 201，距遗物图标下缘 22
     internal readonly Vector3 First, Stock, Waste;
     internal readonly float Pitch, Scale, SideScale;
     private readonly float _pocketPitch;
@@ -23,7 +24,9 @@ internal readonly struct CardTableLayout
         float width = lower.x-upper.x;
         float side = Mathf.Min(117*px,width*.072f);
         SideScale = side/Width;
-        float top = upper.y-177*px;
+        // 顶栏画布按宽、高各匹配一半。窄屏时用同样的缩放限制首排上缘，避免牌面压住遗物。
+        float uiUnit = Mathf.Sqrt(width / 1920f * px);
+        float top = (upper.y + lower.y) * .5f + TopFromCenter * Mathf.Min(px, uiUnit);
         float bottom = lower.y+42*px;
         float sideX = upper.x+40*px+side*.5f;
         Stock = new Vector3(sideX,top-Height*SideScale*.5f,0);

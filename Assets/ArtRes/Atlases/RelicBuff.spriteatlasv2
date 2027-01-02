@@ -13,5 +13,6 @@ SpriteAtlasAsset:
     packables:
     - {fileID: 102900000, guid: 317c06eff94c3614a9e4af1a76eadfd1, type: 3}
     - {fileID: 102900000, guid: c45c3a535ce91b14e914f949d8cd3dad, type: 3}
+    - {fileID: 2800000, guid: c63d9e67c58168043bf355a6fd410e8a, type: 3}
   m_IsVariant: 0
   m_ScriptablePacker: {fileID: 0}

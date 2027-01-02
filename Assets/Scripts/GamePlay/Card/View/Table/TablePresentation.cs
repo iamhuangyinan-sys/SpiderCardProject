@@ -19,6 +19,7 @@ namespace SpiderCard.Table
         private readonly List<Surface> _table = new();
         private readonly Camera _camera;
         private readonly Transform _stock, _waste;
+        private (float X, float Top, float Bottom) _divider;
         private readonly List<GameObject> _columns, _pockets;
         private readonly Shader _shader;
         private readonly Texture2D _grain;
@@ -52,6 +53,18 @@ namespace SpiderCard.Table
             }
             RenderPipelineManager.beginContextRendering += Paint;
             if (Enabled) Start();
+        }
+
+        // 用牌堆的布局边界定位桌布金线，不随悬停时的牌面抬高而移动。
+        private (float X, float Top, float Bottom) GetDivider()
+        {
+            if (!_stock || !_waste || !_stock.gameObject.activeInHierarchy || !_waste.gameObject.activeInHierarchy)
+                return default;
+
+            var corner = new Vector3(CardTableLayout.Width * .5f, CardTableLayout.Height * .5f);
+            var top = _camera.WorldToViewportPoint(_stock.TransformPoint(corner) + Vector3.right * .17f);
+            var bottom = _camera.WorldToViewportPoint(_waste.TransformPoint(-corner));
+            return (top.x, top.y, bottom.y);
         }
 
         private void Start()
@@ -283,10 +296,14 @@ namespace SpiderCard.Table
                     }
                     if (_sprite.sortingOrder != order) _sprite.sortingOrder = order;
                 }
-                int count = _kind == Kind.Stock ? CardsStore.Instance.drawPile.Count :
-                    _kind == Kind.Waste ? CardsStore.Instance.discardPile.Count : 0;
-                if (felt && table._stock && table._stock.gameObject.activeInHierarchy)
-                    pos = camera.WorldToViewportPoint(table._stock.position);
+                int count = _kind == Kind.Stock ? CardViewManager.Instance.VisibleDrawCount :
+                    _kind == Kind.Waste ? CardViewManager.Instance.VisibleDiscardCount : 0;
+                if (felt)
+                {
+                    var divider = table.GetDivider();
+                    if (divider != table._divider) _dirty = true;
+                    table._divider = divider;
+                }
                 bool down = pile && count != _count && _count >= 0;
                 if (pile)
                 {
@@ -353,8 +370,7 @@ namespace SpiderCard.Table
                 switch (_kind)
                 {
                     case Kind.Felt:
-                        painter.DrawFelt(_texture,table._stock && table._stock.gameObject.activeInHierarchy
-                            ? pos.x+(.70f*table._stock.lossyScale.x+.17f)/(2*camera.orthographicSize*camera.aspect) : 0);
+                        painter.DrawFelt(_texture, table._divider);
                         break;
                     case Kind.Pocket:
                     case Kind.Column: painter.DrawSlot(targetTexture,_kind == Kind.Pocket); break;

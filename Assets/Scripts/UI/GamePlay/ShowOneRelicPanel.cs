@@ -69,7 +69,7 @@ public partial class ShowOneRelicPanel : TableOverlayPanel
         comps.imgRelic.sprite = comps.imgShadow.sprite = sprite;
         comps.imgRelic.enabled = comps.imgShadow.enabled = sprite != null;
         comps.txtName.text = LanguageHelper.Get(config?.Name);
-        comps.txtDescription.text = LanguageHelper.Get(config?.Description);
+        comps.txtDescription.text = LanguageHelper.GetOnDark(config?.Description);
         comps.btnLeft.gameObject.SetActive(_index > 0);
         comps.btnRight.gameObject.SetActive(_index + 1 < _relics.Count);
     }

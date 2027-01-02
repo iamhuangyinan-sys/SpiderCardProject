@@ -16,18 +16,14 @@ public partial class BuffPanel : BasePanel
         OnShow();
     }
 
-    // UI 层是普通 Transform，不能直接用右上锚点贴根画布。窄屏下牌列更靠上，避开地图按钮。
+    // 与遗物栏保持同一高度。UI 层是普通 Transform，窄屏时手动让出画布右边距。
     private void LateUpdate()
     {
         if (!_canvas || _canvasSize == _canvas.rect.size) return;
         _canvasSize = _canvas.rect.size;
         var strip = (RectTransform)comps.listBuff.transform;
-        float halfHeight = strip.rect.height * .5f;
-        float topOfCards = _canvasSize.y * (.5f - 177f / 1080f);
-        float shiftUp = Mathf.Max(0, topOfCards + halfHeight - strip.anchoredPosition.y);
         float right = Mathf.Min(strip.anchoredPosition.x, _canvasSize.x * .5f - 25f);
-        if (shiftUp > 0) right = Mathf.Min(right, 600f);
-        RectTransform.anchoredPosition = new Vector2(right - strip.anchoredPosition.x, shiftUp);
+        RectTransform.anchoredPosition = new Vector2(right - strip.anchoredPosition.x, 0f);
     }
 
     protected override void OnShow()

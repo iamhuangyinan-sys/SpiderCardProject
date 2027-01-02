@@ -3,6 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = System.Random;
 
+internal enum E_ShopPricingEnum
+{
+    Map,
+    LevelReward,
+    StandaloneLittleShop,
+}
+
 /// <summary>为一次商店备货共用的抽牌、属性和定价规则。</summary>
 internal sealed class ShopGoodsGenerator
 {
@@ -10,16 +17,16 @@ internal sealed class ShopGoodsGenerator
     private const double DiscountChance = 0.1;
 
     private readonly Random _random;
-    private readonly bool _isMapShop;
+    private readonly E_ShopPricingEnum _pricing;
     private readonly bool _hasRankVoucher;
     private readonly bool _hasSuitVoucher;
     private readonly Dictionary<E_CardPreSetTypeEnum, WeightedPool<CardPreSetConfig>> _presetsByType = new();
     private readonly CardAttributeRoller _attributes;
 
-    public ShopGoodsGenerator(Random random, bool isMapShop)
+    public ShopGoodsGenerator(Random random, E_ShopPricingEnum pricing)
     {
         _random = random;
-        _isMapShop = isMapShop;
+        _pricing = pricing;
         _hasRankVoucher = RelicManager.Instance.Has(E_RelicEnum.MultipleRankVoucher);
         _hasSuitVoucher = RelicManager.Instance.Has(E_RelicEnum.MultipleSuitVoucher);
 
@@ -81,8 +88,15 @@ internal sealed class ShopGoodsGenerator
         var goods = new ShopGoods { def = def };
         if (basePrice <= 0) return goods;
 
-        double factor = (_isMapShop ? 0.9 : 0.8) + _random.NextDouble() * 0.2;
-        int price = (int)Math.Round(basePrice * factor, MidpointRounding.AwayFromZero);
+        int minPercent = _pricing switch
+        {
+            E_ShopPricingEnum.Map => 90,
+            E_ShopPricingEnum.LevelReward => 60,
+            E_ShopPricingEnum.StandaloneLittleShop => 80,
+            _ => throw new ArgumentOutOfRangeException(nameof(_pricing)),
+        };
+        double percent = minPercent + _random.NextDouble() * 20;
+        int price = (int)Math.Round(basePrice * percent / 100, MidpointRounding.AwayFromZero);
 
         // 牌面中的万能落牌标记不占一个可见点数。
         int rankCount = def.ranks.Count - (def.ranks.Contains(CardRankConst.Wild) ? 1 : 0);
@@ -90,7 +104,7 @@ internal sealed class ShopGoodsGenerator
             price = RelicHelper.ApplyCardVoucherDiscount(price);
 
         goods.price = price;
-        goods.discount = _isMapShop && price > 0 && _random.NextDouble() < DiscountChance;
+        goods.discount = _pricing == E_ShopPricingEnum.Map && price > 0 && _random.NextDouble() < DiscountChance;
         return goods;
     }
 

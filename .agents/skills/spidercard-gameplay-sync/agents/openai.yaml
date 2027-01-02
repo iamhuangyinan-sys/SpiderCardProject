@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpiderCard 玩法同步"
+  short_description: "游戏正式玩法变更后，同步看板已接入的规则与关联效果并检查原站"
+  default_prompt: "用 $spidercard-gameplay-sync 将本次正式玩法变更同步到看板，检查关联条目和原站结果。"

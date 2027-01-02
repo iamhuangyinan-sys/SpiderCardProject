@@ -205,7 +205,7 @@ public class CardPlacementTests
         Assert.AreEqual(5, ranks[0]);
     }
 
-    private static void WithPocketRelics(E_RelicEnum[] ids, System.Action<CardsStore, CardsManager> test)
+    private static void WithTableRelics(E_RelicEnum[] ids, System.Action<CardsStore, CardsManager> test)
     {
         var cards = CardsManager.Instance;
         var store = CardsStore.Instance;
@@ -231,11 +231,302 @@ public class CardPlacementTests
         }
     }
 
+    [TestCase(Heart)]
+    [TestCase(Spade)]
+    public void TwinSealsOnlyStackSingleCardsAndNeverLinkEqualRanks(int suit)
+    {
+        WithTableRelics(new[] { E_RelicEnum.TwinSeals, E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var top = FaceUp(Heart, 7);
+            var seven = FaceUp(suit, 7);
+            var six = FaceUp(suit, 6);
+            store.columns[0].Add(top);
+            store.columns[1].AddRange(new[] { seven, six });
+            var pair = rules.GetDraggableCards(seven, out _, out _);
+            Assert.AreEqual(2, pair.Count);
+            Assert.IsFalse(rules.CanMove(pair, 0, out _));
+            cards.MoveToPocket(six, 0);
+            Assert.IsTrue(cards.MoveCards(new() { seven }, 0, false));
+            Assert.IsFalse(CardRuleManager.CanConnect(top, seven));
+            Assert.IsEmpty(rules.GetDraggableCards(top, out var blocked, out _));
+            Assert.AreSame(seven, blocked);
+            CollectionAssert.AreEqual(new[] { seven }, rules.GetDraggableCards(seven, out _, out _));
+            Assert.IsTrue(cards.MoveFromPocket(0, 0));
+            CollectionAssert.AreEqual(pair, rules.GetDraggableCards(seven, out _, out _));
+            Assert.IsFalse(CardRuleManager.CanConnect(FaceUp(Heart, 1), FaceUp(Heart, 13)));
+        });
+    }
+
+    [Test]
+    public void TwinSealsMatchOnlyRealRanksAndPreferAnExistingDescendingLink()
+    {
+        WithTableRelics(new[] { E_RelicEnum.TwinSeals }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var top = FaceUp(Heart, 7);
+            store.columns[0].Add(top);
+            var multi = FaceUp(Club, 2, 7);
+            store.pockets[0] = multi;
+            Assert.IsTrue(cards.MoveFromPocket(0, 0));
+            Assert.AreEqual(7, CardDisplayHelper.ResolveFaceUp(multi, top).ranks[0]);
+            Assert.AreEqual(6, CardDisplayHelper.ResolveFaceUp(FaceUp(Heart, 2, 6, 7), top).ranks[0]);
+            Assert.IsFalse(rules.CanMove(new() { FaceUp(Heart, 9) }, 0, out _));
+            foreach (var ranks in new[] { new int[0], new[] { CardRankConst.Ignore }, new[] { CardRankConst.Transform } })
+            {
+                store.columns[1].Add(FaceUp(Heart, ranks));
+                Assert.IsFalse(rules.CanMove(new() { FaceUp(Spade, ranks) }, 1, out _));
+            }
+            Assert.IsTrue(RelicManager.Instance.Remove(E_RelicEnum.TwinSeals));
+            Assert.IsFalse(rules.CanMove(new() { FaceUp(Heart, 7) }, 0, out _));
+        });
+    }
+
+    [Test]
+    public void OuroborosRingAllowsKingLedRunsButOnlyConnectsMatchingSuits()
+    {
+        WithTableRelics(new[] { E_RelicEnum.OuroborosRing, E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var ace = FaceUp(Heart, 1);
+            var king = FaceUp(Heart, 3, 13);
+            store.columns[0].Add(ace);
+            store.columns[1].AddRange(new[] { king, FaceUp(Heart, 12) });
+            Assert.IsFalse(rules.CanMove(new() { FaceUp(Heart, 1) }, 0, out _));
+            Assert.IsFalse(rules.CanMove(new() { FaceUp(Heart, CardRankConst.Transform) }, 0, out _));
+            Assert.IsTrue(cards.MoveCards(rules.GetDraggableCards(king, out _, out _), 0, false));
+            Assert.AreEqual(13, CardDisplayHelper.ResolveFaceUp(king, ace).ranks[0]);
+            CollectionAssert.AreEqual(store.columns[0], rules.GetDraggableCards(ace, out _, out var free));
+            Assert.IsFalse(free);
+            var other = FaceUp(Spade, 1, 9);
+            store.columns[2].Add(other);
+            Assert.IsTrue(cards.MoveCards(rules.GetDraggableCards(king, out _, out _), 2, false));
+            Assert.IsEmpty(rules.GetDraggableCards(other, out var blocked, out _));
+            Assert.AreSame(king, blocked);
+            Assert.IsTrue(RelicManager.Instance.Remove(E_RelicEnum.OuroborosRing));
+            Assert.IsFalse(rules.CanMove(new() { king }, 0, out _));
+            Assert.IsFalse(CardRuleManager.CanConnect(ace, king));
+        });
+    }
+
+    [Test]
+    public void WrappedRunCanMoveButOnlyTheStandardKingToAceTailCompletes()
+    {
+        WithTableRelics(new[] { E_RelicEnum.OuroborosRing, E_RelicEnum.TwinSeals }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var run = store.columns[0];
+            run.Add(FaceUp(Heart, 1));
+            for (int rank = 13; rank >= 2; rank--) run.Add(FaceUp(Heart, rank));
+            CollectionAssert.AreEqual(run, rules.GetDraggableCards(run[0], out _, out _));
+            Assert.IsNull(rules.GetCompletedSequence(run));
+            run.Add(FaceUp(Heart, 1));
+            CollectionAssert.AreEqual(run.GetRange(1, 13), rules.GetCompletedSequence(run));
+            run[6] = FaceUp(Heart, 9);
+            Assert.IsNull(rules.GetCompletedSequence(run));
+        });
+    }
+
+    [TestCase(12)]
+    [TestCase(8)]
+    [TestCase(1)]
+    public void BridgeClaspAllowsOneSuitChangeAnywhereButNeverCompletesAMixedRun(int firstHeart)
+    {
+        WithTableRelics(new[] { E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var run = store.columns[0];
+            for (int rank = 13; rank >= 1; rank--)
+                run.Add(FaceUp(rank > firstHeart ? Spade : Heart, rank));
+            var seam = run[13 - firstHeart];
+            CollectionAssert.AreEqual(run, rules.GetDraggableCards(run[0], out var blocked, out var free));
+            Assert.IsNull(blocked);
+            Assert.IsFalse(free);
+            Assert.IsFalse(CardRuleManager.CanConnect(run[12 - firstHeart], seam));
+            Assert.IsNull(rules.GetCompletedSequence(run));
+
+            Assert.IsTrue(RelicManager.Instance.Remove(E_RelicEnum.BridgeClasp));
+            Assert.IsEmpty(rules.GetDraggableCards(run[0], out blocked, out _));
+            Assert.AreSame(seam, blocked);
+        });
+    }
+
+    [Test]
+    public void BridgeClaspUsesOnlyRealDescendingRanksAfterNormalLinks()
+    {
+        WithTableRelics(new[] { E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var run = store.columns[0];
+            var multi = CardFactory.Create(new[] { Heart, Spade }, new[] { 2, 9 });
+            multi.isFaceUp = true;
+            run.AddRange(new[] { FaceUp(Spade, 10), multi, FaceUp(Club, 4, 8) });
+            CollectionAssert.AreEqual(run, rules.GetDraggableCards(run[0], out _, out _));
+            var invalidRanks = new[]
+            {
+                FaceUp(Club, 7), FaceUp(Club), FaceUp(Club, CardRankConst.Transform),
+                FaceUp(Club, CardRankConst.Ignore), FaceUp(Club, CardRankConst.Wild)
+            };
+            foreach (var invalid in invalidRanks)
+            {
+                run[^1] = invalid;
+                Assert.IsEmpty(rules.GetDraggableCards(run[0], out var blocked, out _));
+                Assert.AreSame(invalid, blocked);
+            }
+        });
+    }
+
+    [Test]
+    public void BridgeClaspSpendsFreeDragOnlyWhenASecondBreakActuallyMoves()
+    {
+        WithTableRelics(new[] { E_RelicEnum.BridgeClasp }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var buffs = BuffManager.Instance;
+            const E_BuffEnum grab = E_BuffEnum.FreeDrag;
+            Assert.IsFalse(buffs.Has(grab));
+            try
+            {
+                var ten = FaceUp(Spade, 10);
+                var five = FaceUp(Club, 5);
+                store.columns[0].AddRange(new[] { ten, FaceUp(Spade, 9), FaceUp(Heart, 8), FaceUp(Heart, 7), FaceUp(Heart, 6) });
+                store.columns[1].Add(FaceUp(Spade, 11));
+                store.columns[2].Add(FaceUp(Club, 12));
+                Assert.IsTrue(buffs.Add(grab));
+                Assert.IsTrue(buffs.ToggleActivation(grab));
+                var dragged = rules.GetDraggableCards(ten, out _, out var free);
+                Assert.IsFalse(free);
+                Assert.IsFalse(cards.MoveCards(dragged, 2, free));
+                Assert.IsTrue(cards.MoveCards(dragged, 1, free));
+                Assert.AreEqual(1, buffs.GetCount(grab));
+                Assert.IsTrue(buffs.IsActivated(grab));
+                CollectionAssert.AreEqual(dragged, rules.GetDraggableCards(ten, out _, out free));
+                Assert.IsFalse(free);
+
+                store.columns[1].Add(five);
+                Assert.IsTrue(buffs.ToggleActivation(grab));
+                Assert.IsEmpty(rules.GetDraggableCards(ten, out var blocked, out _));
+                Assert.AreSame(five, blocked);
+                Assert.IsTrue(buffs.ToggleActivation(grab));
+                five.isFaceUp = false;
+                Assert.IsEmpty(rules.GetDraggableCards(ten, out _, out free));
+                Assert.IsFalse(free);
+                five.isFaceUp = true;
+                dragged = rules.GetDraggableCards(ten, out _, out free);
+                Assert.IsTrue(free);
+                Assert.IsFalse(cards.MoveCards(dragged, 2, free));
+                Assert.AreEqual(1, buffs.GetCount(grab));
+                Assert.IsTrue(cards.MoveCards(dragged, 0, free));
+                Assert.AreEqual(0, buffs.GetCount(grab));
+            }
+            finally { buffs.Remove(grab); }
+        });
+    }
+
+    [TestCase(true, true)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    public void FreePlaceAndGrabSpendIndependently(bool needsGrab, bool needsPlace)
+    {
+        WithTableRelics(new E_RelicEnum[0], (store, cards) =>
+        {
+            var buffs = BuffManager.Instance;
+            var rules = CardRuleManager.Instance;
+            const E_BuffEnum grab = E_BuffEnum.FreeDrag, place = E_BuffEnum.FreePlace;
+            Assert.IsFalse(buffs.Has(grab) || buffs.Has(place));
+            try
+            {
+                var nine = FaceUp(Spade, 9);
+                var bottom = needsGrab ? FaceUp(Heart, 5) : FaceUp(Spade, 8);
+                var top = FaceUp(Heart, needsPlace ? 3 : 10);
+                store.columns[0].AddRange(new[] { nine, bottom });
+                store.columns[1].Add(top);
+                Assert.IsTrue(buffs.Add(grab, 2) && buffs.Add(place, 2));
+                Assert.IsTrue(buffs.ToggleActivation(grab));
+                var drag = rules.GetDraggableCards(nine, out _, out var usedGrab);
+                Assert.AreEqual(needsGrab, usedGrab);
+                Assert.AreEqual(!needsPlace, rules.CanMove(drag, 1, out _));
+                Assert.IsTrue(buffs.ToggleActivation(place));
+                Assert.IsFalse(rules.CanMove(drag, 0, out _));
+                Assert.IsFalse(rules.CanMove(drag, -1, out _));
+                top.isFaceUp = false;
+                Assert.IsFalse(rules.CanMove(drag, 1, out _));
+                top.isFaceUp = true;
+                Assert.IsTrue(rules.CanMove(drag, 1, out _, out _, out var usedPlace));
+                Assert.AreEqual(needsPlace, usedPlace);
+                Assert.IsFalse(cards.MoveCards(new() { nine }, 1, usedGrab));
+                Assert.IsFalse(cards.MoveCards(drag, 1, !usedGrab));
+                if (needsGrab)
+                {
+                    Assert.IsTrue(buffs.ToggleActivation(grab));
+                    Assert.IsFalse(cards.MoveCards(drag, 1, false));
+                    Assert.IsFalse(cards.MoveCards(drag, 1, true));
+                    Assert.IsTrue(buffs.ToggleActivation(grab));
+                }
+                Assert.AreEqual(2, buffs.GetCount(place));
+                Assert.AreEqual(2, buffs.GetCount(grab));
+                Assert.IsTrue(cards.MoveCards(drag, 1, usedGrab));
+                Assert.AreEqual(needsGrab ? 1 : 2, buffs.GetCount(grab));
+                Assert.AreEqual(needsPlace ? 1 : 2, buffs.GetCount(place));
+                Assert.IsTrue(buffs.IsActivated(place));
+                CollectionAssert.AreEqual(new[] { top, nine, bottom }, store.columns[1]);
+                Assert.IsFalse(CardRuleManager.CanConnect(top, nine));
+                Assert.AreEqual(!needsGrab, CardRuleManager.CanConnect(nine, bottom));
+            }
+            finally { buffs.Remove(place); buffs.Remove(grab); }
+        });
+    }
+
+    [Test]
+    public void FreePlacePreservesLegalMovesAndSpendsOnceOnPocketExit()
+    {
+        WithTableRelics(new[] { E_RelicEnum.TwinSeals, E_RelicEnum.OuroborosRing, E_RelicEnum.DyeShuttle }, (store, cards) =>
+        {
+            var rules = CardRuleManager.Instance;
+            var buffs = BuffManager.Instance;
+            const E_BuffEnum place = E_BuffEnum.FreePlace;
+            Assert.IsFalse(buffs.Has(place));
+            try
+            {
+                Assert.IsTrue(buffs.Add(place) && buffs.ToggleActivation(place));
+                var seven = FaceUp(Spade, 7);
+                var container = FaceUp(Heart, 3);
+                container.SetAttribute(E_CardAttributeEnum.Container, true);
+                store.columns[0].Add(seven);
+                store.columns[1].Add(container);
+                store.columns[2].Add(FaceUp(Heart, 7));
+                store.columns[3].Add(FaceUp(Heart, 1));
+                store.columns[4].Add(FaceUp(Heart, 3));
+                Assert.IsTrue(cards.MoveCards(new() { seven }, 1, false));
+                Assert.IsTrue(cards.MoveCards(new() { seven }, 2, false));
+                Assert.IsTrue(cards.MoveCards(new() { seven }, 0, false));
+                Assert.IsTrue(rules.CanMove(new() { FaceUp(Spade, 13) }, 3, out _, out _, out var paid) && !paid);
+                Assert.IsTrue(rules.CanMove(new() { FaceUp(Spade, CardRankConst.Wild) }, 4, out _, out _, out paid) && !paid);
+                seven.SetAttribute(E_CardAttributeEnum.Poison, true);
+                Assert.IsFalse(rules.CanMoveToPocket(seven, 0));
+                seven.SetAttribute(E_CardAttributeEnum.Poison, false);
+                cards.MoveToPocket(seven, 0);
+                Assert.IsTrue(seven.HasPendingDye);
+                Assert.IsTrue(rules.CanMoveFromPocket(0, 4, out _, out var suit, out paid) && paid);
+                Assert.IsNull(suit);
+                Assert.AreEqual(1, buffs.GetCount(place));
+                Assert.IsTrue(cards.MoveFromPocket(0, 4));
+                Assert.IsFalse(buffs.Has(place));
+                Assert.IsTrue(seven.HasPendingDye);
+                Assert.IsFalse(cards.MoveCards(new() { seven }, 3, false));
+                Assert.IsTrue(cards.MoveCards(new() { seven }, 0, false));
+                Assert.IsTrue(cards.MoveCards(new() { seven }, 1, false));
+            }
+            finally { buffs.Remove(place); }
+        });
+    }
+
     [Test]
     public void WaxedGlovesSpendOnlyOnCommittedPoisonedBlankAndResetNextLevel()
     {
         const E_RelicEnum gloves = E_RelicEnum.WaxedGloves;
-        WithPocketRelics(new[] { gloves }, (store, cards) =>
+        WithTableRelics(new[] { gloves }, (store, cards) =>
         {
             var rules = CardRuleManager.Instance;
             Assert.IsTrue(CardHelper.TryGetDef("710002", out var def, out _));
@@ -285,7 +576,7 @@ public class CardPlacementTests
     [Test]
     public void PoisonedSingleSuitCanUseGlovesAndDyeShuttleTogether()
     {
-        WithPocketRelics(new[] { E_RelicEnum.WaxedGloves, E_RelicEnum.DyeShuttle }, (store, cards) =>
+        WithTableRelics(new[] { E_RelicEnum.WaxedGloves, E_RelicEnum.DyeShuttle }, (store, cards) =>
         {
             var card = FaceUp(Spade, 7);
             card.SetAttribute(E_CardAttributeEnum.Poison, true);
@@ -304,7 +595,7 @@ public class CardPlacementTests
     [Test]
     public void DyeShuttleTriggersOncePerLevelAcrossAllPockets()
     {
-        WithPocketRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
+        WithTableRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
         {
             var poisoned = FaceUp(Spade, 7);
             poisoned.SetAttribute(E_CardAttributeEnum.Poison, true);
@@ -367,7 +658,7 @@ public class CardPlacementTests
     [Test]
     public void DyeShuttlePreviewsTheMainSuitAndCopiesOnlyCommittedSuits()
     {
-        WithPocketRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
+        WithTableRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
         {
             var def = CardDef.Create(Spade, 7);
             var card = CardFactory.Create(def);
@@ -408,7 +699,7 @@ public class CardPlacementTests
     [Test]
     public void DyeShuttleWaitsForALegalDifferentSuitAndCanMatchASpider()
     {
-        WithPocketRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
+        WithTableRelics(new[] { E_RelicEnum.DyeShuttle }, (store, cards) =>
         {
             var card = FaceUp(Spade, 7);
             var moving = new List<CardData> { card };

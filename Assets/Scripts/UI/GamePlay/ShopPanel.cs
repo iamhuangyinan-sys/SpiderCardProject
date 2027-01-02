@@ -13,6 +13,8 @@ public partial class ShopPanel : CardTrayPanel
 
     /// <summary>列表里各格对应 ShopStore.goods 的下标（已售出的不进列表）</summary>
     private readonly List<int> _visibleGoods = new();
+    private ShopRelicModule[] _relicSlots;
+    private Vector2 _cardPosition;
 
     /// <summary>删牌区文字的原始颜色（预制体上的值，只记一次）</summary>
     private Color _deletePriceColor;
@@ -25,6 +27,8 @@ public partial class ShopPanel : CardTrayPanel
     {
         comps.btnContinue.onClick.AddListener(OnClickContinue);
         comps.btnDeleteCard.onClick.AddListener(OnClickDeleteCard);
+        _relicSlots = new[] { comps.modRelic1, comps.modRelic2, comps.modRelic3 };
+        _cardPosition = ((RectTransform)comps.listShopCard.transform).anchoredPosition;
 
         // 记下预制体上的文字颜色，后面变红 / 变回都靠它
         if (comps.txtDeletePrice != null) _deletePriceColor = comps.txtDeletePrice.color;
@@ -35,14 +39,18 @@ public partial class ShopPanel : CardTrayPanel
         EventManager.Instance.AddListener(E_EventEnum.OnShopChanged, RefreshDelete);
         EventManager.Instance.AddListener(E_EventEnum.OnCoinChanged, RefreshDelete);
         EventManager.Instance.AddListener(E_EventEnum.OnCoinChanged, RefreshGoodsPrice);
+        EventManager.Instance.AddListener(E_EventEnum.OnRelicChanged, RefreshRelics);
+        EventManager.Instance.AddListener(E_EventEnum.OnLanguageChanged, RefreshRelicTips);
 
         RefreshList();
+        RefreshRelics();
         RefreshDelete();
     }
 
     protected override void OnShow()
     {
         RefreshList();
+        RefreshRelics();
         RefreshDelete();
         RefreshGoodsPrice();
     }
@@ -57,6 +65,29 @@ public partial class ShopPanel : CardTrayPanel
         EventManager.Instance.RemoveListener(E_EventEnum.OnShopChanged, RefreshDelete);
         EventManager.Instance.RemoveListener(E_EventEnum.OnCoinChanged, RefreshDelete);
         EventManager.Instance.RemoveListener(E_EventEnum.OnCoinChanged, RefreshGoodsPrice);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnRelicChanged, RefreshRelics);
+        EventManager.Instance.RemoveListener(E_EventEnum.OnLanguageChanged, RefreshRelicTips);
+    }
+
+    private void RefreshRelics()
+    {
+        var goods = ShopStore.Instance.relicGoods;
+        comps.imgRelicRow.gameObject.SetActive(goods.Count > 0);
+        // 进店无货时两排牌回到托盘中央。少于三件时由预制体的水平布局靠右排列。
+        var cards = (RectTransform)comps.listShopCard.transform;
+        cards.anchoredPosition = goods.Count > 0 ? _cardPosition :
+            new Vector2(_cardPosition.x, _cardPosition.y - comps.imgRelicRow.rectTransform.rect.height * .5f);
+        for (int i = 0; i < _relicSlots.Length; i++)
+        {
+            var slot = _relicSlots[i];
+            slot.gameObject.SetActive(i < goods.Count);
+            if (i < goods.Count) slot.Render(i, goods[i]);
+        }
+    }
+
+    private void RefreshRelicTips()
+    {
+        foreach (var slot in _relicSlots) slot.RefreshTip();
     }
 
     /// <summary>刷新商品列表（已售出的商品不再占格子）</summary>
@@ -118,6 +149,7 @@ public partial class ShopPanel : CardTrayPanel
     private void RefreshGoodsPrice()
     {
         comps.listShopCard.ForEachVisible(item => (item as ShopCardItem)?.RefreshPrice());
+        foreach (var slot in _relicSlots) slot.RefreshPrice();
     }
 
     /// <summary>删牌：够钱且还有次数 → 开选牌面板，选中的牌立即从本局牌组里删掉</summary>

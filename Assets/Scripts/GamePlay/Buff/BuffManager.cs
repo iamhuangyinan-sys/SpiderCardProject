@@ -56,7 +56,7 @@ public class BuffManager : ManagerBase<BuffManager>
         if (!buffs.TryGetValue(id, out var state) || state.Count < amount) return false;
         if (state.Count == amount) return Remove(id);
 
-        // 窥视每次选择一列。自由抓取依然可以保持连续激活。
+        // 窥视每次选择一列。自由抓取和自由放下还有次数时保持激活。
         buffs[id] = new BuffState(state.Count - amount, state.IsActivated && id != E_BuffEnum.Peek);
         NotifyChanged();
         return true;

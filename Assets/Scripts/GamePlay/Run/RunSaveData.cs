@@ -14,6 +14,8 @@ public class RunSaveData
     /// <summary>初始牌组和跨大关选择确定的主要花色。</summary>
     public List<E_CardSuitEnum> mainSuits = new();
     public List<RelicState> relics = new();
+    /// <summary>包括没买的遗物。即使当前不在商店，也要保存上架历史。</summary>
+    public List<E_RelicEnum> offeredRelics = new();
 
     /// <summary>完整地图快照，续玩必须具备有效地图。</summary>
     public RunMapData map;
@@ -37,6 +39,7 @@ public class RunSaveData
 
     /// <summary>进行中的是商店关时的商品（含 sold，防止退出重进刷商品）</summary>
     public List<ShopGoods> shopGoods = new();
+    public List<ShopRelicGoods> shopRelicGoods = new();
 
     /// <summary>进行中的商店关已用的删牌次数（退出重进要保持一样，不能洗回来）</summary>
     public int shopDeleteCount;

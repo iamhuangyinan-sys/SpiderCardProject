@@ -5,7 +5,7 @@ using System.Collections.Generic;
 ///
 /// 列是从上往下连的（row 0 = 列顶），每张牌都跟**它上面那张牌的实际值**对齐：
 ///   花色：上面那张的有效花色里有一个能对上 → 把那个花色提到最前（= 主花色），其余花色位置不变
-///   点数：正好是「上面那张的实际点数 − 1」→ 把那个点数提到最前（= 主点数），其余点数位置不变
+///   点数：优先把能接续上张主点数的值提到最前，再考虑双生印的同点数
 ///
 /// 逐张读取上一张解析后的显示顺序，以便连续多张牌依次对齐。
 /// </summary>
@@ -42,18 +42,27 @@ public static class CardDisplayHelper
     }
 
     /// <summary>
-    /// 显示用点数：ranks 里等于「aboveRank − 1」的那个点数提到最前。
+    /// 显示用点数：递减或衔尾环的连接优先于同点数叠放。
     /// aboveRank = null（列顶 / 上面是牌背 / 上面不按点数限制）/ 自己不足 2 个点数 → 原样返回
     /// </summary>
     public static IReadOnlyList<int> PromoteRank(IReadOnlyList<int> ranks, int? aboveRank)
     {
         if (ranks == null || ranks.Count <= 1 || aboveRank == null) return ranks;
 
-        int want = aboveRank.Value - 1;
+        int want = aboveRank.Value == 1 && RelicManager.Instance.Has(E_RelicEnum.OuroborosRing)
+            ? 13 : aboveRank.Value - 1;
 
         for (int i = 0; i < ranks.Count; i++)
         {
             if (ranks[i] == want) return PromoteToFront(ranks, i);
+        }
+
+        if (RelicManager.Instance.Has(E_RelicEnum.TwinSeals))
+        {
+            for (int i = 0; i < ranks.Count; i++)
+            {
+                if (ranks[i] == aboveRank.Value) return PromoteToFront(ranks, i);
+            }
         }
 
         return ranks;

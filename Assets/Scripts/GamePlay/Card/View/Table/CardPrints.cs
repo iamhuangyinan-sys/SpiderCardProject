@@ -206,17 +206,27 @@ namespace SpiderCard.Table
             Quad(11,Vector2.zero,W,H,Color.white,blur:pocket ? 1 : 0);
         }
 
-        internal void DrawFelt(RenderTexture target,float divider)
+        internal void DrawFelt(RenderTexture target, (float X, float Top, float Bottom) divider)
         {
             using var drawing = new Drawing(target);
             Quad(0,new Vector2(Width,Height)*.5f,Width,Height,Color.white);
-            if (divider <= 0) return;
-            float x=divider*Width;
-            Quad(5,new Vector2(x+.52f,453),2.6f,637,new Color(0,.003f,.001f,.67f));
-            Quad(15,new Vector2(x,453),1.57f,637,Color.white);
-            foreach (int y in new[]{131,775})
+            if (divider.Top <= divider.Bottom) return;
+
+            // 印刷坐标向下增长。菱形外尖对齐两端牌边，线身在接缝处略压入菱形。
+            const float size = 6.3f;
+            float radius = size * Mathf.Sqrt(.5f);
+            float top = (1f - divider.Top) * Height + radius;
+            float bottom = (1f - divider.Bottom) * Height - radius;
+            float x = divider.X * Width, center = (top + bottom) * .5f;
+            float length = bottom - top - 7f;
+            Quad(5,new Vector2(x+.52f,center),2.6f,length,new Color(0,.003f,.001f,.67f));
+            Quad(15,new Vector2(x,center),1.57f,length,Color.white);
+            DrawEnd(top);
+            DrawEnd(bottom);
+
+            void DrawEnd(float y)
             {
-                Quad(15,new Vector2(x,y),6.3f,6.3f,Color.white,Mathf.PI*.25f);
+                Quad(15,new Vector2(x,y),size,size,Color.white,Mathf.PI*.25f);
                 Quad(5,new Vector2(x,y),2.25f,2.25f,new Color(.012f,.026f,.018f),Mathf.PI*.25f);
             }
         }

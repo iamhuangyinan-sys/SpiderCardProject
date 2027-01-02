@@ -1,6 +1,8 @@
 ﻿{
   "items": [
     {"Id": "30001", "Type": 0, "Name": "flip_skill_name_30001", "Description": "flip_skill_desc_30001", "Icon": "forceDeal", "Image": "", "RelatedBuff": [], "RelatedCard": []},
-    {"Id": "30002", "Type": 1, "Name": "flip_skill_name_30002", "Description": "flip_skill_desc_30002", "Icon": "addDrag", "RelatedBuff": ["10001"], "Image": "", "RelatedCard": []}
+    {"Id": "30002", "Type": 1, "Name": "flip_skill_name_30002", "Description": "flip_skill_desc_30002", "Icon": "addDrag", "RelatedBuff": ["10001"], "Image": "", "RelatedCard": []},
+    {"Id": "30003", "Type": 1, "Name": "flip_skill_name_30003", "Description": "flip_skill_desc_30003", "Icon": "addPlace", "RelatedBuff": ["10003"], "Image": "", "RelatedCard": []},
+    {"Id": "30004", "Type": 1, "Name": "flip_skill_name_30004", "Description": "flip_skill_desc_30004", "Icon": "addPeek", "RelatedBuff": ["10002"], "Image": "", "RelatedCard": []}
   ]
 }

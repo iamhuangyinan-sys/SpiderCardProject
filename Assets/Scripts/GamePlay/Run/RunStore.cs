@@ -21,6 +21,9 @@ public class RunStore : StoreBase<RunStore>
     /// <summary>本局牌组（牌定义列表，同一张出现多次即多份）</summary>
     public readonly List<CardDef> deck = new();
 
+    /// <summary>整局曾在地图商店上架的遗物，离店和跨章均保留。</summary>
+    public readonly HashSet<E_RelicEnum> offeredRelics = new();
+
     protected override void OnInit()
     {
         Reset();
@@ -39,7 +42,7 @@ public class RunStore : StoreBase<RunStore>
         mainSuits.Clear();
         coin = 0;
         deck.Clear();
-        // 以后：临时 buff 等
+        offeredRelics.Clear();
     }
 
     /// <summary>通知数据变更（UI 刷新）</summary>

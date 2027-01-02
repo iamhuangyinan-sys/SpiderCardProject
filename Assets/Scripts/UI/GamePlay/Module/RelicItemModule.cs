@@ -1,6 +1,8 @@
+using DG.Tweening;
 using Framework.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointerExitHandler
 {
@@ -9,9 +11,11 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
     private RelicConfig _config;
     private bool _isHovered;
     private E_RelicEnum _id;
+    private Tween _arrival;
 
     public void Render(RelicState state)
     {
+        if (_id != state.Id) _arrival?.Kill();
         _id = state.Id;
         _config = RelicHelper.GetConfig(state.Id);
         var sprite = RelicResManager.Instance.GetIcon(state.Id);
@@ -25,6 +29,26 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
         comps.imgNum.gameObject.SetActive(showCount);
         comps.txtNum.text = showCount ? state.Count.ToString() : string.Empty;
         RefreshTip();
+    }
+
+    internal void FlyInFrom(Image source)
+    {
+        _arrival?.Kill();
+        var target = comps.imgIcon.rectTransform;
+        var canvas = GetComponentInParent<Canvas>().rootCanvas;
+        var flying = Instantiate(source, source.transform.parent, false);
+        flying.raycastTarget = false;
+        var endScale = target.rect.width / source.rectTransform.rect.width;
+
+        // 根节点保留布局位置，只隐藏按钮下的图标、阴影和角标。连续购买时各自等自己的动画。
+        comps.btnRelic.gameObject.SetActive(false);
+        _arrival = AnimationHelper.FlyAndVanish(flying.rectTransform, target.position, canvas.transform, .4f, endScale)
+            .SetLink(flying.gameObject).SetAutoKill(true).OnKill(() =>
+            {
+                _arrival = null;
+                if (flying) Destroy(flying.gameObject);
+                if (comps.btnRelic) comps.btnRelic.gameObject.SetActive(true);
+            });
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -57,7 +81,11 @@ public partial class RelicItemModule : BaseModule, IPointerEnterHandler, IPointe
         HideTip();
     }
 
-    private void OnDisable() => HideTip();
+    private void OnDisable()
+    {
+        _arrival?.Kill();
+        HideTip();
+    }
 
     private void HideTip()
     {

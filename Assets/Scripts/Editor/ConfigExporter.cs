@@ -60,8 +60,7 @@ public static class ConfigExporter
         }
 
         AssetDatabase.Refresh();
-        Debug.Log($"<color=green>[ConfigExporter] 导出完成，{total} 条数据</color>");
-        EditorUtility.DisplayDialog("Export Configs", $"完成！{excelFiles.Length} 个文件，{total} 条数据", "OK");
+        Debug.Log($"<color=green>[ConfigExporter] 导出完成，{excelFiles.Length} 个文件，{total} 条数据</color>");
     }
 
     // ==================== .xlsx 解析（ZIP + XML） ====================
